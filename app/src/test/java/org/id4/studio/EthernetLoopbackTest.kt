@@ -80,7 +80,7 @@ class EthernetLoopbackTest {
     @get:Rule val temporary = LabFolders()
 
     @Suppress("DEPRECATION")
-    private fun wired(): ConnectivityManager {
+    private fun wired(localIp: String? = "169.254.5.8", prefix: Int = 16): ConnectivityManager {
         val cm = RuntimeEnvironment.getApplication().getSystemService(ConnectivityManager::class.java)
         // A previous Robolectric activity may have created Network with the default shadow.
         val network = ShadowNetwork.newInstance(41)
@@ -95,14 +95,59 @@ class EthernetLoopbackTest {
         shadowOf(cm).setNetworkCapabilities(network,caps)
         val link = LinkProperties()
         LinkProperties::class.java.getMethod("setInterfaceName",String::class.java).invoke(link,"fixture")
-        LinkProperties::class.java.getMethod("addLinkAddress",LinkAddress::class.java)
+        if (localIp != null) LinkProperties::class.java.getMethod("addLinkAddress",LinkAddress::class.java)
             .invoke(link,LinkAddress::class.java.getConstructor(InetAddress::class.java,Integer.TYPE)
-                .newInstance(InetAddress.getByName("169.254.5.8"),16))
+                .newInstance(InetAddress.getByName(localIp),prefix))
         val route = RouteInfo::class.java.getConstructor(IpPrefix::class.java,InetAddress::class.java,
             String::class.java).newInstance(IpPrefix(InetAddress.getByName("169.254.0.0"),16),null,"fixture")
         LinkProperties::class.java.getMethod("addRoute",RouteInfo::class.java).invoke(link,route)
         shadowOf(cm).setLinkProperties(network,link)
         return cm
+    }
+
+    @Test @Config(qualifiers = "fr") fun noEthernetNetworkExposedToTheApplication() {
+        val cm = RuntimeEnvironment.getApplication().getSystemService(ConnectivityManager::class.java)
+        shadowOf(cm).clearAllNetworks()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val ui = Screen(controller.get())
+            ui.tap(R.string.enet)
+            ui.tap(R.string.link)
+            ui.waitFor(R.string.no_adapter)
+            val report = ui.export()
+            assertEquals("NO_ADAPTER", report.getString("reason"))
+            assertFalse(report.getBoolean("ethernet"))
+            assertFalse(report.getBoolean("route"))
+            assertEquals("UNKNOWN", report.getString("type"))
+            assertTrue(report.isNull("firmware"))
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test @Config(qualifiers = "fr") fun enetWithoutUsableLinkLocalAddress() {
+        // NO_IPV4 describes the preflight filter, not a proven absence of all IPv4.
+        // These are synthetic link properties. Do not send a discovery datagram.
+        for ((ip, prefix) in listOf(null to 16, "192.0.2.10" to 24, "169.254.5.8" to 24)) {
+            wired(ip, prefix)
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            try {
+                val ui = Screen(controller.get())
+                ui.tap(R.string.enet)
+                ui.tap(R.string.link)
+                ui.waitFor(R.string.no_ip)
+                val report = ui.export()
+                assertEquals("NO_IPV4", report.getString("reason"))
+                assertTrue(report.getBoolean("ethernet"))
+                assertFalse(report.getBoolean("route"))
+                assertEquals("INSUFFICIENT", report.getString("evidence"))
+                assertEquals("UNKNOWN", report.getString("type"))
+                assertTrue(report.isNull("firmware"))
+                if (ip != null) assertFalse(report.toString().contains(ip))
+            } finally {
+                controller.pause().stop().destroy()
+            }
+        }
     }
 
     @Test fun realSshAndRefusal() {
