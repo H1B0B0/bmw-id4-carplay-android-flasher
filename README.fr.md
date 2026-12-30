@@ -54,7 +54,7 @@ Un module de températures pourrait afficher séparément l’huile moteur et le
 
 ## Compiler
 
-Utilisez JDK 17, Gradle 8.10.2, Android SDK 35 et build tools 35.0.0. Récupérez les [sources correspondantes et le ZIP inclus](OFFLINE.md). Lancez `sh checks/embed.sh /chemin/vers/NBT-Evo-ID4-1.7.2-beta-manual.zip` puis `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`. La [CI](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) vérifie également le ZIP original. Les essais de panne et de récupération restent dans les tests Linux. [Signature des versions](SIGNING.md).
+Utilisez JDK 17, Gradle 8.10.2, Android SDK 35 et build tools 35.0.0. Récupérez les [sources correspondantes et le ZIP inclus](OFFLINE.md). Lancez `sh checks/embed.sh /chemin/vers/NBT-Evo-ID4-1.7.2-beta-manual.zip` puis `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`. La [CI](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) vérifie également le ZIP original. Le [banc SSH/SFTP et les essais de restauration](BANC.md) utilisent des cibles locales isolées et restent hors APK. [Signature des versions](SIGNING.md).
 
 ## Crédits et licences
 

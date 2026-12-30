@@ -123,13 +123,13 @@ final class RestoreProof {
         noWrite(lab, remove);
         Files.delete(marker);
         Files.move(legit, marker);
-        Path extra = Files.writeString(lab.live.resolve("NbtAad4/ap.bak"), "pending");
+        Path extra = FixtureText.write(lab.live.resolve("NbtAad4/ap.bak"), "pending");
         noWrite(lab, remove);
         Files.delete(extra);
         original.same(lab.live);
 
         refused(() -> lab.apply(2, REMOVE, true, ROOM, drop(FIRST)));
-        Path unknown = Files.writeString(lab.live.resolve("NbtCarPlay4/user-settings"), "keep");
+        Path unknown = FixtureText.write(lab.live.resolve("NbtCarPlay4/user-settings"), "keep");
         noWrite(lab, () -> reopen(lab).reconnect(true, NORMAL));
         Files.delete(unknown);
         noWrite(lab, () -> reopen(lab).reconnect(false, NORMAL));
@@ -139,9 +139,9 @@ final class RestoreProof {
         State deleted = lab.apply(3, REMOVE, true, ROOM, NORMAL);
         Path backup = lab.root.resolve(deleted.tx().toString()).resolve("backup");
         original.sameBackup(backup);
-        Files.writeString(backup.resolve("NbtAad4/aa.sh"), "tampered");
+        FixtureText.write(backup.resolve("NbtAad4/aa.sh"), "tampered");
         noWrite(lab, () -> lab.apply(4, RESTORE, true, ROOM, NORMAL));
-        Files.writeString(lab.root.resolve("state"), "bad");
+        FixtureText.write(lab.root.resolve("state"), "bad");
         noWrite(lab, () -> reopen(lab).reconnect(true, NORMAL));
     }
 

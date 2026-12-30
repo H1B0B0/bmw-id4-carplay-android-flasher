@@ -54,7 +54,7 @@ A read-only temperature module could show separate engine oil and coolant temper
 
 ## Build
 
-Use JDK 17, Gradle 8.10.2, Android SDK 35 and build tools 35.0.0. Get the [source bundle and included ZIP](OFFLINE.md). Run `sh checks/embed.sh /path/to/NBT-Evo-ID4-1.7.2-beta-manual.zip` then `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`. [CI](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) also verifies the upstream ZIP. Recovery and failure injection remain Linux-only tests. See [signing](SIGNING.md).
+Use JDK 17, Gradle 8.10.2, Android SDK 35 and build tools 35.0.0. Get the [source bundle and included ZIP](OFFLINE.md). Run `sh checks/embed.sh /path/to/NBT-Evo-ID4-1.7.2-beta-manual.zip` then `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`. [CI](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) also verifies the upstream ZIP. [Loopback SSH/SFTP and recovery tests](EVIDENCE.md#host-only-ssh-and-recovery-tests) run on Linux outside the APK. See [signing](SIGNING.md).
 
 [Corresponding sources for beta 3](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Sources.tar)
 

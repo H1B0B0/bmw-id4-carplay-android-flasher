@@ -45,7 +45,7 @@ public class SftpRecoveryTest {
         try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
             rig.connectFiles();
             rig.stage(true,true,false);
-            Files.writeString(rig.disk.live.resolve("unrelated"),"keep");
+            FixtureText.write(rig.disk.live.resolve("unrelated"),"keep");
             var empty = new RestoreProof.Snapshot(rig.disk.live,false);
             assertThrows(IOException.class, () -> rig.disk.apply(1,Op.INSTALL,true,Long.MAX_VALUE,step -> {
                 if (step == Step.FIRST) {

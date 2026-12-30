@@ -54,7 +54,7 @@ final class DiskLab {
         owner = a.owner();
         group = a.group();
         check(root.resolve("unit"), PRIVATE);
-        require(Files.readString(root.resolve("unit")).equals(unit.toString()));
+        require(FixtureText.read(root.resolve("unit")).equals(unit.toString()));
         check(live, DIR);
         check(root.resolve("lock"), PRIVATE);
     }
@@ -109,7 +109,7 @@ final class DiskLab {
 
     State read() throws IOException {
         check(root.resolve("state"), PRIVATE);
-        String data = Files.readString(root.resolve("state"));
+        String data = FixtureText.read(root.resolve("state"));
         String[] fields = data.split(" ");
         require(fields.length == 6 && data.equals(seal(data.substring(0, data.lastIndexOf(' ')))));
         try {
@@ -172,7 +172,7 @@ final class DiskLab {
         Path backup = tx.resolve("backup");
         verify(backup, s.before);
         check(tx.resolve("receipt"), PRIVATE);
-        require(Files.readString(tx.resolve("receipt")).equals(seal(s.tx + " " + s.before)));
+        require(FixtureText.read(tx.resolve("receipt")).equals(seal(s.tx + " " + s.before)));
         return backup;
     }
 

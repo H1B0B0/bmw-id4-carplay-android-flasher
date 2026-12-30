@@ -29,12 +29,12 @@ public final class DiskChecks {
 
     static DiskLab fresh() throws IOException {
         DiskLab lab = DiskLab.create(sandbox, pkg);
-        Files.writeString(lab.live.resolve("unrelated"), "keep");
+        FixtureText.write(lab.live.resolve("unrelated"), "keep");
         return lab;
     }
 
     static DiskLab reopen(DiskLab lab) throws IOException {
-        require(Files.readString(lab.live.resolve("unrelated")).equals("keep"));
+        require(FixtureText.read(lab.live.resolve("unrelated")).equals("keep"));
         return new DiskLab(lab.root, pkg, lab.unit());
     }
 
@@ -78,7 +78,7 @@ public final class DiskChecks {
         Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rw-r--r--"));
         refused(() -> lab.apply(2, REMOVE, true, ROOM, NORMAL));
         Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"));
-        Files.writeString(aa.resolve("ap.bak"), "pending hotspot");
+        FixtureText.write(aa.resolve("ap.bak"), "pending hotspot");
         refused(() -> lab.apply(2, REMOVE, true, ROOM, NORMAL));
         Files.delete(aa.resolve("ap.bak"));
         Files.delete(marker);
@@ -101,10 +101,10 @@ public final class DiskChecks {
         reopen(restore).apply(3, RESTORE, true, ROOM, NORMAL);
         restore.verify(restore.live, true);
         State deleted = restore.apply(4, REMOVE, true, ROOM, NORMAL);
-        Files.writeString(restore.backup(deleted).resolve("NbtAad4/aa.sh"), "damaged");
+        FixtureText.write(restore.backup(deleted).resolve("NbtAad4/aa.sh"), "damaged");
         refused(() -> restore.apply(5, RESTORE, true, ROOM, NORMAL));
         restore.verify(restore.live, false);
-        Files.writeString(restore.root.resolve("state"), "bad");
+        FixtureText.write(restore.root.resolve("state"), "bad");
         refused(() -> reopen(restore).reconnect(true, NORMAL));
     }
 
@@ -113,7 +113,7 @@ public final class DiskChecks {
         refused(() -> lab.apply(1, INSTALL, true, ROOM, step -> {
             if (step == STAGED) try (var children = Files.list(lab.root)) {
                 Path tx = children.filter(p -> Files.exists(p.resolve("stage"))).findFirst().orElseThrow();
-                Files.writeString(tx.resolve("stage/NbtAad4/aa.sh"), "tampered");
+                FixtureText.write(tx.resolve("stage/NbtAad4/aa.sh"), "tampered");
             }
         }));
         lab.verify(lab.live, false);

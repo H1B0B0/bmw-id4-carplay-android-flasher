@@ -65,7 +65,7 @@ final class LoopbackRig implements AutoCloseable {
     }
 
     void version(String value) throws IOException {
-        Files.writeString(omap.resolve("fs/sda0/opt/sys/etc/nbt_version.txt"),value);
+        FixtureText.write(omap.resolve("fs/sda0/opt/sys/etc/nbt_version.txt"),value);
     }
     int port() { return server.getPort(); }
     byte[] password() { return secret.getBytes(UTF_8); }
@@ -110,7 +110,7 @@ final class LoopbackRig implements AutoCloseable {
                 case USER_DATA -> Files.isDirectory(disk.root) ? "" : null;
                 case VIDEO -> exists("fs/sda0/lib/libdce.so.1");
                 case ACP -> exists("dev/i2c/i2c_1/acp");
-                case VERSION -> Files.readString(omap.resolve("fs/sda0/opt/sys/etc/nbt_version.txt"));
+                case VERSION -> FixtureText.read(omap.resolve("fs/sda0/opt/sys/etc/nbt_version.txt"));
                 case AA_DIR -> Files.isDirectory(disk.live.resolve("NbtAad4")) ? "" : null;
                 case CP_DIR -> Files.isDirectory(disk.live.resolve("NbtCarPlay4")) ? "" : null;
                 case SPACE -> "fixture 200000 10000 190000 5% /fs/sda1";

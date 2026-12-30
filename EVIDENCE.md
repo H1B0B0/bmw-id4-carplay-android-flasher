@@ -54,3 +54,13 @@ The [catalog test build](https://github.com/H1B0B0/bmw-id4-carplay-android-flash
 - APK SHA-256 `4c5745c6b3a3f962e287112cb91911f34e80eb581dfb2cc260875198550b1284`
 - Certificate SHA-256 `eb088d2643d72497b8f4e380fdad574c2f3011c9f0002a70bcc746e2148d07db`
 - [Accompanying source bundle](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Sources.tar) · SHA-256 `8e2c763ac4c64a9df5d09ce033e444f57c670cd595ce592ac4908e7270d1cf34`
+
+## Host-only SSH and recovery tests
+
+These post-release tests do not change the Lab beta 3 binary. The host test source set contains Apache MINA SSHD and Linux-only transaction classes. CI checks the APK DEX files for accidental inclusion. Run `gradle --no-daemon :app:testDebugUnitTest` on Linux after preparing the [offline package](OFFLINE.md). No BMW firmware, QNX files, real accounts or car connections are needed.
+
+- The production Android `EthernetReader` and JSch client use a Robolectric network socket redirected exclusively to the ephemeral loopback server. The server answers only known read-only queries from synthetic Jacinto and OMAP data. A mismatched host key must prevent authentication. Failed authentication and an unapproved version must not change the application tree. A matching software string never authorizes installation.
+- Test-only SFTP uses an isolated ID4 directory with 18 inert files. The client verifies content, UID, GID and modes on read-back. The disk engine runs locally in that directory. The tests cover interrupted upload, a closed connection after the first rename, a restarted local SSH server, a lost acknowledgement, idempotent replay, removal and restoration. Network failures at these points complement the separate per-step disk faults. No production SFTP installer is exposed.
+- Independent POSIX checks compare the complete directory inventory, bytes, modes, numeric user and group. Refusals additionally compare inodes and timestamps. The [pinned archive CI run](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52775105919) exercised 16 restore interruptions, 16 no-change refusals and 68 tree comparisons. The suite does not establish QNX ACLs, power-loss behavior or recovery on a physical device.
+
+[Emulator prerequisites and limits (French)](BANC.md). Available public simulator documentation targets other firmware profiles. A licensed QNX environment, authorized exact ID4 files and separate hardware tests remain necessary.
