@@ -18,6 +18,8 @@ final class DiskLab {
     enum Op { INSTALL, REMOVE, RESTORE }
     enum Phase { READY, PENDING, COMMITTED, REVERTED }
     enum Step { BACKUP, STAGED, PREPARED, FIRST, SECOND, MANIFEST, SWITCHED, ACK }
+    interface Rename { void perform(Path from, Path to) throws IOException; }
+    private final Rename rename;
     interface Hook { void hit(Step s) throws IOException; }
     static final Hook NORMAL = s -> {};
     record State(int seq, Op op, boolean before, UUID tx, Phase phase) {
@@ -44,6 +46,11 @@ final class DiskLab {
     }
 
     DiskLab(Path root, Payload pkg, UUID expected) throws IOException {
+        this(root,pkg,expected,(from,to) -> Files.move(from,to,ATOMIC_MOVE));
+    }
+
+    DiskLab(Path root, Payload pkg, UUID expected, Rename rename) throws IOException {
+        this.rename = Objects.requireNonNull(rename);
         this.root = root;
         this.pkg = pkg;
         live = root.resolve("Plugins");
@@ -88,9 +95,10 @@ final class DiskLab {
         else require(a.isRegularFile() && (int)Files.getAttribute(p, "unix:nlink", NOFOLLOW_LINKS) == 1);
     }
 
-    private static void move(Path from, Path to) throws IOException {
+    private void move(Path from, Path to) throws IOException {
         require(Files.notExists(to, NOFOLLOW_LINKS));
-        Files.move(from, to, ATOMIC_MOVE);
+        rename.perform(from,to);
+        require(Files.notExists(from, NOFOLLOW_LINKS) && Files.exists(to, NOFOLLOW_LINKS));
         sync(from.getParent());
         sync(to.getParent());
     }

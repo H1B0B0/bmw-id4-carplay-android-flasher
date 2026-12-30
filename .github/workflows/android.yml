@@ -43,6 +43,10 @@ jobs:
         with:
           packages: "platforms;android-35 build-tools;35.0.0"
       - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Replay the Android UI, SSH and SFTP with Gradle offline
+        run: |
+          gradle --offline --no-daemon :app:testDebugUnitTest --rerun \
+            --tests org.id4.studio.EthernetLoopbackTest --tests org.id4.studio.SftpRecoveryTest
       - name: Check isolated lab APK
         run: |
           set -euo pipefail

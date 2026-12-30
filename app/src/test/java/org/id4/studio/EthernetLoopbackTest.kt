@@ -328,7 +328,9 @@ class EthernetLoopbackTest {
             server.reconnect()
             assertEquals(DiskLab.Phase.REVERTED,server.disk.reconnect(true,DiskLab.NORMAL).phase())
             original.same(server.disk.live)
+            val renameCount = server.moved
             val state = server.disk.apply(2,install,true,Long.MAX_VALUE,DiskLab.NORMAL)
+            assertEquals(renameCount + 3*server.pkg.apps.size,server.moved)
             assertEquals(DiskLab.Phase.COMMITTED,state.phase())
             server.verifyViaSftp("/Plugins")
             val installed = RestoreProof.Snapshot(server.disk.live,false)

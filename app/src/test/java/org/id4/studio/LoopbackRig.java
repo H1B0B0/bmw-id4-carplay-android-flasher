@@ -4,6 +4,7 @@ package org.id4.studio;
 import com.jcraft.jsch.ChannelSftp;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
+import com.jcraft.jsch.SftpException;
 import org.apache.sshd.common.config.keys.PublicKeyEntry;
 import org.apache.sshd.common.file.virtualfs.VirtualFileSystemFactory;
 import org.apache.sshd.common.keyprovider.KeyPairProvider;
@@ -38,6 +39,8 @@ final class LoopbackRig implements AutoCloseable {
     private SshServer server;
     private Session session;
     private ChannelSftp files;
+    int moved;
+    boolean loseFirstFolderReply;
 
     LoopbackRig(Path workspace) throws Exception { this(workspace,null); }
 
@@ -139,6 +142,40 @@ final class LoopbackRig implements AutoCloseable {
         session.setTimeout(5000);
         files = (ChannelSftp) session.openChannel("sftp");
         files.connect(5000);
+        disk = new DiskLab(disk.root,pkg,disk.unit(),this::remoteMove);
+    }
+
+    /** Rename only the in-memory fixture's app folders or manifests in the private SFTP jail. */
+    private String mapped(Path file) throws IOException {
+        Path root = disk.root;
+        if (!file.isAbsolute() || !file.normalize().equals(file) || !file.startsWith(root)
+                || !root.startsWith(omap) || !root.getFileName().toString().startsWith("id4-lab-"))
+            throw new IOException("Outside local fixture");
+        var relative = root.relativize(file);
+        for (String app : pkg.apps) {
+            String leaf = relative.getFileName().toString();
+            if (leaf.equals(app) || leaf.equals(app+".manifest")) return "/"+relative;
+        }
+        throw new IOException("Unexpected rename target");
+    }
+
+    private void remoteMove(Path from, Path to) throws IOException {
+        if (server == null || !server.isStarted() || !session.isConnected() || !files.isConnected()
+                || !LOCAL.equals(session.getHost()) || session.getPort() != port())
+            throw new IOException("No loopback session");
+        String source = mapped(from), target = mapped(to);
+        try {
+            files.rename(source,target);
+            moved++;
+            if (loseFirstFolderReply && target.equals("/Plugins/NbtAad4")) {
+                // The server has renamed the folder. Withhold success from the coordinator.
+                loseFirstFolderReply = false;
+                interruptLink();
+                throw new IOException("Simulated missing post-rename acknowledgement");
+            }
+        } catch (SftpException e) {
+            throw new IOException("Fixture rename rejected", e);
+        }
     }
 
     void verifyViaSftp(String folder) throws Exception {

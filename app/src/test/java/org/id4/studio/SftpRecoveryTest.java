@@ -41,6 +41,29 @@ public class SftpRecoveryTest {
         }
     }
 
+    @Test public void lostFolderReplyIsResolvedFromDisk() throws Exception {
+        try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
+            rig.connectFiles();
+            rig.stage(true,true,false);
+            var prior = new RestoreProof.Snapshot(rig.disk.live,false);
+            rig.loseFirstFolderReply = true;
+            assertThrows(IOException.class, () ->
+                rig.disk.apply(1,Op.INSTALL,true,Long.MAX_VALUE,NORMAL));
+            assertFalse(rig.loseFirstFolderReply);
+            assertEquals(3,rig.moved); // Both manifests hidden and the first folder moved.
+            assertTrue(Files.isDirectory(rig.disk.live.resolve("NbtAad4")));
+            assertFalse(Files.exists(rig.disk.live.resolve("NbtAad4/NbtAad4.manifest")));
+            assertFalse(Files.exists(rig.disk.live.resolve("NbtCarPlay4")));
+            assertEquals(Phase.PENDING,rig.disk.read().phase());
+            rig.reconnect();
+            assertEquals(Phase.REVERTED,rig.disk.reconnect(true,NORMAL).phase());
+            assertEquals(4,rig.moved);
+            prior.same(rig.disk.live);
+            assertEquals(Phase.REVERTED,rig.disk.reconnect(true,NORMAL).phase());
+            assertEquals(4,rig.moved);
+        }
+    }
+
     @Test public void reconnectRestoreAndReplay() throws Exception {
         try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
             rig.connectFiles();
