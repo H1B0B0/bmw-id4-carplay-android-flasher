@@ -2,7 +2,7 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'checks/**', '*.kts', 'gradle.properties', '.github/workflows/android.yml']
+    paths: ['app/**', 'checks/**', 'upstream/manual.sha256', '*.kts', 'gradle.properties', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read

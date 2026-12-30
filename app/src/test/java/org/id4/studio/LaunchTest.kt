@@ -14,8 +14,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LaunchTest {
-    @Test fun demoRecovery() {
+    @Test @Config(qualifiers = "fr") fun frenchDemo() {
         val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        org.junit.Assert.assertEquals("Démo hors ligne", screen.getString(R.string.demo))
+        exercise(screen)
+    }
+
+    @Test fun demoRecovery() {
+        exercise(Robolectric.buildActivity(MainActivity::class.java).setup().get())
+    }
+
+    private fun exercise(screen: MainActivity) {
         fun walk(v: View): List<View> = if (v is ViewGroup)
             (0 until v.childCount).flatMap { walk(v.getChildAt(it)) } else listOf(v)
         fun find(id: Int) = walk(screen.window.decorView).filterIsInstance<TextView>()

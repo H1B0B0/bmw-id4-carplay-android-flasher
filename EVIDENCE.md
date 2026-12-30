@@ -1,6 +1,6 @@
 # Why vehicle writes are unavailable
 
-Reviewed reference [v1.7.2-beta, 55ecde6](https://github.com/cars-done/NBT-EVO-ID4-AACP/tree/55ecde617c2fc496a0893a643c98ee1f75e1bea6). The publisher's manual ZIP digest is pinned in Catalog.java. The ZIP contents have not been independently audited. A matching digest does not authorize deployment.
+Reviewed reference [v1.7.2-beta, 55ecde6](https://github.com/cars-done/NBT-EVO-ID4-AACP/tree/55ecde617c2fc496a0893a643c98ee1f75e1bea6). The publisher's manual ZIP digest is pinned in Catalog.java. [CI inventory](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52761957485) recorded [26 file digests](upstream/manual.sha256). Subsequent checks compare paths and individual hashes after validating the whole ZIP. See also [additional upstream GPL permissions](upstream/GPL-PERMISSIONS.md). Binary behavior has not been independently audited. A matching digest does not authorize deployment.
 
 - [Positive 428i report](https://github.com/cars-done/NBT-EVO-ID4-AACP/discussions/9) and [Android Auto failure in a related project](https://github.com/kdrcoding/bmw-headunit-carplay/issues/8) are anecdotal, with different software contexts. The firmware string alone cannot identify HWEL.
 - [NBTFoundry’s procedure](https://github.com/NBTFoundry/manager/blob/main/docs/in-car-procedure.md) is a transport reference only. Confirm Android routing and host key support on a controlled bench. No fallback to legacy algorithms or unverified keys.

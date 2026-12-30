@@ -12,6 +12,7 @@ public final class Archive {
             if (!Catalog.AACP.matches(input)) throw new IOException("Unexpected upstream SHA-256");
         }
         Set<String> names = new HashSet<>();
+        List<String> inventory = new ArrayList<>();
         long size = 0;
         try (ZipFile zip = new ZipFile(file)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -23,10 +24,12 @@ public final class Archive {
                     entry.getSize() < 0 || entry.getSize() > 32000000 ||
                     (size += entry.getSize()) > 128000000) throw new IOException("Unsafe ZIP");
                 if (!entry.isDirectory()) try (InputStream in = zip.getInputStream(entry)) {
-                    System.out.println(Catalog.hash(in) + "  " + name);
+                    inventory.add(Catalog.hash(in) + "  " + name);
                 }
             }
         }
+        if (!inventory.equals(java.nio.file.Files.readAllLines(java.nio.file.Path.of("upstream/manual.sha256"))))
+            throw new IOException("Entry digest or path mismatch");
         if (names.isEmpty()) throw new IOException("Empty ZIP");
         System.out.println("Pinned archive verified. Entries including directories: " + names.size());
     }
