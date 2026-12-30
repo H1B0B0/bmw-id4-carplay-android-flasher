@@ -1,0 +1,57 @@
+"""No keystore, fake signature or connection is needed to test publication refusals."""
+from pathlib import Path
+import subprocess
+import textwrap
+from version import code, plan
+
+b4 = "lab-v0.1.0-beta.4"
+b5 = "lab-v0.1.0-beta.5"
+b6 = "lab-v0.1.0-beta.6"
+prod = "v0.1.0-beta.1"
+baseline = [prod, b4]
+assert code(prod) == 100001 and code(b5) == 100005
+assert code("v0.1.0-beta.98") < code("v0.1.0") < code("v0.1.1-beta.1")
+assert plan(b5, baseline)["migration"] == "yes"
+assert plan(b6, [b5] + baseline)["migration"] == "no"
+assert plan(b6, [b5] + baseline)["previous"] == b5
+assert plan("v0.1.0-beta.2", [b6] + baseline)["previous"] == prod
+assert plan(b5, baseline + ["v1.0.0"])["previous"] == b4
+for bad in [b4, b5, "lab-v0.1.0", "lab-v0.1.0-beta.99", "lab-v0.1.0-beta.06",
+            "lab-v0.1.0-beta.6\n", "lab-v0.1.0-beta.6-lab", "lab-v0.0.9-beta.98", prod]:
+    try:
+        plan(bad, baseline + [b5])
+    except ValueError:
+        continue
+    raise AssertionError(bad)
+try:
+    plan(b5, [prod])
+except ValueError:
+    pass
+else:
+    raise AssertionError("Missing baseline accepted")
+
+# Run the real workflow guard up to, but never including, the key-handling section.
+workflow = (Path(__file__).parents[1] / ".github/workflows/android.yml").read_text()
+guard = textwrap.dedent(workflow.split("# BEGIN signing checks\n")[1].split("# END signing checks")[0])
+assert "keytool -genkeypair" not in workflow
+assert "ID4_LAB_KEYSTORE_BASE64" in workflow and "ID4_LAB_KEYSTORE_PASSWORD" in workflow
+config = dict(STORE="placeholder", PASS="placeholder", CERT="a" * 64, OTHER="b" * 64,
+              PREVIOUS="lab-v0.1.0-beta.5", PREVIOUS_CERT="a" * 64, MIGRATION="no", TAG=b6, ALIAS="id4-lab")
+def check(expected, **changes):
+    result = subprocess.run(["bash", "-eu", "-c", guard], env={**config, **changes},
+                            capture_output=True, text=True)
+    assert (result.returncode == 0) == expected, result.stderr
+    assert "placeholder" not in result.stdout + result.stderr
+check(True)
+check(True, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
+check(False, MIGRATION="yes", PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
+check(False, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="")
+for key in ["STORE", "PASS", "CERT", "PREVIOUS_CERT", "MIGRATION"]:
+    check(False, **{key: ""})
+check(False, CERT="A"*64)
+check(False, CERT="a"*63)
+check(False, PREVIOUS_CERT="b"*64)
+check(False, OTHER="a"*64)
+check(False, ALIAS="id4")
+check(False, CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0", MIGRATION="yes", PREVIOUS_CERT="")
+print("Release policy passed for version order, channel isolation, missing secrets and signer continuity")

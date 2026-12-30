@@ -67,7 +67,8 @@
     <string name="save">Choose destination</string>
     <string name="saved">Report saved. Nothing sent to GitHub.</string>
     <string name="package_error">Included package unavailable or invalid. Check free space and the official APK.</string>
-    <string name="lab_channel">Separate Lab diagnostic build. No self-update. The test signing key may change.</string>
+    <string name="lab_channel">This build cannot update itself. See the official release notes before changing versions.</string>
+    <string name="lab_privacy">Check GitHub manually for newer Lab betas only. The signing certificate must match. No vehicle data is sent. The app works offline.</string>
     <string name="vehicle">Vehicle</string>
     <string name="modules">Modules</string>
     <string name="info">About</string>

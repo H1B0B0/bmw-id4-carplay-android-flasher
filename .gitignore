@@ -7,3 +7,10 @@ local.properties
 *.apk
 *.zip
 /ID4-Studio-Sources.tar*
+
+*.p12
+*.pfx
+*.pem
+*.key
+*.b64
+__pycache__/

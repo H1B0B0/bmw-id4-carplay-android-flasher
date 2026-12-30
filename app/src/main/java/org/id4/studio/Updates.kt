@@ -1,6 +1,7 @@
 package org.id4.studio
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
@@ -28,21 +29,54 @@ internal object Updates {
         return parts[1].toLong() * 10000000 + parts[2].toLong() * 100000 + parts[3].toLong() * 100 + beta
     }
 
-    fun select(current: Long, beta: Boolean, fetch: () -> String): Offer? {
+    enum class Channel(val id: String) {
+        PRODUCTION("org.id4.studio"), LAB("org.id4.studio.lab");
+
+        fun version(tag: String): Long? = when (this) {
+            PRODUCTION -> code(tag)
+            LAB -> if (tag.startsWith("lab-v") && tag.contains("-beta."))
+                code(tag.removePrefix("lab-"))?.takeIf { it > 100004L } else null
+        }
+
+        fun versionName(tag: String) = when (this) {
+            PRODUCTION -> tag.removePrefix("v")
+            LAB -> tag.removePrefix("lab-v") + "-lab"
+        }
+
+        fun asset(tag: String) = when (this) {
+            PRODUCTION -> "ID4-Studio-$tag.apk"
+            LAB -> "ID4-Studio-Lab-" + tag.removePrefix("lab-v") + ".apk"
+        }
+
+        fun url(tag: String) = "$SITE/download/$tag/" + asset(tag)
+    }
+
+    // Debug and Lab share an application ID. Never infer the channel from an offer.
+    fun channel(id: String, flags: Int, name: String?, current: Long): Channel? {
+        if (flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) return null
+        if (id == Channel.PRODUCTION.id) return Channel.PRODUCTION
+        if (id != Channel.LAB.id || name == null || !name.endsWith("-lab")) return null
+        val tag = "lab-v" + name.removeSuffix("-lab")
+        return Channel.LAB.takeIf { it.version(tag) == current }
+    }
+
+    fun select(current: Long, beta: Boolean, channel: Channel = Channel.PRODUCTION,
+               fetch: () -> String): Offer? {
         val list = JSONArray(fetch())
         var best: Offer? = null
         for (index in 0 until list.length()) {
             val release = list.getJSONObject(index)
             val tag = release.getString("tag_name")
-            val version = code(tag) ?: continue
+            val version = channel.version(tag) ?: continue
             if (version <= current || version <= (best?.code ?: 0)) continue
             if (release.getBoolean("draft") || release.getString("html_url") != "$SITE/tag/$tag") continue
             val preview = tag.contains("-beta.")
             if (preview != release.getBoolean("prerelease") || (preview && !beta)) continue
-            val url = "$SITE/download/$tag/ID4-Studio-$tag.apk"
+            val url = channel.url(tag)
             val assets = release.getJSONArray("assets")
             val asset = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .singleOrNull { it.getString("browser_download_url") == url } ?: continue
+            if (channel == Channel.LAB && asset.optString("name") != channel.asset(tag)) continue
             val digest = asset.getString("digest")
             val size = asset.getLong("size")
             if (digest.matches(Regex("sha256:[a-f0-9]{64}")) && size in 1..LIMIT.toLong())
@@ -82,9 +116,13 @@ internal object Updates {
     private fun installed(context: Context) = context.packageManager.getPackageInfo(
         context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
 
+    private fun installedChannel(context: Context, current: PackageInfo) = checkNotNull(
+        channel(context.packageName, context.applicationInfo.flags, current.versionName, current.longVersionCode))
+
     fun query(context: Context): Offer? {
         val current = installed(context)
-        return select(current.longVersionCode, current.versionName.orEmpty().contains("-beta.")) {
+        val channel = installedChannel(context, current)
+        return select(current.longVersionCode, current.versionName.orEmpty().contains("-beta."), channel) {
             val buffer = java.io.ByteArrayOutputStream()
             request(context, API) { copy(it, buffer, 2_000_000) }
             buffer.toString("UTF-8")
@@ -106,15 +144,28 @@ internal object Updates {
     private fun cert(info: PackageInfo) = requireNotNull(info.signingInfo)
         .apkContentsSigners.single().toByteArray()
 
+    private fun validateOffer(offer: Offer, current: Long, channel: Channel) {
+        check(channel.version(offer.tag) == offer.code && offer.code > current)
+        check(channel.url(offer.tag) == offer.url && offer.size in 1..LIMIT.toLong())
+        check(offer.hash.matches(Regex("[a-f0-9]{64}")))
+    }
+
     fun verify(offer: Offer, digest: String, current: Long, version: Long, name: String?,
-               id: String, trusted: ByteArray, received: ByteArray) {
-        check(offer.hash == digest && offer.code == version && version > current &&
-            offer.tag == "v$name" && code(offer.tag) == version && id == "org.id4.studio")
+               id: String, trusted: ByteArray, received: ByteArray,
+               channel: Channel = Channel.PRODUCTION, flags: Int = 0) {
+        validateOffer(offer, current, channel)
+        check(flags and ApplicationInfo.FLAG_DEBUGGABLE == 0)
+        check(offer.hash == digest && offer.code == version && id == channel.id &&
+            name == channel.versionName(offer.tag))
         check(trusted.isNotEmpty() && trusted.contentEquals(received))
     }
 
     fun download(context: Context, offer: Offer): File {
         val current = installed(context)
+        val channel = installedChannel(context, current)
+        validateOffer(offer, current.longVersionCode, channel)
+        check(!offer.tag.contains("-beta.") || current.versionName.orEmpty().contains("-beta."))
+        val trusted = cert(current)
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
         val apk = File.createTempFile("verified-", ".apk", dir)
         try {
@@ -126,10 +177,10 @@ internal object Updates {
             check(hash == offer.hash)
             val info = requireNotNull(context.packageManager.getPackageArchiveInfo(
                 apk.path, PackageManager.GET_SIGNING_CERTIFICATES))
-            val trusted = cert(current)
             verify(offer, hash, current.longVersionCode, info.longVersionCode, info.versionName,
-                info.packageName, trusted, cert(info))
-            // Releases are signed v1 + v2/v3. Verify signed entries before Android's installer.
+                info.packageName, trusted, cert(info), channel, requireNotNull(info.applicationInfo).flags)
+            // CI checks v1, v2 and v3. Android verifies the strongest supported scheme.
+            // Additionally require the v1 signature of each payload entry to match the installed signer.
             JarFile(apk, true).use { jar ->
                 var manifest = false
                 var remaining = 128L * 1024 * 1024

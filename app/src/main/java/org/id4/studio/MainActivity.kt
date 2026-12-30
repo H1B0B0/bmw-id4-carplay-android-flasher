@@ -142,11 +142,13 @@ class MainActivity : StudioSurface() {
     override fun about() {
         start(3)
         label(R.string.info,28f)
+        val installed = packageManager.getPackageInfo(packageName, 0)
+        val channel = Updates.channel(packageName, applicationInfo.flags,
+            installed.versionName, installed.longVersionCode)
         group {
             label(R.string.title,21f)
             label(R.string.lab_channel,15f).apply {
-                val name = packageManager.getPackageInfo(packageName,0).versionName.orEmpty()
-                text = name + if (packageName.endsWith(".lab")) "\n" + text else ""
+                text = installed.versionName.orEmpty() + if (channel == null) "\n" + text else ""
             }
             label(R.string.credits,15f)
             button(R.string.releases) {
@@ -157,9 +159,9 @@ class MainActivity : StudioSurface() {
             }
         }
         status()
-        if (packageName.endsWith(".lab")) return
+        if (channel == null) return
         label(R.string.updates,21f)
-        label(R.string.privacy, 14f)
+        label(if (channel == Updates.Channel.LAB) R.string.lab_privacy else R.string.privacy, 14f)
         val status = label(R.string.optional)
         button(R.string.check) {
             updateTask(status, { Updates.query(this) }) { offer ->
@@ -172,7 +174,8 @@ class MainActivity : StudioSurface() {
                             updateTask(status, { Updates.download(this, offer) }) { file ->
                                 status.setText(R.string.checked)
                                 MaterialAlertDialogBuilder(this).setMessage(R.string.install_update)
-                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .setOnCancelListener { file.delete() }
+                                    .setNegativeButton(android.R.string.cancel) { _, _ -> file.delete() }
                                     .setPositiveButton(android.R.string.ok) { _, _ ->
                                         if (!busy) try {
                                             val uri = androidx.core.content.FileProvider.getUriForFile(

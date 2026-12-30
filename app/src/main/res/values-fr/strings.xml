@@ -67,7 +67,8 @@
     <string name="save">Choisir la destination</string>
     <string name="saved">Rapport enregistré. Aucun envoi à GitHub.</string>
     <string name="package_error">Le paquet intégré est indisponible ou invalide. Vérifiez l’espace libre et la provenance de l’APK.</string>
-    <string name="lab_channel">Version de diagnostic Lab distincte. Sans mise à jour automatique. La clé de test peut changer.</string>
+    <string name="lab_channel">Cette version ne propose pas de mise à jour intégrée. Consultez les notes officielles avant de changer de version.</string>
+    <string name="lab_privacy">Recherche manuelle sur GitHub des nouvelles bêtas Lab uniquement. Le certificat de signature doit être identique. Aucune donnée du véhicule envoyée. L’application fonctionne hors ligne.</string>
     <string name="vehicle">Véhicule</string>
     <string name="modules">Modules</string>
     <string name="info">À propos</string>

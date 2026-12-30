@@ -10,6 +10,8 @@ Lab porte le nom de paquet `org.id4.studio.lab`. La [bêta 1](https://github.com
 
 **Rapport v2.** La famille déclarée et les dossiers ID4 observés sont distingués de l’interface active. Le rapport garde la version logicielle si un contrôle ultérieur échoue. Le HWEL et la version du HMI actif restent inconnus. Les fonctions d’installation, de sauvegarde et de restauration du poste restent à développer pour Android. [Parcours en cinq minutes et critères de qualification](QUALIFICATION.md).
 
+**Prochaines mises à jour Lab.** Gardez la bêta 4 jusqu’à la première publication signée par le propriétaire. Cette transition nécessite une dernière réinstallation. Les versions suivantes devront conserver le certificat et augmenter le numéro de version. [Configuration et migration](SIGNING.md).
+
 ## Avant de rejoindre la voiture
 
 Dès la première ouverture, même en mode avion, choisissez **Préparer Android Auto** ou **Modules**. Le contrôle se fait sur le téléphone. Aucun compte, ZIP à choisir ou téléchargement supplémentaire. Laissez **Inclure Apple CarPlay** désactivé pour voir uniquement les fichiers prévus pour Android Auto.

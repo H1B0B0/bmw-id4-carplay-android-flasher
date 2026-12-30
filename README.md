@@ -10,6 +10,8 @@ Lab has its own package, `org.id4.studio.lab`. [Beta 1](https://github.com/H1B0B
 
 **Report v2** distinguishes the reported family and observed ID4 paths from the active interface. A full software version may be reported even if subsequent audio or video checks fail. HWEL and the active HMI version remain unknown. The Android app has no installation, backup or rollback implementation for vehicles. See [qualification criteria in French](QUALIFICATION.md) and [test boundaries](EVIDENCE.md#qualification-of-the-diagnostic-path).
 
+**Upcoming Lab updates.** Keep beta 4 until the first owner-signed Lab is published. That transition requires one last reinstall. Subsequent Lab updates require the same signing key and a higher version code. [Owner setup and migration](SIGNING.md).
+
 ## Before getting into the car
 
 From the first launch, even in airplane mode, tap **Prepare Android Auto** or **Modules**. Checks run on the phone without an account, ZIP picker or additional download. Keep **Include Apple CarPlay** off to view the Android Auto plan alone.
