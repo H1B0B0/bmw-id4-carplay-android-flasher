@@ -69,7 +69,8 @@ class EthernetLoopbackTest {
         val link = LinkProperties()
         LinkProperties::class.java.getMethod("setInterfaceName",String::class.java).invoke(link,"fixture")
         LinkProperties::class.java.getMethod("addLinkAddress",LinkAddress::class.java)
-            .invoke(link,LinkAddress(InetAddress.getByName("169.254.5.8"),16))
+            .invoke(link,LinkAddress::class.java.getConstructor(InetAddress::class.java,Integer.TYPE)
+                .newInstance(InetAddress.getByName("169.254.5.8"),16))
         val route = RouteInfo::class.java.getConstructor(IpPrefix::class.java,InetAddress::class.java,
             String::class.java).newInstance(IpPrefix(InetAddress.getByName("169.254.0.0"),16),null,"fixture")
         LinkProperties::class.java.getMethod("addRoute",RouteInfo::class.java).invoke(link,route)

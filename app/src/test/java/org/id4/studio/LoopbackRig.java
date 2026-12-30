@@ -172,6 +172,22 @@ final class LoopbackRig implements AutoCloseable {
         }
     }
 
+    void breakDuringUpload() throws Exception {
+        byte[] bytes = pkg.files.get("NbtAad4/NbtAad4.manifest");
+        String partial = "transfer-interrupted.part";
+        OutputStream out = files.put("/"+partial);
+        try {
+            out.write(bytes,0,3);
+            out.flush();
+            assertArrayEquals(Arrays.copyOf(bytes,3),Files.readAllBytes(disk.root.resolve(partial)));
+            interruptLink();
+            assertFalse(session.isConnected());
+        } finally {
+            // The failed transport owns the stream. Never try to flush to a replacement session.
+            if (session.isConnected()) out.close();
+        }
+    }
+
     void interruptLink() throws IOException {
         server.stop(true);
         if (session != null) session.disconnect();

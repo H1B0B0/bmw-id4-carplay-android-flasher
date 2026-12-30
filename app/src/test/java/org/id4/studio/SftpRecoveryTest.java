@@ -27,6 +27,20 @@ public class SftpRecoveryTest {
         }
     }
 
+    @Test public void incompleteSftpNeverBecomesLive() throws Exception {
+        try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
+            rig.connectFiles();
+            var before = new RestoreProof.Snapshot(rig.disk.live,true);
+            rig.breakDuringUpload();
+            rig.reconnect();
+            assertEquals(Phase.READY,rig.disk.reconnect(true,NORMAL).phase());
+            before.same(rig.disk.live);
+            rig.stage(true,true,false);
+            assertEquals(Phase.COMMITTED,rig.disk.apply(1,Op.INSTALL,true,Long.MAX_VALUE,NORMAL).phase());
+            rig.verifyViaSftp("/Plugins");
+        }
+    }
+
     @Test public void reconnectRestoreAndReplay() throws Exception {
         try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
             rig.connectFiles();
