@@ -14,13 +14,15 @@ This development flow is absent from the published beta 1. Tap **Guided diagnost
 
 With authorization and an independent fingerprint, **Authorized · Check SSH** reads only the start of the greeting at the fixed endpoint. A response does not prove identity. **Read via Ethernet** checks the host key before authentication, reads identification data and closes the session. Disconnecting does not revoke third-party access. No automatic activation, installation or vehicle writes. Any external integration would require an officially documented interface and authorization from its author.
 
-## First check on a Nothing Phone
+## Five-minute check on a Nothing Phone
 
 **Before connecting anything**, check an existing service or identification report for your own head unit. Confirm NBT Evo with iDrive 4. Classic NBT is excluded. If uncertain, have a qualified technician confirm the part number and stay in the offline demo.
 
-1. Park safely, maintain stable power and try **Offline demo** without a cable. The Cars Done ZIP is optional for diagnostics.
-2. Connect the phone in USB host mode through a USB-C Ethernet adapter and ENET–OBD cable. Tap **Check adapter without SSH**. This only checks the phone’s local route. It cannot identify the car or verify the cable.
-3. **Stop unless root SSH is already authorized and the fingerprint is independently verified.** Otherwise review the prerequisites below before **Read via Ethernet**. Do not keep retrying a refusal.
+1. **0–1 min** · Park safely, maintain stable power and try **Offline demo** without a cable. The Cars Done ZIP is optional for diagnostics.
+2. **1–3 min** · Connect the phone in USB host mode through a USB-C Ethernet adapter and ENET–OBD cable. Tap **Check adapter without SSH**. This only checks the phone’s local route. It cannot identify the car or verify the cable.
+3. **3–4 min** · **Stop unless root SSH is already authorized and the fingerprint is independently verified.** Otherwise review the prerequisites below before **Read via Ethernet**. Do not keep retrying a refusal.
+
+4. **4–5 min** · Note the result. After reading finishes, exit the app and unplug the cable. Stop after a missing route or refusal. No package, flash or third-party tool needed.
 
 Share only the adapter model and route result, head unit family (NBT or NBT Evo ID4), firmware and HWEL/DAB if known, and authorization status (yes/no/unknown). Leave unknowns blank. No VIN, credentials, keys, fingerprints, raw logs or unredacted pictures. ID4 alone cannot establish compatibility.
 
@@ -28,7 +30,7 @@ Share only the adapter model and route result, head unit family (NBT or NBT Evo 
 
 ID4 Studio does not grant access. Ask the owner or responsible technician to confirm authorization, existing root SSH availability and the host fingerprint through an independent channel. Never share credentials here. Stop if any prerequisite is missing.
 
-The [external Bavarian client](https://ssh.bavarian-aa.uk/) lists Android 0.2.3 and describes temporary access until reboot. One [428i owner running E15413A](https://github.com/cars-done/NBT-EVO-ID4-AACP/discussions/9) reported using it. That report cannot establish compatibility elsewhere. [OSBimmer](https://osbimmer.com/about/) says its code is not public. Neither the client nor its reported external signing service has been audited here. ID4 Studio neither bundles nor contacts them. This reference is not an activation recommendation.
+The [official Bavarian client site, Android section](https://ssh.bavarian-aa.uk/) lists Android 0.2.3 and describes temporary access until reboot. One [428i owner running E15413A](https://github.com/cars-done/NBT-EVO-ID4-AACP/discussions/9) reported using it. That report cannot establish compatibility elsewhere. [OSBimmer](https://osbimmer.com/about/) says its code is not public. Neither the client nor its reported external signing service has been audited here. ID4 Studio neither bundles nor contacts them. This reference is not an activation recommendation.
 
 ## Lab and updates
 

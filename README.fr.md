@@ -14,13 +14,15 @@ Ce parcours est en développement, absent de la bêta 1 publiée. Touchez **Diag
 
 Avec autorisation et empreinte indépendante, **Accès autorisé · Vérifier SSH** lit uniquement le début du message SSH sur la destination fixe. Une réponse ne prouve pas l’identité. **Lire via Ethernet** contrôle la clé avant authentification, lit les informations du poste puis ferme la session. La fermeture ne révoque pas un accès tiers. Aucune activation automatique, installation ni écriture. Une intégration externe demanderait une interface officiellement documentée et autorisée par son auteur.
 
-## Premier essai sur Nothing Phone
+## Premier essai sur Nothing Phone en cinq minutes
 
 **Avant tout branchement**, vérifiez sur le dossier d’entretien ou un rapport d’identification existant si votre propre unité est un NBT classique ou un NBT Evo avec iDrive 4. En cas de doute, faites confirmer la référence matérielle par un professionnel et restez en démo. Un NBT classique est exclu.
 
-1. À l’arrêt et sous alimentation stable, ouvrez la **Démo hors ligne** sans câble. Le ZIP Cars Done est facultatif pour le diagnostic.
-2. Reliez le Nothing Phone en mode hôte à un adaptateur USB-C Ethernet, puis au câble ENET–OBD. Touchez **Vérifier l’adaptateur sans SSH**. Le résultat décrit la route locale du téléphone. Il ne confirme ni le câble ni le modèle BMW.
-3. **Sans accès SSH root déjà autorisé et empreinte vérifiée séparément, arrêtez-vous ici.** Sinon, lisez les prérequis ci-dessous avant **Lire via Ethernet**. Ne réessayez pas en boucle après un refus.
+1. **0–1 min** · À l’arrêt et sous alimentation stable, ouvrez la **Démo hors ligne** sans câble. Le ZIP Cars Done est facultatif pour le diagnostic.
+2. **1–3 min** · Reliez le Nothing Phone en mode hôte à un adaptateur USB-C Ethernet, puis au câble ENET–OBD. Touchez **Vérifier l’adaptateur sans SSH**. Le résultat décrit la route locale du téléphone. Il ne confirme ni le câble ni le modèle BMW.
+3. **3–4 min** · **Sans accès SSH root déjà autorisé et empreinte vérifiée séparément, arrêtez-vous ici.** Sinon, lisez les prérequis ci-dessous avant **Lire via Ethernet**. Ne réessayez pas en boucle après un refus.
+
+4. **4–5 min** · Notez le résultat puis quittez l’application et débranchez le câble une fois la lecture terminée. Une route absente ou un refus suffit pour arrêter l’essai. Aucun paquet, flash ou outil tiers nécessaire.
 
 À communiquer seulement : modèle de l’adaptateur et résultat Ethernet, unité NBT classique ou NBT Evo ID4, firmware et HWEL/DAB si connus, accès autorisé oui/non/inconnu. Indiquez « inconnu » en cas de doute. Aucune photo non masquée, aucun VIN, identifiant, mot de passe, clé, empreinte ou journal. ID4 seul ne confirme pas la famille. La version d’une autre BMW ne permet pas de conclure.
 
@@ -28,7 +30,7 @@ Avec autorisation et empreinte indépendante, **Accès autorisé · Vérifier SS
 
 ID4 Studio ne fournit aucun accès. Demandez au propriétaire ou au professionnel responsable de l’unité de confirmer l’autorisation, la disponibilité de SSH root et l’empreinte de l’hôte par un canal indépendant. Ne communiquez aucun secret ici. Si l’un des trois éléments manque, arrêtez-vous.
 
-Le [client externe Bavarian](https://ssh.bavarian-aa.uk/) annonce une version Android 0.2.3 et un accès temporaire jusqu’au redémarrage. Un [propriétaire de 428i avec E15413A](https://github.com/cars-done/NBT-EVO-ID4-AACP/discussions/9) rapporte l’avoir utilisé. Ce témoignage ne valide aucune autre unité. [OSBimmer](https://osbimmer.com/about/) indique que son code n’est pas public. Nous n’avons audité ni le client ni le service externe de signature signalé. ID4 Studio ne les embarque pas et ne les contacte pas. Cette mention ne constitue pas une recommandation d’activation.
+Le [site officiel du client externe Bavarian, rubrique Android](https://ssh.bavarian-aa.uk/) annonce une version Android 0.2.3 et un accès temporaire jusqu’au redémarrage. Un [propriétaire de 428i avec E15413A](https://github.com/cars-done/NBT-EVO-ID4-AACP/discussions/9) rapporte l’avoir utilisé. Ce témoignage ne valide aucune autre unité. [OSBimmer](https://osbimmer.com/about/) indique que son code n’est pas public. Nous n’avons audité ni le client ni le service externe de signature signalé. ID4 Studio ne les embarque pas et ne les contacte pas. Cette mention ne constitue pas une recommandation d’activation.
 
 ## Banc et mises à jour
 
