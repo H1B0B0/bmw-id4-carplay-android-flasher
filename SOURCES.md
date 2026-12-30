@@ -2,7 +2,7 @@
 
 ## Adapted and preserved
 
-- [Kordoff / Cars Done, 55ecde6](https://github.com/cars-done/NBT-EVO-ID4-AACP/tree/55ecde617c2fc496a0893a643c98ee1f75e1bea6). The read-only QNX/ID4 checks adapt the GPLv3 installer. See [notices](upstream/NOTICE.md), [additional permissions](upstream/GPL-PERMISSIONS.md), [GPL](upstream/LICENSE-GPL-3.0.txt), [PolyForm Noncommercial](upstream/LICENSE.md) and [third-party terms](upstream/THIRD-PARTY-LICENSES.txt). Manual 1.7.2-beta archive identified by published digest. No upstream binaries bundled or executed.
+- [Kordoff / Cars Done, 55ecde6](https://github.com/cars-done/NBT-EVO-ID4-AACP/tree/55ecde617c2fc496a0893a643c98ee1f75e1bea6). The read-only QNX/ID4 checks adapt the GPLv3 installer. See [notices](upstream/NOTICE.md), [additional permissions](upstream/GPL-PERMISSIONS.md), [GPL](upstream/LICENSE-GPL-3.0.txt), [PolyForm Noncommercial](upstream/LICENSE.md) and [third-party terms](upstream/THIRD-PARTY-LICENSES.txt). Manual 1.7.2-beta archive identified by published digest. Starting with Lab beta 3, the original ZIP is carried unchanged as a separate archive. It is never executed by the Android client. [Terms and corresponding source instructions](OFFLINE.md).
 - The Android client is independent. Existing upstream restrictions remain in effect.
 
 ## Protocol references, no source copied

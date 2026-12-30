@@ -2,11 +2,15 @@
 
 [Français](README.fr.md) · [Sources](SOURCES.md) · [Tests and limits](EVIDENCE.md)
 
-**[Download ID4 Studio Lab · Beta 2 · Android 11+ APK](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.2/ID4-Studio-Lab-0.1.0-beta.2.apk)**
+**[Download ID4 Studio Lab · Beta 3 · Android 11+ APK](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Lab-0.1.0-beta.3.apk)**
 
-Read-only diagnostics and archive inspection for [Kordoff / Cars Done’s CarPlay and Android Auto project](https://github.com/cars-done/NBT-EVO-ID4-AACP). No vehicle files are modified. No head unit software is bundled.
+Read-only diagnostics and on-device preparation for [Kordoff / Cars Done’s Android Auto project with optional CarPlay](https://github.com/cars-done/NBT-EVO-ID4-AACP). No vehicle files are modified. The intact module archive is included in the APK as an independent work. Noncommercial distribution.
 
-Lab has its own package, `org.id4.studio.lab`. [Beta 1](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/v0.1.0-beta.1) can stay installed. If you have an older Lab build signed with a different key, export your reports and uninstall only Lab before changing signers. Lab beta 2 has a one-time test certificate and no self-update. Check the [certificate and SHA-256](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.2) before installing.
+Lab has its own package, `org.id4.studio.lab`. [Beta 1](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/v0.1.0-beta.1) can stay installed. **If Lab beta 2 is already installed**, export your reports and uninstall only ID4 Studio Lab before installing beta 3. Lab beta 3 has a one-time test certificate and no self-update. Check the [certificate and SHA-256](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.3) before installing.
+
+## Before getting into the car
+
+From the first launch, even in airplane mode, tap **Prepare Android Auto** or **Modules**. Checks run on the phone without an account, ZIP picker or additional download. Keep **Include Apple CarPlay** off to view the Android Auto plan alone.
 
 ## Five-minute check
 
@@ -23,9 +27,10 @@ ENET identification does not require SSH or a ZIP. It requests the system name a
 <p>
   <img src="docs/vehicle-en-night.png" height="402" alt="Material 3 home screen on a small display in dark mode">
   <img src="docs/vehicle-fr.png" height="402" alt="French home screen in light mode">
+  <img src="docs/modules-fr.png" height="402" alt="Offline catalog with Android Auto selected and optional CarPlay">
 </p>
 
-*App screens from the [Robolectric Android tests](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52770112775) with no vehicle connected.*
+*App screens from the [Robolectric Android tests](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52773577149) with no vehicle connected.*
 
 ## If SSH is already authorized
 
@@ -37,13 +42,21 @@ The [Bavarian website](https://ssh.bavarian-aa.uk/) is available in the browser 
 
 ## Modules
 
-In **Modules**, open the [Cars Done release](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta), then select the original `NBT-Evo-ID4-1.7.2-beta-manual.zip`. The app checks size, SHA-256, all 26 paths and file hashes, including 18 plugin files and both manifests. It removes the temporary copy. Nothing is extracted or executed.
+Beta 3 bundles the [original Kordoff / Cars Done archive](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). The phone checks the 3,171,886-byte size, SHA-256, paths and hashes of all 26 files, including the 18 module files and both manifests. Each visit to **Modules** rechecks the archive, then deletes the temporary copy. No upstream software is executed. The catalog works without contacting the publisher.
+
+**View selected files** lists nine Android Auto files, or 16 with CarPlay. The two optional USB Wi-Fi adapter files stay outside this plan. Selection is local and never modifies the ZIP. [Kordoff’s guide](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/INSTALL.md) notes that Android Auto uses Bluetooth for audio and calls even on USB. CarPlay depends on the shared Android Auto folder.
 
 **Vehicle installation is locked.** Even a matching ZIP and NBTevo_E15413A cannot prove HWEL, memory, directory permissions, binary behavior or QNX recovery after interruption. No physical validation. This project does not modify firmware, bootloader, FSC, OEM licenses or driving settings.
 
+## Future idea
+
+A read-only temperature module could show separate engine oil and coolant temperatures in °C, subject to reliable documented measurements. Missing or stale readings would be unavailable. This version does not query any engine controller or modify any iDrive menu.
+
 ## Build
 
-Use JDK 17, Gradle 8.10.2, Android SDK 35 and build tools 35.0.0. Run `sh checks/run.sh` then `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`. [CI](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) also verifies the upstream ZIP. Recovery and failure injection remain Linux-only tests. See [signing](SIGNING.md).
+Use JDK 17, Gradle 8.10.2, Android SDK 35 and build tools 35.0.0. Get the [source bundle and included ZIP](OFFLINE.md). Run `sh checks/embed.sh /path/to/NBT-Evo-ID4-1.7.2-beta-manual.zip` then `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`. [CI](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) also verifies the upstream ZIP. Recovery and failure injection remain Linux-only tests. See [signing](SIGNING.md).
+
+[Corresponding sources for beta 3](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Sources.tar)
 
 ## Credits and terms
 

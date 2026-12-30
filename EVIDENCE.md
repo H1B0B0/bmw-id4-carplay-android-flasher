@@ -24,7 +24,7 @@ A file lock serializes transactions. A read-back verified backup precedes a chec
 
 The checks include insufficient simulated capacity, tampering, real missing source at second rename, mid-switch disconnects, interruption during undo and a killed child JVM. The lab retains transaction directories until test teardown. It cannot model sudden loss of device power, QNX storage guarantees, untrusted concurrent hardware writers or actual SSH reconnection. The journal checksum detects accidental corruption and is not a signature.
 
-## Android diagnostic
+## Android diagnostic · beta 2
 
 Lab beta 2 uses the separate package `org.id4.studio.lab`. The installation and failure-injection tests reside in checks/ only. Real Android operations are Ethernet inspection, a single opt-in HSFZ request with user-confirmed follow-up, pinned SSH diagnostics, report export and local ZIP verification. No phone, USB adapter or head unit was used for these tests.
 
@@ -40,3 +40,9 @@ The publication job fetched the APK without authentication, compared it byte for
 - [APK](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.2/ID4-Studio-Lab-0.1.0-beta.2.apk) · 10,510,933 bytes · [checksum](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.2/ID4-Studio-Lab-0.1.0-beta.2.apk.sha256)
 - APK SHA-256 `c445ab056d0eea38e31e5a7dd3f3fc286d20f0e6d83b53e953844330d26974ac`
 - Certificate SHA-256 `de6f229883480a98676df46c10227c2dc9e6df0fbf9d5a8333269f2988abd904`
+
+## Lab beta 3 · Offline catalog
+
+The APK includes the unmodified Cars Done manual ZIP, SHA-256 `48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5`, as an independent asset with [licensing and build instructions](OFFLINE.md). There is no catalog download, online lookup, picker, SSH operation, executable loading or vehicle transfer when opening Modules. Each opening verifies the packaged archive and all 26 entries before showing a local selection. Android Auto starts selected. The optional CarPlay selection adds six menu files plus the shared CarPlay program. The optional USB Wi-Fi adapter pair stays unselected. The plan is an inventory for review. It grants no installation permission.
+
+The [catalog test build](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52773577149) verifies the APK asset hash, Android Auto selection, CarPlay toggle and persistence, truncated and altered input, interrupted reads, temporary cleanup, and a fresh verification after reopening. The screenshots are Robolectric renders. This is software-only evidence.

@@ -2,9 +2,9 @@
 
 ## ID4 Studio Lab
 
-Le tag `lab-v0.1.0-beta.2` est une prépublication de diagnostic autonome. Le paquet `org.id4.studio.lab` utilise sa propre clé à usage unique, sans autorisation de demander l’installation d’autres applications. Il est séparé du canal `org.id4.studio`, qui continue d’exiger les secrets du propriétaire pour les futurs tags. Le client de mise à jour de ce canal ignore les tags Lab.
+Après la bêta 2, le tag `lab-v0.1.0-beta.3` est une prépublication de diagnostic autonome. Le paquet `org.id4.studio.lab` utilise sa propre clé à usage unique, sans autorisation de demander l’installation d’autres applications. Il est séparé du canal `org.id4.studio`, qui continue d’exiger les secrets du propriétaire pour les futurs tags. Le client de mise à jour de ce canal ignore les tags Lab. Les deux clés de test sont distinctes et ne permettent pas une mise à jour sur place.
 
-The standalone Lab APK does not self-update. To reproduce the unsigned binary and run its tests, set ID4_TEST_ZIP to the absolute path of the original upstream manual archive, then run `gradle --no-daemon -Pid4Name=0.1.0-beta.2 -Pid4Code=100002 :app:testLabUnitTest :app:assembleLab`. Only the binary with the published SHA-256 and signing certificate is the distributed APK.
+The standalone Lab APK does not self-update. To reproduce the unsigned binary and run its tests, [stage the intact upstream ZIP from the source bundle](OFFLINE.md), then run `gradle --no-daemon -Pid4Name=0.1.0-beta.3 -Pid4Code=100003 :app:testLabUnitTest :app:assembleLab`. Only the binary with the published SHA-256 and signing certificate is the distributed APK.
 
 ## Pour le propriétaire
 
@@ -44,4 +44,4 @@ gradle --no-daemon "-Pid4Name=${tag#v}" "-Pid4Code=$code" :app:testReleaseUnitTe
 
 Build steps are repeatable. Bit-for-bit equality across machines is unverified. Debug APKs from Actions are not distribution builds. Verify public APKs with `apksigner verify --verbose --print-certs FILE.apk` and compare the certificate with an independently trusted fingerprint before first install.
 
-The Android updater requests up to 50 public releases from this repository over HTTPS on a validated non-Ethernet default network. GitHub receives normal connection metadata. The app sends no vehicle details, credentials, device identifiers or logs. Only the exact release URL and expected APK asset are accepted. The GitHub asset digest checks download integrity. Trust for upgrades comes from matching the installed signer, verifying signed JAR entries and Android’s own package installer. Installation is always user initiated. The first signing-key transition requires manual review and reinstall. No automated key rotation.
+The main channel Android updater requests up to 50 public releases from this repository over HTTPS on a validated non-Ethernet default network. GitHub receives normal connection metadata. The app sends no vehicle details, credentials, device identifiers or logs. Only the exact release URL and expected APK asset are accepted. The GitHub asset digest checks download integrity. Trust for upgrades comes from matching the installed signer, verifying signed JAR entries and Android’s own package installer. Installation is always user initiated. The first signing-key transition requires manual review and reinstall. No automated key rotation.
