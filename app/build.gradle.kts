@@ -11,6 +11,7 @@ android {
     sourceSets.getByName("main").assets.srcDir(rootProject.file("upstream"))
     // Host-only fault tests. No server, lab or SFTP transaction code in the APK.
     sourceSets.getByName("test").java.srcDir(rootProject.file("checks"))
+    sourceSets.getByName("test").java.srcDir(rootProject.file("validation"))
     defaultConfig {
         applicationId = "org.id4.studio"
         minSdk = 30
@@ -53,6 +54,7 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("com.github.mwiede:jsch:0.2.24")
     testImplementation("org.apache.sshd:sshd-sftp:2.16.0")
+    testImplementation("com.google.jimfs:jimfs:1.3.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }

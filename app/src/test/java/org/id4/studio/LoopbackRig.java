@@ -14,9 +14,13 @@ import org.apache.sshd.server.SshServer;
 import org.apache.sshd.server.channel.ChannelSession;
 import org.apache.sshd.server.command.Command;
 import org.apache.sshd.server.auth.password.UserAuthPasswordFactory;
+import org.apache.sshd.sftp.server.SftpFileSystemAccessor;
 import org.apache.sshd.sftp.server.SftpSubsystemFactory;
+import org.apache.sshd.sftp.server.SftpSubsystemProxy;
 import java.io.*;
 import java.nio.file.*;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
 import java.security.*;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -88,7 +92,19 @@ final class LoopbackRig implements AutoCloseable {
         });
         server.setCommandFactory((channel, request) -> new ReadCommand(request));
         server.setFileSystemFactory(new VirtualFileSystemFactory(disk.root));
-        server.setSubsystemFactories(List.of(new SftpSubsystemFactory.Builder().build()));
+        var sftp = new SftpSubsystemFactory.Builder();
+        if ("jimfs".equals(disk.root.getFileSystem().provider().getScheme())) {
+            // MINA chooses java.io.File on Windows, but this jail has a POSIX view in memory.
+            sftp.withFileSystemAccessor(new SftpFileSystemAccessor() {
+                @Override public void setFilePermissions(SftpSubsystemProxy subsystem, Path path,
+                        Set<PosixFilePermission> permissions, LinkOption... options) throws IOException {
+                    var view = Files.getFileAttributeView(path, PosixFileAttributeView.class, options);
+                    if (view == null) throw new IOException("Fixture does not support POSIX permissions");
+                    view.setPermissions(permissions);
+                }
+            });
+        }
+        server.setSubsystemFactories(List.of(sftp.build()));
         server.start();
         assertTrue(port() > 0);
     }

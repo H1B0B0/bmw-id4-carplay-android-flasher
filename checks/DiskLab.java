@@ -11,7 +11,7 @@ import static java.nio.file.StandardCopyOption.*;
 import static java.nio.file.StandardOpenOption.*;
 import static org.id4.studio.Payload.*;
 
-/** Local POSIX transaction lab, deliberately outside Android source sets.
+/** Local transaction lab, deliberately outside the APK. Linux disk or a Unix fixture in RAM.
  * Only two supported baseline states: absent or pristine pinned selection.
  */
 final class DiskLab {
@@ -68,8 +68,14 @@ final class DiskLab {
 
     UUID unit() { return unit; }
 
-    private static void sync(Path dir) throws IOException {
-        try (var channel = FileChannel.open(dir, READ)) { channel.force(true); }
+    static void sync(Path dir) throws IOException {
+        // The JVM-only Jimfs fixture has no physical directory or durability guarantee.
+        // Never swallow a native file system's fsync failure.
+        if ("jimfs".equals(dir.getFileSystem().provider().getScheme())) {
+            require(Files.isDirectory(dir, NOFOLLOW_LINKS));
+            return;
+        }
+        try (var channel = FileChannel.open(dir, READ, NOFOLLOW_LINKS)) { channel.force(true); }
     }
 
     private static void mkdir(Path dir) throws IOException {
@@ -176,13 +182,20 @@ final class DiskLab {
         verify(dest, full);
     }
 
-    Path backup(State s) throws IOException {
+    String checkedReceipt(State s) throws IOException {
         Path tx = root.resolve(s.tx.toString());
         check(tx, DIR);
-        Path backup = tx.resolve("backup");
-        verify(backup, s.before);
         check(tx.resolve("receipt"), PRIVATE);
-        require(FixtureText.read(tx.resolve("receipt")).equals(seal(s.tx + " " + s.before)));
+        String expected = seal(s.tx + " " + s.before);
+        require(Files.size(tx.resolve("receipt")) == expected.getBytes(UTF_8).length);
+        require(FixtureText.read(tx.resolve("receipt")).equals(expected));
+        return expected;
+    }
+
+    Path backup(State s) throws IOException {
+        checkedReceipt(s);
+        Path backup = root.resolve(s.tx.toString()).resolve("backup");
+        verify(backup, s.before);
         return backup;
     }
 
@@ -191,7 +204,7 @@ final class DiskLab {
         for (String app : APPS) shape(live, app);
         if (full) verify(work, true);
         for (String app : pkg.apps) {
-            Path marker = Path.of(app, app + ".manifest");
+            Path marker = root.getFileSystem().getPath(app, app + ".manifest");
             if (full) move(work.resolve(marker), work.resolve(app + ".manifest"));
             else if (shape(live, app) == Shape.FULL)
                 move(live.resolve(marker), work.resolve(app + ".manifest"));
@@ -211,7 +224,7 @@ final class DiskLab {
         hook.hit(Step.SWITCHED);
     }
 
-    private FileChannel lockChannel() throws IOException {
+    FileChannel lockChannel() throws IOException {
         check(root.resolve("lock"), PRIVATE);
         check(live, DIR);
         return FileChannel.open(root.resolve("lock"), WRITE, NOFOLLOW_LINKS);

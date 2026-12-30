@@ -3,17 +3,16 @@ package org.id4.studio;
 
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 import java.io.IOException;
 import java.nio.file.Files;
 import static org.junit.Assert.*;
 import static org.id4.studio.DiskLab.*;
 
 public class SftpRecoveryTest {
-    @Rule public final TemporaryFolder temp = new TemporaryFolder();
+    @Rule public final LabFolders temp = new LabFolders();
 
     @Test public void gatesAndCorruptTransfer() throws Exception {
-        try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
+        try (LoopbackRig rig = new LoopbackRig(temp.fresh())) {
             rig.connectFiles();
             var root = new RestoreProof.Snapshot(rig.disk.root,true);
             assertThrows(IOException.class, () -> rig.stage(false,true,false));
@@ -28,7 +27,7 @@ public class SftpRecoveryTest {
     }
 
     @Test public void incompleteSftpNeverBecomesLive() throws Exception {
-        try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
+        try (LoopbackRig rig = new LoopbackRig(temp.fresh())) {
             rig.connectFiles();
             var before = new RestoreProof.Snapshot(rig.disk.live,true);
             rig.breakDuringUpload();
@@ -42,7 +41,7 @@ public class SftpRecoveryTest {
     }
 
     @Test public void lostFolderReplyIsResolvedFromDisk() throws Exception {
-        try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
+        try (LoopbackRig rig = new LoopbackRig(temp.fresh())) {
             rig.connectFiles();
             rig.stage(true,true,false);
             var prior = new RestoreProof.Snapshot(rig.disk.live,false);
@@ -65,7 +64,7 @@ public class SftpRecoveryTest {
     }
 
     @Test public void reconnectRestoreAndReplay() throws Exception {
-        try (LoopbackRig rig = new LoopbackRig(temp.newFolder().toPath())) {
+        try (LoopbackRig rig = new LoopbackRig(temp.fresh())) {
             rig.connectFiles();
             rig.stage(true,true,false);
             FixtureText.write(rig.disk.live.resolve("unrelated"),"keep");

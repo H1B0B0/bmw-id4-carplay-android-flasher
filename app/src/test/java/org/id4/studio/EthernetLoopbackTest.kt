@@ -12,7 +12,6 @@ import com.jcraft.jsch.JSchException
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -78,12 +77,17 @@ class TestEthernet : ShadowNetwork() {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [TestEthernet::class])
 class EthernetLoopbackTest {
-    @get:Rule val temporary = TemporaryFolder()
+    @get:Rule val temporary = LabFolders()
 
     @Suppress("DEPRECATION")
     private fun wired(): ConnectivityManager {
         val cm = RuntimeEnvironment.getApplication().getSystemService(ConnectivityManager::class.java)
-        val network = cm.allNetworks.first()
+        // A previous Robolectric activity may have created Network with the default shadow.
+        val network = ShadowNetwork.newInstance(41)
+        shadowOf(cm).clearAllNetworks()
+        shadowOf(cm).addNetwork(network, org.robolectric.shadows.ShadowNetworkInfo.newInstance(
+            android.net.NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_ETHERNET,
+            0, true, true))
         check(network.socketFactory is TestEthernet.LocalOnly)
         val caps = ShadowNetworkCapabilities.newInstance()
         shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
@@ -103,7 +107,7 @@ class EthernetLoopbackTest {
 
     @Test fun realSshAndRefusal() {
         val cm = wired()
-        LoopbackRig(temporary.newFolder().toPath()).use { fixture ->
+        LoopbackRig(temporary.fresh()).use { fixture ->
             TestEthernet.port = fixture.port()
             val before = RestoreProof.Snapshot(fixture.disk.root,true)
             val bad = Evidence()
@@ -254,7 +258,7 @@ class EthernetLoopbackTest {
 
     @Test @Config(qualifiers = "fr") fun uiToSavedReportAndOfflinePlan() {
         wired()
-        LoopbackRig(temporary.newFolder().toPath()).use { rig ->
+        LoopbackRig(temporary.fresh()).use { rig ->
             TestEthernet.port = rig.port()
             val before = RestoreProof.Snapshot(rig.disk.root,true)
             val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -308,7 +312,7 @@ class EthernetLoopbackTest {
     private fun exerciseIsolatedPlan(paths: List<String>) {
         val allowed = paths.toSet()
         assertEquals(paths.size,allowed.size)
-        LoopbackRig(temporary.newFolder().toPath(),allowed).use { server ->
+        LoopbackRig(temporary.fresh(),allowed).use { server ->
             server.connectFiles()
             val all = RestoreProof.Snapshot(server.disk.root,true)
             assertThrows(IOException::class.java) { server.stage(false,true,false) }
@@ -349,7 +353,7 @@ class EthernetLoopbackTest {
 
     @Test fun uiRejectsSuffixAndReportsPartialChecks() {
         wired()
-        LoopbackRig(temporary.newFolder().toPath()).use { rig ->
+        LoopbackRig(temporary.fresh()).use { rig ->
             TestEthernet.port = rig.port()
             val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
             val ui = Screen(controller.get())

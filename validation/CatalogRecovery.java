@@ -49,8 +49,12 @@ public final class CatalogRecovery {
     }
 
     public static void main(String[] args) throws IOException {
-        sandbox = Files.createTempDirectory(Path.of(args[0]), "rename-cuts-");
-        Payload all = new Payload("-");
+        run(Path.of(args[0]), new Payload("-"));
+    }
+
+    static void run(Path parent, Payload all) throws IOException {
+        cuts = 0;
+        sandbox = Files.createTempDirectory(parent, "rename-cuts-");
         Set<String> files = new HashSet<>(all.files.keySet());
         files.remove("NbtAad4/nbt-wifi");
         files.remove("NbtAad4/wifi/wifi-firmware.pack");
