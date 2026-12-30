@@ -1,0 +1,42 @@
+// Read-only adaptation of installer/headunit.py, Copyright (C) 2026 Kordoff @ Cars Done.
+// SPDX-License-Identifier: GPL-3.0-only
+package org.id4.studio;
+
+import java.io.*;
+import java.util.regex.*;
+
+public final class Probe {
+    public static final String CANDIDATE = "NBTevo_E15413A";
+    public static final String HOST = "169.254.199.99";
+    private static final String OMAP = "/net/hu-omap";
+    private static final String DATA = OMAP + "/fs/sda1/opt/hmi/data/ID4";
+    public static final String PLUGINS = DATA + "/Plugins/";
+    public enum Query {
+        ROOT("id -u"), OS("uname -a"),
+        EVO("test -d " + OMAP + "/fs/sda0"),
+        ID4("test -d " + OMAP + "/fs/sda0/opt/hmi/ID4"),
+        USER_DATA("test -d " + DATA),
+        VIDEO("test -e " + OMAP + "/fs/sda0/lib/libdce.so.1"),
+        ACP("on -f /net/hu-omap ls /dev/i2c/i2c_1/acp"),
+        VERSION("cat " + OMAP + "/fs/sda0/opt/sys/etc/nbt_version.txt");
+        public final String command;
+        Query(String command) { this.command = command; }
+    }
+
+    public interface Reader { String read(Query query) throws IOException; }
+
+    public static void inspect(Reader unit) throws IOException {
+        if (!"0".equals(unit.read(Query.ROOT).trim()) ||
+            !unit.read(Query.OS).startsWith("QNX ")) throw new IOException();
+        for (Query q : new Query[]{Query.EVO, Query.ID4, Query.USER_DATA, Query.VIDEO, Query.ACP})
+            unit.read(q); // Non-zero command status must throw.
+        Matcher versions = Pattern.compile("\\bNBT\\w+\\b").matcher(unit.read(Query.VERSION));
+        if (!versions.find() || !CANDIDATE.equals(versions.group()) || versions.find())
+            throw new IOException();
+        // Family and release only. No verified HWEL reader or production writer.
+    }
+
+    public static boolean accepts(String pinned, String observed) {
+        return pinned != null && pinned.matches("SHA256:[A-Za-z0-9+/]{43}") && pinned.equals(observed);
+    }
+}

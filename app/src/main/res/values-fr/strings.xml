@@ -1,0 +1,29 @@
+<resources>
+    <string name="title">ID4 Studio</string>
+    <string name="locked">CarPlay + Android Auto  ·  Lecture seule\nInstallation bloquée. Matériel et récupération non vérifiés.</string>
+    <string name="demo">Démo hors ligne</string>
+    <string name="archive">01   Vérifier le paquet</string>
+    <string name="source">Kordoff / Cars Done · 1.7.2-beta\nChoisissez le ZIP manuel original. Seul son SHA-256 est vérifié.</string>
+    <string name="choose">Choisir le ZIP</string>
+    <string name="read">02   Identifier ID4</string>
+    <string name="instructions">Véhicule à l’arrêt, alimentation stable. Utilisez un réseau USB Ethernet dédié et un accès SSH root autorisé sur 169.254.199.99. Vérifiez séparément l’empreinte de l’hôte.</string>
+    <string name="pin">Empreinte SSH · SHA256:…</string>
+    <string name="password">Mot de passe root</string>
+    <string name="inspect">Lire via Ethernet</string>
+    <string name="idle">Aucune connexion initiée.</string>
+    <string name="waiting">Vérification…</string>
+    <string name="valid">Empreinte conforme. Installation toujours bloquée.</string>
+    <string name="failed">Échec. Vérifiez le fichier ou le réseau Ethernet, la clé et les accès. Aucune installation.</string>
+    <string name="detected">NBT Evo ID4 · NBTevo_E15413A\nHWEL inconnu. Installation bloquée.</string>
+    <string name="synthetic">Simulation uniquement · Sans réseau\nID4 fictif. Sauvegardes effacées à la recréation de l’activité.</string>
+    <string name="interrupted">Interruption · Récupération requise</string>
+    <string name="installed">Applications simulées installées</string>
+    <string name="empty">Aucune application simulée</string>
+    <string name="confirm">Modifier le disque simulé en mémoire ?</string>
+    <string name="recover">Annuler l’opération interrompue</string>
+    <string name="remove">Simuler la désinstallation</string>
+    <string name="install">Simuler l’installation</string>
+    <string name="drop">Simuler une coupure réseau</string>
+    <string name="restore">Restaurer la sauvegarde précédente</string>
+    <string name="home">Retour aux contrôles en lecture seule</string>
+</resources>

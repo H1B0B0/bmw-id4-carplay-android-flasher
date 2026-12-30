@@ -1,0 +1,29 @@
+<resources>
+    <string name="title">ID4 Studio</string>
+    <string name="locked">CarPlay + Android Auto  ·  Read only\nVehicle installation locked. Hardware and recovery are unverified.</string>
+    <string name="demo">Offline demo</string>
+    <string name="archive">01   Check the package</string>
+    <string name="source">Kordoff / Cars Done · 1.7.2-beta\nSelect the original manual ZIP. Only its SHA-256 is checked.</string>
+    <string name="choose">Select ZIP</string>
+    <string name="read">02   Identify ID4</string>
+    <string name="instructions">Park safely with stable power. Use dedicated USB Ethernet and authorized root SSH at 169.254.199.99. Verify the host fingerprint independently before entering it.</string>
+    <string name="pin">SSH fingerprint · SHA256:…</string>
+    <string name="password">Root password</string>
+    <string name="inspect">Read via Ethernet</string>
+    <string name="idle">No connection initiated.</string>
+    <string name="waiting">Checking…</string>
+    <string name="valid">Digest matches. Installation stays locked.</string>
+    <string name="failed">Check failed. Verify the file or Ethernet, key and access. No installation.</string>
+    <string name="detected">NBT Evo ID4 · NBTevo_E15413A\nHWEL unknown. Installation locked.</string>
+    <string name="synthetic">Simulation only · No network\nFictional ID4. Backups reset when this screen is recreated.</string>
+    <string name="interrupted">Interrupted · Recovery required</string>
+    <string name="installed">Simulated apps installed</string>
+    <string name="empty">No simulated apps</string>
+    <string name="confirm">Change the simulated disk in memory?</string>
+    <string name="recover">Undo interrupted operation</string>
+    <string name="remove">Simulate removal</string>
+    <string name="install">Simulate installation</string>
+    <string name="drop">Simulate network loss</string>
+    <string name="restore">Restore previous snapshot</string>
+    <string name="home">Back to read-only checks</string>
+</resources>

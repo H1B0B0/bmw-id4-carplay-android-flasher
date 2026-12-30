@@ -1,0 +1,30 @@
+plugins {
+    id("com.android.application") version "8.8.2"
+    id("org.jetbrains.kotlin.android") version "2.0.21"
+}
+
+android {
+    namespace = "org.id4.studio"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "org.id4.studio"
+        minSdk = 30
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1-readonly"
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+    testOptions.unitTests.isIncludeAndroidResources = true
+    packaging.resources.merges += setOf("META-INF/LICENSE*", "META-INF/NOTICE*")
+}
+
+dependencies {
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.github.mwiede:jsch:0.2.24")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+}
