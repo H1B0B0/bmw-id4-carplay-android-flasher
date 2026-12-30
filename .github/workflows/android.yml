@@ -2,12 +2,16 @@ name: Android
 on:
   push:
     branches: [main]
+    tags: ['v*']
     paths: ['app/**', 'checks/**', 'upstream/manual.sha256', '*.kts', 'gradle.properties', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   debug:
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      code: ${{ steps.version.outputs.code }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -36,3 +40,131 @@ jobs:
           name: id4-read-only-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Resolve requested version
+        id: version
+        env:
+          BOOTSTRAP: ${{ github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish diagnostic v0.1.0-beta.1' }}
+        run: |
+          set -eu
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif [[ "$BOOTSTRAP" == true ]]; then
+            tag=v0.1.0-beta.1
+          else
+            exit 0
+          fi
+          code=$(python3 checks/version.py "$tag")
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          gradle --no-daemon "-Pid4Name=${tag#v}" "-Pid4Code=$code" :app:testReleaseUnitTest :app:assembleRelease
+      - if: steps.version.outputs.tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-release
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: debug
+    if: needs.debug.outputs.tag != '' && github.repository == 'H1B0B0/bmw-id4-carplay-android-flasher'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    concurrency: id4-android-publish
+    env:
+      TAG: ${{ needs.debug.outputs.tag }}
+      CODE: ${{ needs.debug.outputs.code }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-release
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;35.0.0"
+      - name: Enforce release order and tag identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' > prior
+          python3 - <<'PY'
+          import os,re
+          for tag in open('prior').read().splitlines():
+              m = re.fullmatch(r'v(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?',tag)
+              if not m: raise SystemExit("Unrecognized release, review manually")
+              a,b,c,d = map(int,m.groups('99'))
+              if (a*10000000+b*100000+c*100+d) >= int(os.environ['CODE']):
+                  raise SystemExit("Refuse repeat or downgrade")
+          PY
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            [[ "$TAG" == v0.1.0-beta.1 && "$GITHUB_REF_NAME" == main ]]
+            gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length' | grep -x 0
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha | grep -Fx "$GITHUB_SHA"
+          else
+            [[ "$GITHUB_REF_NAME" == "$TAG" ]]
+            gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha | grep -Fx "$GITHUB_SHA"
+            gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status | grep -Ex 'identical|ahead'
+          fi
+      - name: Sign on ephemeral runner and verify certificate, package and version
+        env:
+          STORE: ${{ secrets.ID4_KEYSTORE_BASE64 }}
+          PASS: ${{ secrets.ID4_KEYSTORE_PASSWORD }}
+          CERT: ${{ vars.ID4_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ks="$RUNNER_TEMP/id4.p12"
+          trap 'rm -f "$ks"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          unsigned=app-release-unsigned.apk
+          apk="ID4-Studio-$TAG.apk"
+          "$tools/aapt" dump badging "$unsigned" > badging
+          grep -F "package: name='org.id4.studio' versionCode='$CODE' versionName='${TAG#v}'" badging
+          if grep -q 'application-debuggable' badging; then exit 1; fi
+          if [[ -z "$STORE$PASS$CERT" && "$TAG" == v0.1.0-beta.1 && "$GITHUB_REF_TYPE" == branch ]]; then
+            export PASS="$(openssl rand -hex 32)"
+            keytool -genkeypair -keystore "$ks" -storetype PKCS12 -storepass:env PASS -alias id4 \
+              -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=ID4 Studio One-Time Diagnostic'
+            echo "Signature à usage unique. Une réinstallation sera nécessaire pour la prochaine version. One-time signer, no in-place upgrade." > signing
+          else
+            [[ -n "$STORE" && -n "$PASS" && "$CERT" =~ ^[a-f0-9]{64}$ ]]
+            printf %s "$STORE" | base64 -d > "$ks"
+            echo "Signature propriétaire vérifiée. Owner signing certificate verified." > signing
+          fi
+          "$tools/apksigner" sign --min-sdk-version 23 --ks "$ks" --ks-key-alias id4 --ks-pass env:PASS \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$apk" "$unsigned"
+          "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 23 "$apk" > verified
+          grep -F 'Verified using v1 scheme (JAR signing): true' verified
+          grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' verified
+          fp=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' verified)
+          [[ "$fp" =~ ^[a-f0-9]{64}$ && ( -z "$CERT" || "$fp" == "$CERT" ) ]]
+          echo "Certificate SHA-256 `$fp`" >> signing
+          sha256sum "$apk" > "$apk.sha256"
+      - name: Publish the verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk="ID4-Studio-$TAG.apk"
+          sha256sum -c "$apk.sha256"
+          flags=(--verify-tag)
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"
+          fi
+          if [[ "$TAG" == *-beta.* ]]; then flags+=(--prerelease --latest=false); fi
+          {
+            echo 'Android 11+ · Diagnostic en lecture seule et démo hors ligne. Aucune installation sur véhicule. Aucun essai matériel.'
+            echo
+            echo 'Read-only diagnostics and offline demo. No vehicle writes or physical validation. Download the APK below.'
+            echo
+            cat signing
+            echo
+            echo "APK SHA-256 `$(cut -d' ' -f1 "$apk.sha256")`"
+            echo
+            echo "Source $GITHUB_SHA · Credits and licenses [Kordoff / Cars Done](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/upstream)"
+          } > notes
+          gh release create "$TAG" "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+            --title "ID4 Studio $TAG · Diagnostic" --notes-file notes "${flags[@]}"

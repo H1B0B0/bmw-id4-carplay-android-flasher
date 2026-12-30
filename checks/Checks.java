@@ -40,6 +40,9 @@ public class Checks {
             unit.version = v;
             refused(() -> Probe.inspect(unit));
         }
+        unit.version = "NBTevo_D15252I";
+        try { Probe.inspect(unit); throw new AssertionError(); }
+        catch (Probe.Unapproved e) { expect(e.firmware.equals(unit.version)); }
         String key = "SHA256:" + "a".repeat(43);
         expect(Probe.accepts(key,key));
         expect(!Probe.accepts(key,key.replace('a','b')));

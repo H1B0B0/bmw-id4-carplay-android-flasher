@@ -25,14 +25,21 @@ public final class Probe {
 
     public interface Reader { String read(Query query) throws IOException; }
 
+    public static final class Unapproved extends IOException {
+        public final String firmware;
+        Unapproved(String version) { firmware = version; }
+    }
+
     public static void inspect(Reader unit) throws IOException {
         if (!"0".equals(unit.read(Query.ROOT).trim()) ||
             !unit.read(Query.OS).startsWith("QNX ")) throw new IOException();
         for (Query q : new Query[]{Query.EVO, Query.ID4, Query.USER_DATA, Query.VIDEO, Query.ACP})
             unit.read(q); // Non-zero command status must throw.
         Matcher versions = Pattern.compile("\\bNBT\\w+\\b").matcher(unit.read(Query.VERSION));
-        if (!versions.find() || !CANDIDATE.equals(versions.group()) || versions.find())
-            throw new IOException();
+        if (!versions.find()) throw new IOException();
+        String version = versions.group();
+        if (versions.find() || !version.matches("NBTevo_[A-Z][0-9]{5}[A-Z]")) throw new IOException();
+        if (!CANDIDATE.equals(version)) throw new Unapproved(version);
         // Family and release only. No verified HWEL reader or production writer.
     }
 

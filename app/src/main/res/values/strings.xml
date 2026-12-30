@@ -39,4 +39,7 @@
     <string name="install_update">Open the Android installer? Android will ask for your approval.</string>
     <string name="releases">Official releases</string>
     <string name="offline">Network unavailable or verification failed. No update installed. Check the official release notes.</string>
+    <string name="link">Check adapter without SSH</string>
+    <string name="route">Local Ethernet route detected. No vehicle contact. Stop here without authorized SSH and a verified fingerprint.</string>
+    <string name="unsupported">Observed firmware · %1$s. Unverified version, installation locked.</string>
 </resources>

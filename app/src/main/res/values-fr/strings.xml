@@ -39,4 +39,7 @@
     <string name="install_update">Ouvrir le programme d’installation Android ? Android demandera votre accord.</string>
     <string name="releases">Versions officielles</string>
     <string name="offline">Réseau indisponible ou vérification en échec. Aucune mise à jour installée. Consultez les notes officielles.</string>
+    <string name="link">Vérifier l’adaptateur sans SSH</string>
+    <string name="route">Route Ethernet locale détectée. Aucun contact avec la voiture. Sans accès SSH autorisé et empreinte vérifiée, arrêtez-vous ici.</string>
+    <string name="unsupported">Firmware observé · %1$s. Version non validée, installation bloquée.</string>
 </resources>

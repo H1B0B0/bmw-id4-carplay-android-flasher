@@ -73,6 +73,11 @@ class MainActivity : AppCompatActivity() {
         button(R.string.choose) { choose.launch(arrayOf("*/*")) }
         label(R.string.read, 21f)
         label(R.string.instructions)
+        button(R.string.link) {
+            perform(R.string.route) {
+                EthernetReader(getSystemService(ConnectivityManager::class.java)).checkLocalLink()
+            }
+        }
         val pin = field(R.string.pin)
         val password = field(R.string.password, true)
         button(R.string.inspect) {
@@ -144,11 +149,13 @@ class MainActivity : AppCompatActivity() {
         if (!active.compareAndSet(false, true)) return
         result.setText(R.string.waiting)
         worker.execute {
-            val status = try { task(); success } catch (_: Exception) { R.string.failed }
+            val status = try { task(); getString(success) }
+            catch (e: Probe.Unapproved) { getString(R.string.unsupported, e.firmware) }
+            catch (_: Exception) { getString(R.string.failed) }
             runOnUiThread {
                 active.set(false)
                 if (!isDestroyed) {
-                    result.setText(status)
+                    result.text = status
                     result.requestRectangleOnScreen(android.graphics.Rect(0,0,result.width,result.height))
                 }
             }

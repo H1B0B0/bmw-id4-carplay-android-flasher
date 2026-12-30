@@ -29,6 +29,8 @@ internal class EthernetReader(private val cm: ConnectivityManager) {
             link.routes.any { !it.hasGateway() && it.destination.contains(address) }
     }
 
+    fun checkLocalLink() { ethernet() }
+
     fun inspect(pin: String, password: ByteArray) {
         require(Probe.accepts(pin, pin) && password.isNotEmpty())
         val network = ethernet()
