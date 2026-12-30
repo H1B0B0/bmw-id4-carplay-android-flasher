@@ -28,3 +28,7 @@ gradle --offline --no-daemon :app:testDebugUnitTest --rerun \
 ```
 
 Le poste synthétique d’identification garde son arborescence intacte. Aucun résultat de diagnostic n’autorise un transfert. La séquence de test crée des cibles indépendantes, chacune avec une clé éphémère, pour éprouver les deux sélections.
+
+## Accusés de renommage perdus sur les deux sélections
+
+La commande `sh validation/run.sh` nécessite un JDK 17+ sous Linux et fonctionne sans réseau. Sur les profils de 9 et 16 fichiers, elle provoque une erreur juste après chaque renommage réussi, y compris le déplacement individuel des manifestes. Elle couvre installation, suppression et restauration dans les deux sens. Chaque scénario interrompt aussi la première reprise, vérifie la sauvegarde avant et après, puis compare les octets, les modes, UID et GID. Un dernier rejeu doit laisser l’arborescence intacte. Il s’agit d’une injection locale de panne sur des fichiers inertes. La durabilité après coupure électrique du stockage QNX reste à démontrer.

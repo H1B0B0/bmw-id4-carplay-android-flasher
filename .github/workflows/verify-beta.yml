@@ -2,11 +2,24 @@ name: Verify published diagnostic
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/verify-beta.yml']
+    paths: ['.github/workflows/verify-beta.yml', 'validation/**', 'checks/*.java']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  interrupted-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Lose each rename reply and interrupt recovery on both offline catalog selections
+        run: sh validation/run.sh
   audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

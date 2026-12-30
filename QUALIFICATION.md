@@ -6,9 +6,16 @@
 
 1. Apporter le téléphone Android 11 ou plus récent chargé, un adaptateur USB-C Ethernet compatible mode hôte et un câble ENET–OBD dédié. Stationner, maintenir une alimentation stable et utiliser uniquement le véhicule autorisé.
 2. Dans **Véhicule → Identifier sans SSH → Vérifier l’adaptateur sans SSH**, attendre une IPv4 locale 169.254/16 et une route directe. Sans adresse, conserver le rapport d’erreur et relever la version affichée par iDrive. Aucun réglage réseau automatique.
-3. Sur cette liaison isolée, choisir **Trouver la passerelle**, accepter une seule demande puis confirmer l’adresse proposée avant **Confirmer et lire**. Sans réponse unique ni adresse déjà vérifiée, arrêter. Ne pas deviner d’adresse.
-4. Choisir **Exporter le rapport de compatibilité**, relire l’aperçu et enregistrer le fichier. Le rapport ENET n’exige aucun secret. Sans SSH déjà autorisé, l’essai s’arrête ici.
-5. Seulement si le poste Evo ID4 est confirmé séparément et que vous disposez déjà d’une autorisation root et d’une empreinte de confiance, ouvrir **Diagnostic guidé**. Après la lecture, enregistrer ce deuxième rapport séparément. Un refus de clé ou d’accès met fin à l’essai. Ne jamais joindre un VIN, une clé, une empreinte ou un mot de passe.
+3. Sur cette liaison isolée, choisir **Trouver la passerelle → Envoyer une fois**, vérifier l’adresse proposée puis choisir **Confirmer et lire**. Sans réponse unique ni adresse déjà vérifiée, arrêter. Ne pas deviner d’adresse.
+4. Choisir **Exporter le rapport de compatibilité**, relire l’aperçu puis **Choisir la destination**. Pour rester hors ligne, enregistrer le fichier sous **Téléchargements** sur le téléphone (par exemple `enet.json`). Le rapport ENET n’exige aucun secret. Sans SSH déjà autorisé, l’essai s’arrête ici.
+5. Seulement si le poste Evo ID4 est confirmé séparément et que vous disposez déjà d’une autorisation root et d’une empreinte de confiance, ouvrir **Diagnostic guidé → J’ai confirmé NBT Evo ID4 → Vérifier l’adaptateur sans SSH → Accès autorisé · Vérifier SSH**. Saisir l’empreinte vérifiée et le mot de passe uniquement dans l’application puis **Lire via Ethernet**. Après la lecture, enregistrer ce deuxième rapport séparément (`ssh.json`). Un refus de clé ou d’accès met fin à l’essai. Ne jamais joindre un VIN, une clé, une empreinte ou un mot de passe.
+
+### Si la détection s’arrête
+
+- Conserver le rapport **avant de quitter l’écran**. L’application ne tient aucun historique permanent. Si le premier test échoue, le bouton d’export permet de garder la cause du refus.
+- La vérification de l’adaptateur contrôle la route locale. Elle ne prouve pas que la passerelle répond. La découverte refuse notamment un deuxième adaptateur Ethernet, une passerelle réseau par défaut ou une interface qu’Android marque comme capable d’accéder à Internet, même sans accès Internet réel.
+- Ne pas utiliser le partage Ethernet, un autre réseau ou une adresse au hasard. Si le lien dédié et l’adresse de la passerelle sont déjà vérifiés indépendamment, l’adresse peut être saisie manuellement. Sinon, photographier seulement la version affichée dans iDrive en masquant tout identifiant personnel.
+- Aucun accès Internet n’est nécessaire pour la lecture ou l’export vers le stockage local. Les pages web externes sont facultatives. Éviter de les ouvrir pendant l’essai.
 
 ## Ce que permet de conclure chaque observation
 

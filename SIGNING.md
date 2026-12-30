@@ -4,7 +4,7 @@
 
 Les versions Lab 2, 3 et 4 utilisent chacune un certificat jetable. Si vous utilisez déjà Lab, **gardez votre version jusqu’à la première publication signée par le propriétaire**. Exportez vos rapports puis désinstallez une seule fois l’ancien Lab avant cette transition. Les données locales de l’application sont effacées lors de la désinstallation. La bêta 1 du canal principal peut rester installée.
 
-Le premier APK Lab signé avec la clé durable sera à télécharger manuellement. Ensuite, dans **Infos**, recherchez une mise à jour ou téléchargez l’APK depuis la page officielle. Confirmez l’installation dans Android. Le même paquet `org.id4.studio.lab` avec un code supérieur et le même certificat doit pouvoir remplacer la version précédente. L’application ne vérifie rien en arrière-plan. La recherche est facultative et nécessite Internet. Le diagnostic et le catalogue restent disponibles hors ligne.
+Le premier APK Lab signé avec la clé durable sera à télécharger manuellement. Ensuite, dans **À propos → Mises à jour**, recherchez une mise à jour ou téléchargez l’APK depuis la page officielle. Confirmez l’installation dans Android. Le même paquet `org.id4.studio.lab` avec un code supérieur et le même certificat doit pouvoir remplacer la version précédente. L’application ne vérifie rien en arrière-plan. La recherche est facultative et nécessite Internet. Le diagnostic et le catalogue restent disponibles hors ligne.
 
 ### Sur la machine privée du propriétaire
 
