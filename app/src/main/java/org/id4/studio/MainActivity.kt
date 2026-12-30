@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
     private fun field(title: Int, secret: Boolean = false) = TextInputEditText(this).apply {
         setHint(title)
         isSaveEnabled = false
-        importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
+        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
         inputType = InputType.TYPE_CLASS_TEXT or
             (if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
         body.addView(this)
