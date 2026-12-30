@@ -16,6 +16,19 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SurfaceTest {
+    companion object {
+        @JvmStatic @org.junit.BeforeClass fun loadHostFileSystems() {
+            // The JDK discovers host file systems while Robolectric copies its native fonts.
+            // Use the host loader for that discovery so SSHD's provider types have one identity.
+            val thread = Thread.currentThread()
+            val sandbox = thread.contextClassLoader
+            try {
+                thread.contextClassLoader = ClassLoader.getSystemClassLoader()
+                java.nio.file.spi.FileSystemProvider.installedProviders()
+            } finally { thread.contextClassLoader = sandbox }
+        }
+    }
+
     @Test @Config(qualifiers = "fr-w390dp-h844dp-mdpi") fun frenchLaunch() = render(390,844)
     @Test @Config(qualifiers = "en-w320dp-h640dp-night-mdpi") fun smallDarkLaunch() = render(320,640)
     @Test @Config(qualifiers = "fr-w392dp-h860dp-mdpi") fun androidAutoCatalog() = render(392,860)
