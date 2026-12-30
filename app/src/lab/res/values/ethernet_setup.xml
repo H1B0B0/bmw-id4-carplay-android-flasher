@@ -1,0 +1,15 @@
+<resources>
+    <string name="link_settling">Waiting up to 3 seconds for Ethernet and its local address…</string>
+    <string name="link_prefix">A local address is present but its prefix is incorrect. Use /16 (subnet mask 255.255.0.0).</string>
+    <string name="link_route_missing">Android reports a local address but no direct route to 169.254.0.0/16.</string>
+    <string name="link_conflict">The phone is using the address reserved for the head unit. Choose a different address.</string>
+    <string name="link_nbt_default">Android is using the NBT head unit as the default gateway. This matches the NBT Update example. Vehicle gateway discovery here requires a dedicated link without a default route.</string>
+    <string name="link_internet_declared">Android marks this wired network as Internet-capable. Discovery stays off on this interface. Internet access has not been tested.</string>
+    <string name="link_headunit">169.254.199.99 identifies the head unit in the NBT guide. Enter the vehicle diagnostic gateway in this field.</string>
+    <string name="link_bound">Android accepted a local bind on the Ethernet interface. No connection to the head unit was attempted.</string>
+    <string name="link_bind_failed">Android could not bind to this Ethernet address. Reconnect the adapter and repeat the local check.</string>
+    <string name="link_manual">Use a dedicated ENET connection with tethering off. If Android allows a manual IPv4 address, note your current settings. An example for the phone alone is 169.254.250.250 with prefix 16. Avoid address conflicts. Return here and repeat the test. Restore your settings afterwards.</string>
+    <string name="link_no_interface">Keep Ethernet tethering off. Check whether Android shows Ethernet settings when the adapter is connected. Options depend on the phone.</string>
+    <string name="link_settings">Open Android network settings</string>
+    <string name="link_settings_missing">Look for Ethernet under the network settings on this phone. Availability depends on your phone and adapter.</string>
+</resources>

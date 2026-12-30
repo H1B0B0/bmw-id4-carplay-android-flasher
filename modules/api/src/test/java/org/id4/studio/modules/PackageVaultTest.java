@@ -4,6 +4,7 @@ package org.id4.studio.modules;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -69,6 +70,29 @@ public final class PackageVaultTest {
         assertTrue(reopened.contains(FIRST));
         assertTrue(reopened.hasBackup(FIRST));
         assertArrayEquals(ABC, Files.readAllBytes(reopened.verifiedFile(FIRST).toPath()));
+    }
+
+    @Test
+    public void readsVerifiedBackupInPlaceOnlyWhenPermitted() throws IOException {
+        vault.store(FIRST, stream(ABC));
+        vault.backup(FIRST);
+        assertEquals(Boolean.FALSE, vault.readVerifiedCopy(FIRST, true, (file, fromBackup) -> fromBackup));
+        vault.removeLocalCopy();
+
+        assertNull(vault.readVerifiedCopy(FIRST, false, (file, fromBackup) -> {
+            throw new AssertionError("Backup is not permitted");
+        }));
+        assertNull(vault.readVerifiedCopy(SECOND, true, (file, fromBackup) -> {
+            throw new AssertionError("Backup does not match the requested pin");
+        }));
+        byte[] bytes = vault.readVerifiedCopy(FIRST, true, (file, fromBackup) -> {
+            assertTrue(fromBackup);
+            assertEquals(classicDirectory.resolve("backup.bin"), file.toPath());
+            return Files.readAllBytes(file.toPath());
+        });
+        assertArrayEquals(ABC, bytes);
+        assertTrue(vault.hasBackup(FIRST));
+        assertFiles("backup.bin");
     }
 
     @Test

@@ -1,0 +1,15 @@
+<resources>
+    <string name="link_settling">En attente du réseau Ethernet et de son adresse pendant 3 secondes au maximum…</string>
+    <string name="link_prefix">Adresse locale détectée, mais le préfixe est incorrect. Utilisez /16 (masque 255.255.0.0).</string>
+    <string name="link_route_missing">Android indique une adresse locale, mais aucune route directe vers le réseau 169.254.0.0/16.</string>
+    <string name="link_conflict">Le téléphone utilise l’adresse réservée au poste multimédia. Choisissez une adresse distincte.</string>
+    <string name="link_nbt_default">Android utilise le poste NBT comme passerelle par défaut. Ce réglage correspond à l’exemple de NBT Update. La découverte de la passerelle du véhicule exige ici une liaison dédiée sans route par défaut.</string>
+    <string name="link_internet_declared">Android déclare ce réseau Ethernet capable de fournir Internet. La découverte reste désactivée sur cette interface. L’accès à Internet n’a pas été testé.</string>
+    <string name="link_headunit">169.254.199.99 désigne le poste multimédia dans le guide NBT. Pour ce champ, utilisez la passerelle de diagnostic du véhicule.</string>
+    <string name="link_bound">Android a accepté la liaison locale à l’interface Ethernet. Aucune connexion au poste n’a été tentée.</string>
+    <string name="link_bind_failed">Android n’a pas pu utiliser cette adresse sur l’interface Ethernet. Rebranchez l’adaptateur et refaites le test local.</string>
+    <string name="link_manual">Sur une liaison ENET dédiée, laissez le partage désactivé. Si Android permet une IPv4 manuelle, notez les réglages actuels. Exemple pour le téléphone uniquement, 169.254.250.250 avec le préfixe 16. Évitez les conflits d’adresse. Revenez ici et relancez le test. Rétablissez vos réglages après usage.</string>
+    <string name="link_no_interface">Laissez le partage Ethernet désactivé. Vérifiez si Android propose un menu Ethernet une fois l’adaptateur branché. Les options dépendent du téléphone.</string>
+    <string name="link_settings">Ouvrir les réglages réseau Android</string>
+    <string name="link_settings_missing">Ouvrez les paramètres réseau du téléphone et cherchez Ethernet. Ce menu dépend du modèle et de l’adaptateur.</string>
+</resources>

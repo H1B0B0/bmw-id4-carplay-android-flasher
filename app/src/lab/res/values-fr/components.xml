@@ -1,0 +1,11 @@
+<resources>
+    <string name="component_trial">Tester la copie des composants</string>
+    <string name="component_classic">Essai local sur 8 composants Android Auto et CarPlay parmi les 43 fichiers contrôlés. Aucun fichier ne sera exécuté.</string>
+    <string name="component_id4">Le choix Android Auto seul sert à cet essai local. La préparation des fichiers et l’installateur Cars Done 1.7.2-beta incluent toujours CarPlay. Aucun module ne sera exécuté.</string>
+    <string name="component_combined">Essai local sur 16 éléments Android Auto et CarPlay, sans les options Wi-Fi USB. Aucun fichier ne sera exécuté.</string>
+    <string name="component_id5">Essai local du menu CarPlay standard, sans option d’affichage tête haute. CarPlay doit déjà fonctionner.</string>
+    <string name="component_id6">Essai local des 5 composants de l’extension Android Auto. Le ZIP ne comprend pas tous les éléments nécessaires à son fonctionnement.</string>
+    <string name="component_busy">Copie, restauration et relecture dans le cache du téléphone…</string>
+    <string name="component_error">Essai incomplet. Vérifiez le paquet et l’espace disponible sur le téléphone. Aucune modification du véhicule.</string>
+    <string name="component_pass">Copie restaurée et vérifiée sur le téléphone\n%1$d fichiers · %2$,d octets\n%3$d binaires ELF 32 bits · %4$s\nSHA-256 de la sélection\n%5$s\n\nLes copies de test ont été supprimées. Aucun fichier exécuté. La compatibilité du poste reste à vérifier.</string>
+</resources>

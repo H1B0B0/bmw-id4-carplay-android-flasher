@@ -1,0 +1,11 @@
+<resources>
+    <string name="component_trial">Test component copy</string>
+    <string name="component_classic">Local trial with 8 Android Auto and CarPlay components from the 43 checked files. No files will run.</string>
+    <string name="component_id4">Android Auto alone is a local test selection. File preparation and the Cars Done 1.7.2-beta installer always include CarPlay. No modules will run.</string>
+    <string name="component_combined">Local trial with 16 Android Auto and CarPlay items, excluding USB Wi-Fi options. No files will run.</string>
+    <string name="component_id5">Local trial with the standard CarPlay menu, excluding the head-up display option. CarPlay must already work.</string>
+    <string name="component_id6">Local trial with the 5 components of the Android Auto plugin. This ZIP does not include all required components.</string>
+    <string name="component_busy">Copying, restoring and checking the data in the phone cache…</string>
+    <string name="component_error">Test incomplete. Check the package and free space on the phone. No vehicle changes.</string>
+    <string name="component_pass">Copy restored and verified on this phone\n%1$d files · %2$,d bytes\n%3$d ELF32 binaries · %4$s\nSelection SHA-256\n%5$s\n\nTest copies removed. No files executed. Head unit compatibility remains unverified.</string>
+</resources>

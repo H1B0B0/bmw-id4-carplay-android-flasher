@@ -5,6 +5,10 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -15,10 +19,80 @@ import java.util.concurrent.Executors
 internal abstract class StudioDiagnostics : StudioSurface() {
     protected abstract fun reviewObservation(report: ProfileReport)
     internal var diagnostics: Diagnostics? = null
+    internal var localEthernetBind: ((android.net.Network, java.net.Inet4Address) -> Unit)? = null
     private val diagnosticWorker = Executors.newSingleThreadExecutor()
     private var running = false
     private var pendingReport: String? = null
     protected val diagnosticBusy get() = running || pendingReport != null
+    @Volatile private var heldEthernet: EthernetLease? = null
+    private var standaloneRead: EthernetCall? = null
+    private val settingsTimer = Handler(Looper.getMainLooper())
+    private var settingsLease: EthernetLease? = null
+    private var settingsDeadline = 0L
+    private var recheckUponReturn: (() -> Unit)? = null
+    private val settingsExpired = Runnable {
+        if (settingsLease != null && settingsLease === heldEthernet) releaseEthernet()
+    }
+
+    private fun finishSettings() {
+        settingsTimer.removeCallbacks(settingsExpired)
+        settingsLease = null
+        recheckUponReturn = null
+    }
+
+    private val ethernetSettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val request = settingsLease ?: return@registerForActivityResult
+        val recheck = recheckUponReturn
+        finishSettings()
+        if (request !== heldEthernet || !request.active) return@registerForActivityResult
+        if (isFinishing || isDestroyed || SystemClock.elapsedRealtime() >= settingsDeadline) releaseEthernet()
+        else recheck?.invoke()
+    }
+
+    protected fun releaseEthernet() {
+        finishSettings()
+        heldEthernet?.close()
+        heldEthernet = null
+    }
+
+    override fun onStop() {
+        standaloneRead?.close()
+        standaloneRead = null
+        if (isFinishing || settingsLease == null || settingsLease !== heldEthernet) releaseEthernet()
+        super.onStop()
+    }
+
+    /** Android decides whether this device exposes wired IP settings. Never changes them. */
+    protected fun linkHelp(includeReason: Boolean): (EthernetSetup.Check?) -> Unit {
+        val reason = label(R.string.bad_link, 15f)
+        val binding = label(R.string.link_bound, 15f)
+        val advice = label(R.string.link_manual, 15f)
+        val settings = button(R.string.link_settings) {
+            try {
+                startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                advice.setText(R.string.link_settings_missing)
+            } catch (_: SecurityException) {
+                advice.setText(R.string.link_settings_missing)
+            }
+        }
+        fun update(check: EthernetSetup.Check?) {
+            val id = check?.message
+            reason.visibility = if (includeReason && id != null && id != check.issue) View.VISIBLE else View.GONE
+            if (id != null) reason.setText(id)
+            binding.visibility = if (check?.localBind == null) View.GONE else View.VISIBLE
+            check?.localBind?.let { binding.setText(it) }
+            val configure = id == R.string.link_prefix || id == R.string.link_no_ip ||
+                id == R.string.link_wrong_ip || id == R.string.link_conflict ||
+                id == R.string.link_nbt_default || id == R.string.link_route_missing ||
+                id == R.string.no_adapter || id == R.string.link_internet_declared
+            advice.visibility = if (configure) View.VISIBLE else View.GONE
+            advice.setText(if (id == R.string.no_adapter) R.string.link_no_interface else R.string.link_manual)
+            settings.visibility = if (heldEthernet == null) advice.visibility else View.GONE
+        }
+        update(null)
+        return ::update
+    }
 
     private val saveReport = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { reply ->
         val text = pendingReport
@@ -39,18 +113,32 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         }
     }
 
-    protected fun enet() {
+    protected fun enet(requestEthernet: Boolean = false) {
+        releaseEthernet()
         page(R.string.enet, R.string.enet_help)
         val link = button(R.string.link) {}
+        val request = button(R.string.lease_start) {}
+        val release = button(R.string.lease_stop) {}
+        release.visibility = View.GONE
+        val configure = button(R.string.lease_settings) {}
+        configure.visibility = View.GONE
+        val leaseInfo = label(R.string.lease_help, 14f)
+        val usb = label(R.string.usb_hint_unavailable, 14f)
+        usb.visibility = View.GONE
+        val help = linkHelp(includeReason = true)
         val discover = button(R.string.find_gateway) {}
         val gateway = field(R.string.gateway)
         label(R.string.enet_consent)
         val identify = button(R.string.enet_start) {}
         val familyNote = label(R.string.family_only)
         var evidence: Evidence? = null
+        var verified: EthernetSetup.Verified? = null
+        var activeRead: EthernetCall? = null
+        lateinit var refreshLocal: () -> Unit
         val export = button(R.string.report) { evidence?.let(::exportReport) }
         val review = button(R.string.review_profile) {
             val observation = evidence ?: return@button
+            releaseEthernet()
             reviewObservation(ProfileReport(observation.family, observation.observedVersion,
                 requireNotNull(observation.reason)))
         }
@@ -64,17 +152,135 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             familyNote.visibility = review.visibility
         }
 
-        fun <T> step(failure: Int, read: (Diagnostics) -> T, success: (T) -> Unit) {
-            if (busy) return
+        fun allowDiagnostics(enabled: Boolean) {
+            discover.isEnabled = enabled
+            identify.isEnabled = enabled
+        }
+
+        fun usbHint(visible: Boolean) {
+            usb.visibility = if (visible) View.VISIBLE else View.GONE
+            if (visible) usb.setText(try { UsbLinkHint.message(applicationContext) }
+                catch (_: RuntimeException) { R.string.usb_hint_unavailable })
+        }
+
+        fun <T> step(failure: Int, read: (Diagnostics) -> T, local: Boolean = false,
+                     explicitGateway: String? = null, success: (T) -> Unit) {
+            if (busy || settingsLease != null) return
+            val lease = heldEthernet
+            val selected = lease?.network
+            if (lease != null && selected == null) return
+            val revision = lease?.revision
+            val previous = verified
+            if (selected != null && !local && previous == null) return
+            if (!local && previous?.manualOnly == true && explicitGateway == null) return
+            val call = EthernetCall()
+            if (selected == null) standaloneRead = call
+            activeRead = call
             report()
+            help(null)
+            usbHint(false)
             gateway.isEnabled = false
-            runTask({
-                val reader = diagnostics ?: EthernetReader(
-                    getSystemService(ConnectivityManager::class.java), Evidence())
-                read(reader)
+            configure.visibility = View.GONE
+            var setup: EthernetSetup.Check? = null
+            runTask<T?>({
+                call.requireOpen()
+                val injected = diagnostics
+                if (injected != null && selected == null) return@runTask read(injected)
+                val cm = getSystemService(ConnectivityManager::class.java)
+                if (local || selected == null) {
+                    val testBind = localEthernetBind?.takeIf { injected != null }
+                    val check = when {
+                        !local -> EthernetSetup.inspectNow(cm)
+                        selected == null -> EthernetSetup.inspect(cm)
+                        testBind != null -> EthernetSetup.inspectSelected(cm, selected, testBind)
+                        else -> EthernetSetup.inspectSelected(cm, selected)
+                    }
+                    setup = check
+                    if (selected != null && check.verified?.manualOnly == true) {
+                        // Local bind only. Do not mark the link ready for general discovery.
+                        if (!ManualEnetRoute.validLayout(cm, selected, check.verified))
+                            throw LinkIssue(R.string.bad_link)
+                        return@runTask null
+                    }
+                    check.issue?.let { throw LinkIssue(it) }
+                }
+                try {
+                    if (selected == null) {
+                        val bound = setup?.verified ?: throw LinkIssue(R.string.bad_link)
+                        if (!local) setup = null
+                        call.requireOpen()
+                        return@runTask read(EthernetReader(cm, Evidence(), call, acceptsNetwork = {
+                            EthernetSetup.matches(cm, it, bound)
+                        }))
+                    }
+                    val reference = (if (local) setup?.verified else previous)
+                        ?: throw LinkIssue(R.string.bad_link)
+                    val manualTarget = if (reference.manualOnly) {
+                        EnetIdentity.gateway(requireNotNull(explicitGateway)) as java.net.Inet4Address
+                    } else null
+                    fun accepts(actual: android.net.Network): Boolean {
+                        val valid = heldEthernet === lease && lease.revision == revision &&
+                            actual == selected && if (manualTarget == null) EthernetSetup.matches(cm, actual, reference)
+                            else ManualEnetRoute.verify(cm, actual, manualTarget, reference)
+                        if (!valid) call.close()
+                        return valid
+                    }
+                    fun requireUnchanged() {
+                        call.requireOpen()
+                        if (!accepts(selected)) throw LinkIssue(R.string.bad_link)
+                    }
+                    requireUnchanged()
+                    val reader = injected ?: EthernetReader(cm, Evidence(), call,
+                        manualIdentity = manualTarget?.let { expected ->
+                            { target -> selected.takeIf { target == expected && accepts(it) } }
+                        }, acceptsNetwork = ::accepts)
+                    read(reader).also {
+                        // The optional Evo version read may have returned only a family.
+                        requireUnchanged()
+                    }
+                } catch (issue: LinkIssue) {
+                    // A discovery request is never replayed when a cable appears or changes.
+                    setup = EthernetSetup.explain(cm)?.let { EthernetSetup.Check(it) }
+                    throw issue
+                }
             }) { outcome ->
+                call.close()
+                if (activeRead === call) activeRead = null
+                if (selected == null) {
+                    if (standaloneRead !== call) {
+                        gateway.isEnabled = true
+                        gateway.text?.clear()
+                        allowDiagnostics(false)
+                        result.setText(R.string.lease_released)
+                        return@runTask
+                    }
+                    standaloneRead = null
+                }
+                // A late result must not repopulate the UI after detach, cancel or onStop.
+                if (heldEthernet !== lease || lease?.network != selected) return@runTask
+                if (lease?.revision != revision) {
+                    // Coalesce all changes during this read. Never replay a remote action.
+                    refreshLocal()
+                    return@runTask
+                }
                 gateway.isEnabled = true
-                outcome.onSuccess(success).onFailure { error ->
+                if (selected != null) {
+                    if (local) verified = setup?.verified?.takeIf { outcome.isSuccess }
+                    if (outcome.exceptionOrNull() is LinkIssue) {
+                        verified = null
+                        gateway.text?.clear()
+                    }
+                }
+                help(setup)
+                if (local || outcome.exceptionOrNull() is LinkIssue) {
+                    allowDiagnostics(outcome.isSuccess)
+                    if (verified?.manualOnly == true) {
+                        discover.isEnabled = false
+                        result.setText(R.string.lease_manual)
+                    } else if (selected != null && outcome.isFailure) configure.visibility = View.VISIBLE
+                }
+                usbHint(setup?.message in setOf(R.string.no_adapter, R.string.link_no_ip, R.string.link_wrong_ip))
+                outcome.onSuccess { value -> if (value != null) success(value) }.onFailure { error ->
                     val linkIssue = error as? LinkIssue
                     report(Evidence().apply {
                         reason = when (linkIssue?.reason) {
@@ -101,20 +307,125 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             override fun afterTextChanged(text: Editable?) {
                 if (evidence != null) {
                     report()
+                    help(null)
                     result.setText(R.string.idle)
                 }
             }
         })
         link.setOnClickListener {
-            step(R.string.bad_link, Diagnostics::checkLocalLink) { result.setText(R.string.route) }
+            if (heldEthernet != null && !busy) {
+                verified = null
+                gateway.text?.clear()
+                allowDiagnostics(false)
+            }
+            step(R.string.bad_link, Diagnostics::checkLocalLink, local = true) { result.setText(R.string.route) }
         }
+        refreshLocal = {
+            step(R.string.bad_link, Diagnostics::checkLocalLink, local = true) {
+                result.setText(R.string.route)
+            }
+        }
+        configure.setOnClickListener {
+            val session = heldEthernet ?: return@setOnClickListener
+            if (busy || isFinishing || isDestroyed || !session.active || settingsLease != null ||
+                configure.visibility != View.VISIBLE) return@setOnClickListener
+            verified = null
+            gateway.text?.clear()
+            gateway.isEnabled = false
+            allowDiagnostics(false)
+            report()
+            help(null)
+            usbHint(false)
+            settingsLease = session
+            settingsDeadline = SystemClock.elapsedRealtime() + 120_000L
+            recheckUponReturn = {
+                if (session.network == null) result.setText(R.string.lease_wait)
+                else refreshLocal()
+            }
+            settingsTimer.postDelayed(settingsExpired, 120_000L)
+            try {
+                ethernetSettings.launch(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            } catch (_: ActivityNotFoundException) {
+                finishSettings()
+                result.setText(R.string.link_settings_missing)
+            } catch (_: SecurityException) {
+                finishSettings()
+                result.setText(R.string.link_settings_missing)
+            }
+        }
+        fun beginRequest() {
+            if (busy || heldEthernet != null || isFinishing || isDestroyed) return
+            report()
+            help(null)
+            usbHint(false)
+            gateway.text?.clear()
+            gateway.isEnabled = false
+            link.isEnabled = false
+            allowDiagnostics(false)
+            request.visibility = View.GONE
+            release.visibility = View.VISIBLE
+            configure.visibility = View.VISIBLE
+            lateinit var session: EthernetLease
+            session = EthernetLease(getSystemService(ConnectivityManager::class.java)) { state ->
+                if (heldEthernet !== session) return@EthernetLease
+                when (state) {
+                    EthernetLease.State.REQUESTING -> result.setText(R.string.lease_wait)
+                    EthernetLease.State.AVAILABLE, EthernetLease.State.CHANGED -> {
+                        activeRead?.close()
+                        verified = null
+                        report()
+                        gateway.text?.clear()
+                        gateway.isEnabled = false
+                        allowDiagnostics(false)
+                        if (settingsLease === session) return@EthernetLease
+                        usbHint(false)
+                        help(null)
+                        link.isEnabled = true
+                        leaseInfo.setText(R.string.lease_held)
+                        if (!busy) refreshLocal()
+                        result.setText(R.string.lease_connected)
+                    }
+                    else -> {
+                        finishSettings()
+                        heldEthernet = null
+                        activeRead?.close()
+                        verified = null
+                        report()
+                        gateway.text?.clear()
+                        gateway.isEnabled = true
+                        link.isEnabled = true
+                        allowDiagnostics(false)
+                        request.visibility = View.VISIBLE
+                        release.visibility = View.GONE
+                        configure.visibility = View.GONE
+                        leaseInfo.setText(R.string.lease_help)
+                        val unavailable = state == EthernetLease.State.TIMEOUT || state == EthernetLease.State.REFUSED
+                        usbHint(unavailable)
+                        help(if (unavailable) EthernetSetup.Check(R.string.no_adapter) else null)
+                        result.setText(when (state) {
+                            EthernetLease.State.TIMEOUT -> R.string.lease_timeout
+                            EthernetLease.State.REFUSED -> R.string.lease_refused
+                            EthernetLease.State.LOST -> R.string.lease_lost
+                            else -> R.string.lease_released
+                        })
+                    }
+                }
+            }
+            heldEthernet = session
+            session.start()
+        }
+        request.setOnClickListener { beginRequest() }
+        release.setOnClickListener { releaseEthernet() }
         discover.setOnClickListener {
-            if (busy) return@setOnClickListener
+            if (busy || !discover.isEnabled) return@setOnClickListener
+            val approvedLease = heldEthernet
+            val approvedRevision = approvedLease?.revision
             MaterialAlertDialogBuilder(this).setTitle(R.string.find_gateway)
                 .setMessage(R.string.discovery_consent)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.ask_once) { _, _ ->
-                    if (!busy) {
+                    if (!busy && discover.isEnabled && approvedLease === heldEthernet &&
+                        approvedLease?.revision == approvedRevision) {
                         gateway.text?.clear()
                         step(R.string.no_answer, { reader ->
                             reader.discover().also { EnetIdentity.gateway(it) }
@@ -126,14 +437,15 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 }.show()
         }
         identify.setOnClickListener {
-            if (busy) return@setOnClickListener
+            if (busy || !identify.isEnabled) return@setOnClickListener
             val target = gateway.text.toString().trim()
             if (runCatching { EnetIdentity.gateway(target) }.isFailure) {
-                result.setText(R.string.no_gateway)
+                help(null)
+                result.setText(if (target == Probe.HOST) R.string.link_headunit else R.string.no_gateway)
                 report(Evidence().apply { reason = Evidence.Reason.ENET_UNKNOWN })
                 return@setOnClickListener
             }
-            step(R.string.unknown, { it.identify(target) }) { identity ->
+            step(R.string.unknown, { it.identify(target) }, explicitGateway = target) { identity ->
                 val value = Evidence().apply {
                     ethernet = true
                     route = true
@@ -154,6 +466,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 }
             }
         }
+        if (requestEthernet) beginRequest()
     }
 
     private fun exportReport(evidence: Evidence) {
@@ -194,6 +507,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
     }
 
     override fun onDestroy() {
+        releaseEthernet()
         pendingReport = null
         diagnosticWorker.shutdownNow()
         super.onDestroy()

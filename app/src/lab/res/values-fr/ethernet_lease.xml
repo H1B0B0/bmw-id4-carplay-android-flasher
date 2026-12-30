@@ -1,0 +1,14 @@
+<resources>
+    <string name="lease_start">Demander Ethernet à Android</string>
+    <string name="lease_stop">Libérer Ethernet</string>
+    <string name="lease_help">Si l’adaptateur disparaît sans partage, demande à Android de maintenir Ethernet sur cet écran. Studio vérifie uniquement la liaison locale et ne modifie ni l’adresse IP ni les réglages du téléphone.</string>
+    <string name="lease_wait">En attente du réseau Ethernet demandé à Android pendant 25 secondes au maximum…</string>
+    <string name="lease_connected">Android a fourni Ethernet. Studio vérifie l’adresse IPv4 et la route locale.</string>
+    <string name="lease_held">Studio vérifie de nouveau le lien si l’adresse ou la route change. La demande peut rester active deux minutes dans les réglages ouverts ici. Aucune recherche automatique.</string>
+    <string name="lease_settings">Réglages avec maintien Ethernet (2 min max.)</string>
+    <string name="lease_manual">Liaison NBT statique. Saisis la passerelle de diagnostic uniquement si tu connais son adresse. La découverte automatique reste désactivée.</string>
+    <string name="lease_timeout">Android n’a pas fourni Ethernet en 25 secondes. Vérifie l’alimentation USB et les réglages Ethernet du téléphone.</string>
+    <string name="lease_refused">Android a refusé la demande Ethernet. Vérifie l’adaptateur et les réglages Ethernet du téléphone.</string>
+    <string name="lease_lost">La liaison Ethernet a changé ou a disparu. Vérifie le câble et redemande Ethernet.</string>
+    <string name="lease_released">Demande Ethernet terminée. Vérifie de nouveau la liaison locale avant de continuer.</string>
+</resources>

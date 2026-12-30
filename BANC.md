@@ -1,46 +1,34 @@
 # Ce que le banc vérifie
 
-La [bêta 4](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.4) reste en lecture seule. Les essais s’exécutent sur l’ordinateur, en dehors de l’APK. Le serveur SSH de test n’est jamais déployé. [Décision et critères de qualification](QUALIFICATION.md). Ce banc ne démarre pas le logiciel iDrive de BMW.
+La bêta 9 Lab propose une préparation par profil et des essais de copie sur le téléphone. Le diagnostic ENET reste en lecture seule. Le déploiement sur véhicule est indisponible. [Publications Lab](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases) · [Critères de qualification](QUALIFICATION.md)
 
-## Parcours Android et restauration
+## Préparation persistante
 
-Avec le [paquet hors ligne](OFFLINE.md) et les dépendances en cache, la commande `gradle --offline --no-daemon :app:testLabUnitTest` rejoue le parcours de la variante Lab. `CatalogDiskLabTest` ouvre le catalogue dans MainActivity, lit les 9 puis 16 chemins du dialogue et reconstitue uniquement des octets inertes. Chaque profil utilise une cible neuve. Le test interrompt la suppression après le premier déplacement, rend la sauvegarde locale inaccessible, contrôle le refus de reprise, puis répare la sauvegarde depuis la seconde copie. Il compare le contenu restauré et les métadonnées, conserve un fichier étranger et vérifie que le rejeu ne modifie rien.
+**Préparer les fichiers locaux** extrait les entrées retenues du ZIP de référence dans le stockage de l’application. Le plan du profil fixe les chemins relatifs. L’application vérifie les tailles, les SHA-256 et les en-têtes ELF attendus avant de rendre le dossier préparé disponible par renommage. Elle vérifie à nouveau les fichiers à la réouverture et détecte les entrées inattendues.
 
-Sur Windows, Jimfs fournit les attributs Unix en mémoire. Les sockets SSH et SFTP restent sur la boucle locale. Le serveur applique les modes reçus au système virtuel. Cette simulation ne mesure ni les permissions NTFS ni la durabilité des écritures, des verrous et des renommages après une coupure. Sous Linux, les mêmes tests conservent le stockage natif et la synchronisation des répertoires. La commande `sh validation/run.sh` reste disponible sur Linux avec un JDK 17.
+Les préparations du NBT classique, d’Evo ID4, d’Evo ID5 et d’Evo ID6 utilisent chacune leur propre dossier. Pour vérifier ou retirer une préparation après avoir retiré le ZIP actif, restaurez d’abord le ZIP. **Retirer les fichiers préparés** conserve le ZIP et sa sauvegarde. [Sélections par profil](README.fr.md#préparer-les-fichiers-locaux)
 
-La suite `RecoveryVaultTest` couvre quatre réparations, quatre interruptions de copie et 50 refus sans modification. Le contrôle lie la copie à la cible synthétique, à la sélection et à la transaction. La reprise vérifie le journal et le reçu sous verrou. Les deux dossiers restent sur le même support. Perdre le journal, le reçu ou le support entier dépasse les scénarios testés.
+## Essai de copie dans le cache Android
 
-## Trois contrôles complémentaires
+**Gérer le paquet → Tester la copie des composants** utilise le ZIP vérifié. Dans **Examiner le paquet Evo ID4**, l’essai suit la case **Inclure Apple CarPlay**. Depuis **Gérer le paquet**, il utilise la sélection combinée pour Evo ID4.
 
-1. **Lecture depuis Android.** Robolectric remplace la route Ethernet par une socket exclusivement locale. Le client de production `EthernetReader` utilise JSch et une vraie session SSH chiffrée. Apache MINA SSHD écoute sur `127.0.0.1`, sur un port éphémère. Le serveur génère en mémoire sa clé et son mot de passe à chaque essai. Il n’exécute aucun shell. Il reconnaît seulement les requêtes de lecture prédéfinies dans `Probe`. Depuis l’accueil de MainActivity, les tests rejouent l’identification ENET sur une passerelle synthétique, la lecture SSH et l’export Android. Le contenu enregistré est comparé à l’aperçu. Une mauvaise clé doit arrêter la connexion avant authentification. Une version différente doit être refusée. Même un cas favorable ne valide aucun HWEL.
-2. **Transfert de test.** Le rôle Jacinto reçoit la connexion. Le modèle OMAP fournit les dossiers de test de l’interface et de la partition de données. Le serveur SFTP isole la racine du dossier ID4 dans un répertoire temporaire privé. Un client de test envoie des fichiers inertes par SFTP et contrôle la relecture. Il rejoue les deux listes affichées par le catalogue Android, avec 9 ou 16 fichiers, sur des cibles distinctes. Le profil complet de 18 fichiers sert à d’autres essais. Les renommages des dossiers et des manifestes passent aussi par SFTP. Le moteur de test réalise localement la copie de sauvegarde, le journal, les synchronisations et les décisions de reprise. Le test de perte d’accusé masque au moteur la réussite du premier renommage après la réponse du serveur. Une interruption force la fermeture du serveur et la réouverture de la même arborescence. Les contrôles comparent par SFTP les octets, les modes et les identifiants de propriétaire et de groupe. Aucune commande de modification distante n’est ajoutée au client Android.
-3. **Transactions sur disque.** `sh checks/run.sh` fonctionne sans réseau avec des données synthétiques. `sh checks/embed.sh /chemin/vers/NBT-Evo-ID4-1.7.2-beta-manual.zip` vérifie le ZIP officiel puis teste ses fichiers sans les exécuter. Le moteur traite la création d’une sauvegarde, la préparation, le journal, les deux renommages, les manifestes, la vérification finale et la perte d’accusé de réception. La suite couvre aussi un espace insuffisant, un échec réel du deuxième renommage, la mort brutale de la JVM, une seconde interruption du retour arrière, le refus d’une sauvegarde altérée et le rejet d’un profil ou d’une clé inattendus. Les fichiers étrangers restent en place. Une comparaison indépendante porte sur les octets, les modes, les UID et les GID. Elle ne prouve pas les ACL ni les attributs étendus de QNX.
+Le test contrôle la taille et le SHA-256 de chaque composant ainsi que les en-têtes ELF32 attendus. Il concatène les octets sélectionnés dans un fichier de test non exécutable. Après vérification d’une seconde copie, le test retire le fichier initial, le restaure par renommage, le relit et nettoie le cache. L’empreinte affichée couvre les octets dans l’ordre du plan. Les deux copies de test se trouvent sur le même support. [Sélections et volumes](README.fr.md#tester-la-copie-des-composants)
 
-La sélection reste liée au journal de la transaction. Une autre sélection et la présence d’un dossier exclu provoquent un refus avant modification. Les tests n’acceptent que des données synthétiques pour les sélections de 9 et 16 fichiers.
+## Diagnostic et tests reproductibles
 
-Pour exécuter les tests Android et SSH, préparez [les sources hors ligne](OFFLINE.md), puis lancez `gradle --no-daemon :app:testDebugUnitTest`. Après mise en cache des dépendances du SDK et de Gradle, la cible de test n’utilise que la boucle locale. Les clés et identifiants de test sont éphémères. N’entrez jamais de données de véhicule.
+Dans le diagnostic, **Demander Ethernet à Android** lance une demande explicite. Lorsque le bouton **Réglages avec maintien Ethernet (2 min max.)** est proposé, il ouvre les réglages Android et maintient temporairement cette demande. Studio vérifie la liaison et la route locale après le retour. La découverte exige toujours une action explicite.
 
-## Ce qui exige un environnement sous licence
+Après la [préparation des sources et la mise en cache des dépendances](OFFLINE.md), les tests Lab couvrent les profils, les ZIP, la préparation, la copie locale et le diagnostic avec des réponses synthétiques.
 
-**NBT classique (HU_NBT)**. Le [profil NBT du simulateur NBTFoundry](https://github.com/NBTFoundry/simulator/blob/14990c5e5aaec55adcb9f172baf22f2db1bac9b0/docs/how-it-works.md#L203-L215) utilise un Intel Atom x86 sous QNX. Pour l’interface iDrive, il demande un hôte Linux x86-64, le SDP QNX 6.5 SP1 et des données BMW PSdZData autorisées [selon les prérequis](https://github.com/NBTFoundry/simulator/blob/14990c5e5aaec55adcb9f172baf22f2db1bac9b0/README.md#L31-L45). Le [projet NBT de valinet](https://github.com/valinet/nbt-aacp/blob/8335a3a701dc3208a65b350b2723714e38d8bf9a/docs/COMPATIBILITY.md) est une piste distincte. Aucune de ses applications n’est intégrée ici. Un poste classique reste exclu du paquet Evo.
+~~~sh
+gradle --offline --no-daemon :modules:test :app:testLabUnitTest
+~~~
 
-**NBT Evo**. Les indications sur les copies de répertoires et le profil iDrive 6 ci-dessous concernent cette unité ARM.
+Les suites hôte sous Linux exercent les transactions et la reprise sur des fichiers inertes. Certains tests Android utilisent également un serveur de test sur la boucle locale.
 
-[NBTFoundry Simulator](https://github.com/NBTFoundry/simulator/blob/389534efc6849ed4494d04489ca81218efe59206/README.md#L31-L46) (MPL-2.0) demande un hôte Linux x86-64, X11 ou XWayland, Python 3.9, QNX SDP 6.5 SP1 et des copies autorisées des répertoires `/opt` et `/etc` du firmware correspondant. Son [profil documenté](https://github.com/NBTFoundry/simulator/blob/389534efc6849ed4494d04489ca81218efe59206/docs/how-it-works.md#L187-L192) vise iDrive 6. La [vidéo est simulée et Bluetooth absent](https://github.com/NBTFoundry/simulator/blob/389534efc6849ed4494d04489ca81218efe59206/README.md#L150-L161). [nbte-emulator](https://github.com/nbte-online/nbte-emulator/blob/457f4134e90e6d0f2483f421130c0bb893be462d/README.md#L1-L24) cible ID6. [IDEmu v0.2.0](https://github.com/herrbimmer/IDEmu/releases/tag/v0.2.0) propose [CIC sous le nom interne `id4`](https://github.com/herrbimmer/IDEmu/blob/621708273ae70bdc01fd409d66bf8ce28185772b/idemu/catalog.py#L128). Son [constructeur NBT Evo](https://github.com/herrbimmer/IDEmu/blob/621708273ae70bdc01fd409d66bf8ce28185772b/idemu/builder.py#L231-L246) cherche les fichiers du HMI dans ID5. L’auteur a repéré une [arborescence ID4 ancienne non testée](https://github.com/herrbimmer/IDEmu/blob/621708273ae70bdc01fd409d66bf8ce28185772b/docs/OUTRAS_GERACOES.md#L20). Les 2 048 Mio configurés dans QEMU ne prouvent ni le HMI actif ni la capacité mémoire du véhicule. La référence NBTevo_E15413A sert aux essais synthétiques et ne doit pas être attribuée au véhicule à identifier.
+~~~sh
+sh checks/run.sh
+sh validation/run.sh
+~~~
 
-Aucun firmware propriétaire, logiciel QNX ni fichier privé du véhicule n’a été obtenu. Ne les joignez pas à une issue publique. La suite de validation nécessiterait le démarrage du vrai HMI ID4 sur une cible autorisée, la confirmation du HWEL exact, de la RAM, du firmware et des droits, le contrôle du chargement des modules et la restauration démontrée après interruption. Les périphériques réels, le décodage vidéo, l’ACP, l’audio Bluetooth et la tenue du stockage à une coupure d’alimentation exigent toujours un banc matériel.
-
-## Reproduire le parcours hors ligne
-
-Après un premier passage de compilation et la mise en cache des dépendances de test, utilisez la même commande que la [CI hors ligne](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52778985882).
-
-```sh
-gradle --offline --no-daemon :app:testDebugUnitTest --rerun \
-  --tests org.id4.studio.EthernetLoopbackTest --tests org.id4.studio.SftpRecoveryTest
-```
-
-Le poste synthétique d’identification garde son arborescence intacte. Aucun résultat de diagnostic n’autorise un transfert. La séquence de test crée des cibles indépendantes, chacune avec une clé éphémère, pour éprouver les deux sélections.
-
-## Accusés de renommage perdus sur les deux sélections
-
-La commande `sh validation/run.sh` nécessite un JDK 17+ sous Linux et fonctionne sans réseau. Sur les profils de 9 et 16 fichiers, elle provoque une erreur juste après chaque renommage réussi, y compris le déplacement individuel des manifestes. Elle couvre installation, suppression et restauration dans les deux sens. Chaque scénario interrompt aussi la première reprise, vérifie la sauvegarde avant et après, puis compare les octets, les modes, UID et GID. Un dernier rejeu doit laisser l’arborescence intacte. Il s’agit d’une injection locale de panne sur des fichiers inertes. La durabilité après coupure électrique du stockage QNX reste à démontrer.
+Le chargement sous QNX, la compatibilité des périphériques, la restauration du poste et la tenue du stockage à une coupure d’alimentation exigent un banc matériel autorisé. [Critères de qualification](QUALIFICATION.md)

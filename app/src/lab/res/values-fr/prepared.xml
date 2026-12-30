@@ -1,0 +1,17 @@
+<resources>
+    <string name="prepared_open">Préparer les fichiers locaux</string>
+    <string name="prepared_empty">Aucun fichier préparé</string>
+    <string name="prepared_create">Préparer sur cet appareil</string>
+    <string name="prepared_verified">Fichiers locaux vérifiés\nFichiers · Octets\n%1$d · %2$d B\nSHA-256 du plan\n%3$s</string>
+    <string name="prepared_missing">Importez ou restaurez le ZIP de référence dans Gérer le paquet pour préparer ou vérifier les fichiers.</string>
+    <string name="prepared_error">Vérification impossible. Contrôlez le ZIP et l’espace disponible. Les fichiers inconnus sont conservés.</string>
+    <string name="prepared_damaged">Les fichiers préparés ne correspondent plus au plan. Retirez la sélection locale puis préparez-la à nouveau. Tout fichier inconnu bloque le retrait.</string>
+    <string name="prepared_remove">Retirer les fichiers préparés</string>
+    <string name="prepared_confirm">Retirer les fichiers préparés pour ce profil du téléphone ? Le ZIP et sa sauvegarde resteront disponibles.</string>
+    <string name="prepared_remove_yes">Retirer</string>
+    <string name="prepared_scope">Ces fichiers restent dans le stockage privé du téléphone jusqu’au retrait. Aucun programme exécuté. Aucun envoi vers la voiture.</string>
+    <string name="prepared_classic">15 fichiers applicatifs du paquet valinet. Les outils d’accès, identifiants, scripts, firmwares et modifications du système ou du réseau sont exclus. Cette sélection ne fonctionne pas seule.</string>
+    <string name="prepared_evo">13 fichiers Cars Done pour Android Auto et CarPlay, dont les deux manifestes en dernier. Les options Wi-Fi USB et les marqueurs d’installation sont exclus.</string>
+    <string name="prepared_five">5 fichiers du menu standard CarPlay Advanced. CarPlay doit déjà fonctionner. L’affichage tête haute reste hors du plan.</string>
+    <string name="prepared_six">5 fichiers de l’extension NBT-AAD. Android Auto requiert CarPlay déjà actif et des composants supplémentaires.</string>
+</resources>

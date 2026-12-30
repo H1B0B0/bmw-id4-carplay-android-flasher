@@ -1,0 +1,17 @@
+<resources>
+    <string name="prepared_open">Prepare local files</string>
+    <string name="prepared_empty">No prepared files</string>
+    <string name="prepared_create">Prepare on this device</string>
+    <string name="prepared_verified">Local files verified\nFiles · Bytes\n%1$d · %2$d B\nPlan SHA-256\n%3$s</string>
+    <string name="prepared_missing">Import or restore the reference ZIP in Manage package to prepare or review these files.</string>
+    <string name="prepared_error">Unable to verify the preparation. Check the original ZIP and free space. Unexpected files are preserved.</string>
+    <string name="prepared_damaged">Prepared files differ from the expected plan. Remove the local selection and prepare it again. Unknown files will block removal.</string>
+    <string name="prepared_remove">Remove prepared files</string>
+    <string name="prepared_confirm">Remove the files prepared for this profile from the phone? The original ZIP and its backup will stay available.</string>
+    <string name="prepared_remove_yes">Remove</string>
+    <string name="prepared_scope">Files stay in private storage on this device until removed. No code runs and nothing is sent to the vehicle.</string>
+    <string name="prepared_classic">15 application files from the valinet package. The selection excludes access tools, credentials, scripts, firmware and system or network changes. It cannot run on its own.</string>
+    <string name="prepared_evo">13 Cars Done files for Android Auto and CarPlay. The two manifests come last. USB Wi-Fi options and installation status markers are excluded.</string>
+    <string name="prepared_five">5 files for the standard CarPlay Advanced menu. CarPlay must already work. No head-up display integration.</string>
+    <string name="prepared_six">5 NBT-AAD plugin files. Working CarPlay and additional components are required for Android Auto.</string>
+</resources>

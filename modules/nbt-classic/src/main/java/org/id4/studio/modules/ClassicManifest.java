@@ -48,6 +48,11 @@ public final class ClassicManifest {
     }
 
     static Report inspect(File archive, ProjectionModule.Archive pin) throws IOException {
+        return inspect(archive, pin, null);
+    }
+
+    static Report inspect(File archive, ProjectionModule.Archive pin, RowFilter filter)
+            throws IOException {
         ClassicInventory.Report inventory = ClassicInventory.inspect(archive, pin);
         String root = pin.filename.substring(0, pin.filename.length() - 4);
         String prefix = "NBT-AndroidAuto-Installer-";
@@ -70,15 +75,15 @@ public final class ClassicManifest {
             }
             List<Row> rows = readManifest(new String(bytes, StandardCharsets.UTF_8), version);
             if (rows.size() != inventory.payloadFiles - 1) throw invalid();
-            return verifyEntries(zip, root + "/payload/", rows);
+            return verifyEntries(zip, root + "/payload/", rows, filter);
         } catch (IOException | IllegalArgumentException e) {
             // Errors exposed to the UI never include entry names or manifest field values.
             throw invalid();
         }
     }
 
-    private static Report verifyEntries(ZipFile zip, String payload, List<Row> rows)
-            throws IOException {
+    private static Report verifyEntries(ZipFile zip, String payload, List<Row> rows,
+            RowFilter filter) throws IOException {
         Set<String> sources = new HashSet<>();
         Set<String> targets = new HashSet<>();
         int verifiedFiles = 0;
@@ -90,8 +95,8 @@ public final class ClassicManifest {
                     || !targets.add(row.target.toLowerCase(Locale.ROOT))) throw invalid();
             ZipEntry entry = requiredFile(zip, payload + row.source);
             if (entry.getSize() != row.size) throw invalid();
-            if (CREDENTIAL_NAME.matcher(row.source).find()
-                    || CREDENTIAL_NAME.matcher(row.target).find()) continue;
+            boolean included = filter == null || filter.include(zip, entry, row);
+            if (!included || row.isCredential()) continue;
             sha256.reset();
             try (InputStream input = zip.getInputStream(entry)) {
                 long remaining = row.size;
@@ -199,7 +204,7 @@ public final class ClassicManifest {
         return new IOException("Invalid Classic NBT payload manifest");
     }
 
-    private static final class Row {
+    static final class Row {
         final String source;
         final String target;
         final long size;
@@ -211,6 +216,15 @@ public final class ClassicManifest {
             this.size = size;
             this.digest = digest;
         }
+
+        boolean isCredential() {
+            return CREDENTIAL_NAME.matcher(source).find() || CREDENTIAL_NAME.matcher(target).find();
+        }
+    }
+
+    @FunctionalInterface
+    interface RowFilter {
+        boolean include(ZipFile zip, ZipEntry entry, Row row) throws IOException;
     }
 
     @FunctionalInterface

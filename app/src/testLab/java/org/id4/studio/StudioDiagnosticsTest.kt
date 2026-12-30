@@ -13,6 +13,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -27,6 +29,38 @@ import org.robolectric.shadows.ShadowDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class StudioDiagnosticsTest {
+    @Test fun leavingAnUnleasedScreenDiscardsALateIdentityAndRequiresNewLinkCheck() {
+        val controller = Robolectric.buildActivity(ProfileActivity::class.java).setup()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        try {
+            val screen = Screen(controller.get())
+            screen.activity.diagnostics = Fixture().apply {
+                beforeReply = {
+                    entered.countDown()
+                    check(release.await(8, TimeUnit.SECONDS))
+                }
+            }
+            screen.tap(R.string.enet)
+            screen.gateway().setText(GATEWAY)
+            screen.tap(R.string.enet_start)
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            controller.pause().stop().restart().start().resume().visible()
+            release.countDown()
+            screen.await(R.string.lease_released)
+            assertTrue(screen.gateway().text.isNullOrEmpty())
+            assertNull(screen.find(R.string.review_profile))
+            assertNull(screen.find(R.string.report))
+            assertFalse(requireNotNull(screen.find(R.string.enet_start)).isEnabled)
+            screen.tap(R.string.link)
+            screen.await(R.string.route)
+            assertTrue(requireNotNull(screen.find(R.string.enet_start)).isEnabled)
+        } finally {
+            release.countDown()
+            controller.pause().stop().destroy()
+        }
+    }
+
     @Test fun discoveryStaysInStudioAndDoesNotReadBeforeConfirmation() = withScreen { screen, diagnostic ->
         screen.tap(R.string.link)
         screen.await(R.string.route)
@@ -133,6 +167,7 @@ class StudioDiagnosticsTest {
         val identityCalls = AtomicInteger()
         var linkIssue: Int? = null
         var reply = identity("HU_NBT")
+        var beforeReply: () -> Unit = {}
         override fun checkLocalLink() {
             linkCalls.incrementAndGet()
             linkIssue?.let { throw LinkIssue(it) }
@@ -144,6 +179,7 @@ class StudioDiagnosticsTest {
         override fun identify(gateway: String): EnetIdentity {
             assertEquals(GATEWAY, gateway)
             identityCalls.incrementAndGet()
+            beforeReply()
             return reply
         }
         override fun available() = error("Unexpected SSH check")

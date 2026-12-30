@@ -1,0 +1,14 @@
+<resources>
+    <string name="lease_start">Request Ethernet from Android</string>
+    <string name="lease_stop">Release Ethernet</string>
+    <string name="lease_help">If the adapter disappears with tethering off, ask Android to keep Ethernet available on this screen. Studio checks the local link only. No IP address or phone setting is changed by Studio.</string>
+    <string name="lease_wait">Waiting up to 25 seconds for Android to provide Ethernet…</string>
+    <string name="lease_connected">Android provided Ethernet. Studio is checking the local IPv4 address and route.</string>
+    <string name="lease_held">Studio rechecks address and route changes. The request can stay active for two minutes in settings opened here. Discovery still requires a tap.</string>
+    <string name="lease_settings">Settings with Ethernet held (up to 2 min)</string>
+    <string name="lease_manual">Static NBT link. Enter the diagnostic gateway only if you know its address. Automatic discovery remains disabled.</string>
+    <string name="lease_timeout">Android did not provide Ethernet within 25 seconds. Check USB power and the Ethernet settings on this phone.</string>
+    <string name="lease_refused">Android refused the Ethernet request. Check the adapter and the Ethernet settings on this phone.</string>
+    <string name="lease_lost">The Ethernet connection changed or disappeared. Check the cable and request Ethernet again.</string>
+    <string name="lease_released">Ethernet request released. Check the local link again before continuing.</string>
+</resources>

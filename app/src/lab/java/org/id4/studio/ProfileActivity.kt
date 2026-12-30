@@ -3,7 +3,6 @@ package org.id4.studio
 
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -102,6 +101,7 @@ internal class ProfileActivity : StudioPackages() {
     }
 
     override fun home() {
+        releaseEthernet()
         start(1)
         current?.let { profile ->
             group {
@@ -125,48 +125,28 @@ internal class ProfileActivity : StudioPackages() {
         label(R.string.lab_scope, 14f)
     }
 
-    @Suppress("DEPRECATION")
     private fun quickLink() {
         start()
         label(R.string.quick_link, 24f)
         label(R.string.link_local)
         status()
-        result.setText(R.string.waiting)
+        result.setText(R.string.link_settling)
         readLocal({
-            val cm = getSystemService(ConnectivityManager::class.java)
-            val wired = cm.allNetworks.filter {
-                cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
-            }
-            val linkStatus = when {
-                wired.isEmpty() -> R.string.no_adapter
-                wired.size > 1 -> R.string.link_multi
-                else -> try {
-                    EthernetReader(cm, Evidence()).checkLocalLink()
-                    val network = wired.single()
-                    val properties = cm.getLinkProperties(network) ?: throw LinkIssue(R.string.bad_link)
-                    val caps = cm.getNetworkCapabilities(network) ?: throw LinkIssue(R.string.bad_link)
-                    val ipv4 = properties.linkAddresses.singleOrNull { it.address is java.net.Inet4Address }
-                    if (ipv4 == null || !ipv4.address.isLinkLocalAddress || ipv4.prefixLength != 16 ||
-                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
-                        caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
-                        properties.routes.any { it.hasGateway() || it.isDefaultRoute } ||
-                        properties.routes.none { it.destination.prefixLength == 16 && it.destination.contains(ipv4.address) }
-                    ) R.string.link_shared else R.string.link_ready
-                } catch (issue: LinkIssue) {
-                    if (issue.reason != R.string.no_ip) issue.reason
-                    else if (cm.getLinkProperties(wired.single())?.linkAddresses?.any {
-                            it.address is java.net.Inet4Address
-                        } == true) R.string.link_wrong_ip else R.string.link_no_ip
-                }
-            }
-            val hint = if (linkStatus == R.string.no_adapter || linkStatus == R.string.link_no_ip) {
+            val check = EthernetSetup.inspect(getSystemService(ConnectivityManager::class.java))
+            val hint = if (check.message == R.string.no_adapter || check.message == R.string.link_no_ip) {
                 try { UsbLinkHint.message(applicationContext) }
                 catch (_: RuntimeException) { R.string.usb_hint_unavailable }
             } else null
-            linkStatus to hint
+            check to hint
         }) {
-            result.setText(it?.first ?: R.string.bad_link)
+            result.setText(it?.first?.message ?: R.string.bad_link)
             it?.second?.let { message -> label(message, 15f) }
+            if (it?.first?.message in setOf(R.string.no_adapter, R.string.link_no_ip,
+                    R.string.link_wrong_ip, R.string.link_prefix, R.string.link_nbt_default)) {
+                label(R.string.lease_help, 14f)
+                button(R.string.lease_start) { enet(requestEthernet = true) }
+            }
+            linkHelp(includeReason = false)(it?.first)
             button(R.string.recheck) { quickLink() }
             button(R.string.home) { home() }
         }
@@ -191,6 +171,10 @@ internal class ProfileActivity : StudioPackages() {
                     else -> R.string.report_unknown
                 }
             })
+            if (family == EnetIdentity.Family.UNKNOWN && report.reason in
+                setOf(Evidence.Reason.NO_ADAPTER, Evidence.Reason.NO_IPV4)) {
+                button(R.string.quick_link) { quickLink() }
+            }
         }
         label(R.string.version_help, 15f)
         val version = field(R.string.software_label)
@@ -272,6 +256,9 @@ internal class ProfileActivity : StudioPackages() {
         group {
             label(R.string.required, 20f)
             label(R.string.lab_lock, 15f)
+            if (route.module?.archive() != null) {
+                button(R.string.prepared_open) { preparation(route) }
+            }
             if (route.module?.archive() != null) button(R.string.vault_open) { showVault(route) }
             if (route.inventory != null) button(R.string.review_inventory) { inventory(route) }
             route.localArchive?.let {
@@ -299,6 +286,54 @@ internal class ProfileActivity : StudioPackages() {
             }
         }
         button(R.string.restart_profile) { reset(); home() }
+    }
+
+    private fun preparation(
+        route: ProfileCatalog, action: LocalPreparation.Action = LocalPreparation.Action.READ
+    ) {
+        if (busy || route != currentRoute) return
+        start()
+        label(route.title, 24f)
+        label(R.string.prepared_open, 20f)
+        status()
+        result.setText(R.string.waiting)
+        val app = applicationContext
+        readLocal({ LocalPreparation.run(app, route, action) }) { state ->
+            if (route != currentRoute) return@readLocal
+            val report = state?.report
+            result.text = when {
+                state == null -> getString(R.string.prepared_error)
+                !state.available -> getString(R.string.prepared_missing)
+                state.inconsistent -> getString(R.string.prepared_damaged)
+                report == null -> getString(R.string.prepared_empty)
+                else -> getString(R.string.prepared_verified, report.files, report.bytes, report.sha256)
+            }
+            label(when (route) {
+                ProfileCatalog.NBT -> R.string.prepared_classic
+                ProfileCatalog.EARLY_EVO -> R.string.prepared_evo
+                ProfileCatalog.EVO_FIVE -> R.string.prepared_five
+                else -> R.string.prepared_six
+            }, 15f)
+            if (state?.available == true) {
+                if (report != null || state.inconsistent) {
+                    button(R.string.prepared_remove) {
+                        MaterialAlertDialogBuilder(this)
+                            .setMessage(R.string.prepared_confirm)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.prepared_remove_yes) { _, _ ->
+                                if (!isFinishing && !isDestroyed) {
+                                    preparation(route, LocalPreparation.Action.REMOVE)
+                                }
+                            }.show()
+                    }
+                } else {
+                    button(R.string.prepared_create) { preparation(route, LocalPreparation.Action.PREPARE) }
+                }
+            }
+            label(R.string.prepared_scope, 14f)
+            button(R.string.vault_open) { showVault(route) }
+            button(R.string.profile_result) { modules() }
+        }
     }
 
     private fun bench() {
@@ -378,7 +413,11 @@ internal class ProfileActivity : StudioPackages() {
                 label(R.string.source)
                 label(R.string.plan_help)
                 var includeCarPlay = false
-                toggle(R.string.add_carplay, false) { includeCarPlay = it }
+                var selectionChanged: () -> Unit = {}
+                toggle(R.string.add_carplay, false) {
+                    includeCarPlay = it
+                    selectionChanged()
+                }
                 button(R.string.id4_plan_open) { Id4Plan.show(this, report, includeCarPlay) }
                 button(R.string.plan_detail) {
                     val files = route.preview(report, includeCarPlay)
@@ -386,6 +425,7 @@ internal class ProfileActivity : StudioPackages() {
                         .setMessage(files.joinToString("\n") { it.path } + "\n\nSHA-256 · ZIP\n" + report.sha)
                         .setPositiveButton(android.R.string.ok, null).show()
                 }
+                selectionChanged = componentTrial(route, report) { includeCarPlay }
             }
             button(R.string.profile_result) { modules() }
         }

@@ -1,14 +1,12 @@
 # NBT Studio for Android
 
-**[Download NBT Studio Lab for Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases)** · [Français](README.fr.md)
-
-Select the newest **Lab** release. [Signed beta 7](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.7) includes local ZIP management and published reports by software version. See the beta 8 features below.
+**[NBT Studio Lab releases for Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases)** · [Français](README.fr.md)
 
 From Lab beta 5 onwards, install updates over your previous version. If you have Lab beta 2, 3 or 4, export your reports first and uninstall that Lab build once before moving to the long-term signing key. Compare the APK's SHA-256 and signing certificate with the values on the release page. [Signing and migration](SIGNING.md)
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
-NBT Studio provides read-only ENET diagnostics, an offline package catalog and a simulation for Classic NBT. Vehicle activation and flashing are unavailable for all four profiles.
+Lab beta 9 provides read-only ENET diagnostics, local file preparation by profile and component copy tests on the phone. Vehicle installation, activation and flashing are unavailable.
 
 ## Identify your head unit
 
@@ -18,8 +16,9 @@ Without a cable, tap **Enter the iDrive version** and copy only the software cod
 
 1. While parked with stable power and the owner's permission, connect the USB host phone to a USB-C Ethernet adapter and a dedicated ENET–OBD cable. Keep Ethernet tethering off.
 2. On the home screen, tap **Check Ethernet on this phone**. This optional check reads Android's network state. No messages are sent to the vehicle. Discovery requires a direct Ethernet route and a link-local IPv4 address in `169.254.x.x/16`. If Ethernet is visible without suitable IPv4, use the offline version entry. A local route alone does not confirm a gateway.
-3. On the home screen tap **Identify without SSH → Check adapter without SSH**. If a profile is already selected, use **About → Open ENET diagnostics**. Tap **Find the gateway** and authorize one identification request on the dedicated link. Review the suggested address from a single valid response, or enter an address you have already verified. Tap **Confirm and read**.
-4. Choose **View profile** to use the result immediately, or **Export compatibility report** to preview and save a v2 report to a location you choose. A failed IPv4 check can be recorded as `NO_IPV4`. Review the report before sharing. Keep VINs, credentials, network addresses and raw logs out of public issues.
+3. On the home screen tap **Identify without SSH → Check adapter without SSH**. If a profile is already selected, use **About → Open ENET diagnostics**. If Android drops the link, tap **Request Ethernet from Android**. When offered, **Settings with Ethernet held (up to 2 min)** opens Android settings and keeps the request active temporarily. Studio checks the local link on your return.
+4. On a suitable link, tap **Find the gateway** and authorize one identification request. Review the suggested address from a single valid response, or enter an address you have already verified. Tap **Confirm and read**.
+5. Choose **View profile** to use the result immediately, or **Export compatibility report** to preview and save a v2 report to a location you choose. A failed IPv4 check can be recorded as `NO_IPV4`. Review the report before sharing. Keep VINs, credentials, network addresses and raw logs out of public issues.
 
 ENET reads the reported head-unit family and, for recognized Evo, the available software version. The response is unauthenticated. The report keeps the diagnostic observation separate from your interface selection. The exact HWEL, installed RAM and active interface still need confirmation.
 
@@ -27,20 +26,49 @@ The new Lab launcher no longer offers the previous SSH guide.
 
 ## Profiles and package management
 
-Open the identified profile and choose **Manage package**. Each profile accepts only its reference archive. For a ZIP already on your phone, **Import local ZIP** works offline and checks the exact file size and SHA-256 before keeping a private copy. This verifies file integrity. The app does not extract or execute the ZIP contents.
+Open the identified profile and choose **Manage package**. Each profile accepts only its reference archive. For a ZIP already on your phone, **Import local ZIP** works offline and checks the exact file size and SHA-256 before keeping a private copy.
 
 | Profile | Package and scope |
 | --- | --- |
 | **Classic NBT (HU_NBT)** | Import the [original valinet Python ZIP, release 154](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.25.154-0d6c4616), or choose **Download from GitHub** and confirm the 5.7 MB download over Wi-Fi or mobile data with Ethernet disconnected. The download sends no diagnostics. Lab reads the verified ZIP index and lists the Android Auto and CarPlay components it finds. |
 | **NBT Evo · iDrive 4** | Choose **Use included package** to make a local copy of the intact [Cars Done 1.7.2-beta archive](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). The archive check verifies size, SHA-256, paths and hashes of all 26 files. The existing preview lists 9 Android Auto files, or 16 with CarPlay. The two optional USB Wi-Fi adapter files stay outside this selection. |
-| **NBT Evo · iDrive 5** | Import the reference ZIP for [st1ng / CarPlay Advanced 1.5.3](https://github.com/st1ng/nbtevo-carplay-advanced/releases/tag/v1.5.3). The upstream options require existing CarPlay and a supported interface. Lab verifies the ZIP only. |
-| **NBT Evo · iDrive 6** | Import the reference ZIP for [Sq00ky / NBT-AAD 1.9.134](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/releases/tag/v1.9.134). This is the Android Auto plugin ZIP. The upstream project requires existing CarPlay and separate components, with reports on the Supra J29 and some BMW models. Lab verifies the ZIP only. |
+| **NBT Evo · iDrive 5** | Import the reference ZIP for [st1ng / CarPlay Advanced 1.5.3](https://github.com/st1ng/nbtevo-carplay-advanced/releases/tag/v1.5.3). The upstream options require existing CarPlay and a supported interface. |
+| **NBT Evo · iDrive 6** | Import the reference ZIP for [Sq00ky / NBT-AAD 1.9.134](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/releases/tag/v1.9.134). This is the Android Auto plugin ZIP. The upstream project requires existing CarPlay and separate components, with reports on the Supra J29 and some BMW models. |
 
 Use **Back up package** to keep a second verified ZIP copy in the app. Once the backup is verified, **Remove local copy** deletes the active copy. **Restore package** restores it from the verified backup. Uninstalling the app deletes both copies. These actions affect only ZIP files on the phone and require no vehicle connection or restart.
 
 If the exact software code matches a published positive report, the profile shows whether it covers Android Auto, CarPlay or both. The index covers **19 distinct Classic NBT versions**. Beta 8 expands the NBT Evo ID4 index from four to **seven versions**. Results can vary between vehicles with the same version. [Classic NBT reports](https://github.com/valinet/nbt-aacp/blob/8335a3a701dc3208a65b350b2723714e38d8bf9a/docs/COMPATIBILITY.md#all-reports-by-car) · [Evo ID4 reports](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/6bd263e0c9ea4a02de4010b08c1ca7ca34ef78d6/README.md#reports)
 
-### New in beta 8
+### Prepare local files
+
+Open a profile and select **Prepare local files → Prepare on this device**. The app includes the ID4 ZIP. Other profiles require importing or restoring their reference ZIP in **Manage package**. Each profile has its own private Android folder. Reopening the screen verifies the files again.
+
+| Profile | Prepared files | Bytes |
+|---|---:|---:|
+| Classic NBT application files | 15 | 9,570,613 |
+| Evo ID4 Android Auto and CarPlay without USB Wi-Fi | 13 | 3,186,309 |
+| Evo ID5 standard CarPlay Advanced menu | 5 | 212,840 |
+| Evo ID6 Android Auto plugin | 5 | 314,415 |
+
+**Remove prepared files** requires confirmation and leaves the original ZIP and its backup intact. Preparation runs no components and writes no head unit installation markers. Vehicle installation remains unavailable. [Scope and checks](BANC.md#préparation-persistante)
+
+### Test component copy
+
+After verifying the ZIP in **Manage package**, tap **Test component copy**. For Evo ID4, the package screen uses the combined selection. Open **Inspect the Evo ID4 package** to test the Android Auto selection, or select **Include Apple CarPlay** to test the combined selection there.
+
+The app copies the selected bytes into a single non-executable file in its private cache. It checks each component’s size and SHA-256 and verifies the native files’ little-endian ELF32 headers. It checks a second copy, removes the test file, restores it by renaming the second copy and reads it back before cleaning up. The displayed SHA-256 covers the concatenated bytes in plan order. [Test scope](BANC.md#essai-de-copie-dans-le-cache-android)
+
+| Selection | Files | Bytes | ELF32 headers |
+| --- | ---: | ---: | --- |
+| Classic NBT · valinet v154 | 8 of the 43 files checked by the manifest | 8,570,832 | 4 x86 |
+| Evo ID4 · Android Auto | 9 | 1,392,804 | 2 ARM |
+| Evo ID4 · Android Auto and CarPlay | 16 | 3,186,336 | 4 ARM |
+| Evo ID5 · standard CarPlay Advanced menu | 5 | 212,840 | 1 ARM |
+| Evo ID6 · NBT-AAD Android Auto plugin | 5 | 314,415 | 1 ARM |
+
+The test runs offline in the phone’s cache. Vehicle backups, QNX installation, license compliance and hardware compatibility are outside its scope.
+
+### Other Lab features
 
 - **Classic NBT.** The v154 manifest verifies 43 package files individually. Keys and certificates are excluded from the individual checks. Under **Manage package**, **Test local A/B rollback** uses a synthetic ZIP in slot A and the verified v154 ZIP in slot B in the private cache. On expiry, the trial returns to A. After confirmation and reopening, B remains selected.
 - **NBT Evo ID4.** The preview calculates the space needed for the selection and lists the offline bench prerequisites. Evo family, ID4 interface, video decoder, Bluetooth, destination state, free space and an independent backup still need confirmation. The CarPlay selection also requires the Apple chip. The preview takes no hardware measurements.

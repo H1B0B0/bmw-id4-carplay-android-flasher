@@ -76,6 +76,32 @@ public final class PackageVault {
         return directory.resolve(LOCAL).toFile();
     }
 
+    @FunctionalInterface
+    public interface VerifiedCopyReader<T> {
+        T read(File file, boolean fromBackup) throws IOException;
+    }
+
+    /**
+     * Reads a verified copy under the vault lock. The reader must use the file
+     * read-only during the call. Returns null when no permitted copy matches.
+     */
+    public <T> T readVerifiedCopy(Archive pin, boolean allowBackup, VerifiedCopyReader<T> reader)
+            throws IOException {
+        Objects.requireNonNull(pin);
+        Objects.requireNonNull(reader);
+        lock.lock();
+        try {
+            if (!prepareDirectory(false)) return null;
+            Path local = directory.resolve(LOCAL);
+            if (matchesCopy(pin, local)) return reader.read(local.toFile(), false);
+            Path backup = directory.resolve(BACKUP);
+            if (allowBackup && matchesCopy(pin, backup)) return reader.read(backup.toFile(), true);
+            return null;
+        } finally {
+            lock.unlock();
+        }
+    }
+
     public void backup(Archive pin) throws IOException {
         copy(Objects.requireNonNull(pin), LOCAL, BACKUP);
     }
@@ -103,14 +129,17 @@ public final class PackageVault {
         lock.lock();
         try {
             if (!prepareDirectory(false)) return false;
-            Path file = directory.resolve(name);
-            BasicFileAttributes attributes = regularFile(file);
-            if (attributes == null || attributes.size() != pin.size) return false;
-            try (InputStream input = open(file)) {
-                return pin.matches(input);
-            }
+            return matchesCopy(pin, directory.resolve(name));
         } finally {
             lock.unlock();
+        }
+    }
+
+    private static boolean matchesCopy(Archive pin, Path file) throws IOException {
+        BasicFileAttributes attributes = regularFile(file);
+        if (attributes == null || attributes.size() != pin.size) return false;
+        try (InputStream input = open(file)) {
+            return pin.matches(input);
         }
     }
 

@@ -7,12 +7,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.id4.studio.modules.ClassicInventory
 import org.id4.studio.modules.ClassicManifest
+import org.id4.studio.modules.ClassicContent
+import org.id4.studio.modules.ComponentTrial
+import org.id4.studio.modules.Id5Content
+import org.id4.studio.modules.Id6Content
 import org.id4.studio.modules.Id5Inventory
 import org.id4.studio.modules.Id6Inventory
 import org.id4.studio.modules.PackageVault
 import org.id4.studio.modules.ProjectionModule
 import org.id4.studio.modules.ProjectionModule.Target
 import java.io.DataInputStream
+import java.io.File
 import java.io.InputStream
 
 /** Package storage is private to this app. No target paths, installers or vehicle transports. */
@@ -155,6 +160,9 @@ internal abstract class StudioPackages : StudioDiagnostics() {
                 val id = if (target == Target.EVO_ID5) R.string.vault_id5 else R.string.vault_id6
                 label(id, 15f).text = getString(id, count)
             }
+            if (state?.available == true && !state.inventoryFailed) {
+                componentTrial(route, embedded = null) { true }
+            }
             if (state != null) {
                 if (state.available && !state.backup) {
                     button(R.string.vault_backup) { showVault(route) { vault, copy -> vault.backup(copy) } }
@@ -212,6 +220,64 @@ internal abstract class StudioPackages : StudioDiagnostics() {
             }
             button(R.string.profile_result) { modules() }
         }
+    }
+
+    /** Returns an invalidator so a selection change cannot leave a previous result visible. */
+    protected fun componentTrial(
+        route: ProfileCatalog, embedded: ModuleAudit.Report?, carPlay: () -> Boolean
+    ): () -> Unit {
+        val module = requireNotNull(route.module)
+        val pin = requireNotNull(module.archive())
+        val target = module.target()
+        val app = applicationContext
+        val help = when (target) {
+            Target.NBT_CLASSIC -> R.string.component_classic
+            Target.EVO_ID4 -> if (embedded == null) R.string.component_combined else R.string.component_id4
+            Target.EVO_ID5 -> R.string.component_id5
+            Target.EVO_ID6 -> R.string.component_id6
+        }
+        val note = label(help, 14f)
+        note.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+        var revision = 0
+        button(R.string.component_trial) {
+            val selected = carPlay()
+            val request = ++revision
+            note.setText(R.string.component_busy)
+            readLocal({
+                val cache = app.cacheDir
+                if (embedded != null) {
+                    check(target == Target.EVO_ID4)
+                    val trialZip = File.createTempFile("id4-copy-", ".bin", cache)
+                    try {
+                        app.assets.open(pin.filename).use { input ->
+                            trialZip.outputStream().use { output -> check(input.copyTo(output) == pin.size) }
+                        }
+                        ComponentTrial.run(cache, trialZip, pin, Id4Content.select(embedded, selected))
+                    } finally {
+                        check(trialZip.delete() || !trialZip.exists())
+                    }
+                } else {
+                    val vault = PackageVault(app.noBackupFilesDir.canonicalFile, target)
+                    val archive = vault.verifiedFile(pin)
+                    val entries = when (target) {
+                        Target.NBT_CLASSIC -> ClassicContent.select(archive)
+                        Target.EVO_ID4 -> archive.inputStream().use {
+                            Id4Content.select(ModuleAudit(app).inspect(it), selected)
+                        }
+                        Target.EVO_ID5 -> Id5Content.select(archive)
+                        Target.EVO_ID6 -> Id6Content.select(archive)
+                    }
+                    ComponentTrial.run(cache, archive, pin, entries)
+                }
+            }) { report ->
+                if (request != revision || route != currentRoute) return@readLocal
+                note.text = if (report == null) getString(R.string.component_error) else getString(
+                    R.string.component_pass, report.files, report.bytes, report.nativeFiles,
+                    if (report.machine == 3) "x86" else "ARM", report.sha256
+                )
+            }
+        }
+        return { revision++ ; note.setText(help) }
     }
 
     private fun confirm(message: Int, action: () -> Unit) {

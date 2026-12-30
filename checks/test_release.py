@@ -1,5 +1,7 @@
 """No keystore, fake signature or connection is needed to test publication refusals."""
 from pathlib import Path
+import os
+import shutil
 import subprocess
 import textwrap
 from version import code, plan
@@ -7,6 +9,9 @@ from version import code, plan
 b4 = "lab-v0.1.0-beta.4"
 b5 = "lab-v0.1.0-beta.5"
 b6 = "lab-v0.1.0-beta.6"
+b7 = "lab-v0.1.0-beta.7"
+b8 = "lab-v0.1.0-beta.8"
+b9 = "lab-v0.1.0-beta.9"
 prod = "v0.1.0-beta.1"
 baseline = [prod, b4]
 assert code(prod) == 100001 and code(b5) == 100005
@@ -14,6 +19,14 @@ assert code("v0.1.0-beta.98") < code("v0.1.0") < code("v0.1.1-beta.1")
 assert plan(b5, baseline)["migration"] == "yes"
 assert plan(b6, [b5] + baseline)["migration"] == "no"
 assert plan(b6, [b5] + baseline)["previous"] == b5
+history = baseline + [b7, b5, b8, b6]
+assert plan(b9, history) == dict(tag=b9, code=100009, previous=b8, previous_code=100008, migration="no")
+for previous in (b7, b8, b9):
+    try:
+        plan(previous, history + [b9])
+    except ValueError:
+        continue
+    raise AssertionError("Published tag accepted")
 assert plan("v0.1.0-beta.2", [b6] + baseline)["previous"] == prod
 assert plan(b5, baseline + ["v1.0.0"])["previous"] == b4
 for bad in [b4, b5, "lab-v0.1.0", "lab-v0.1.0-beta.99", "lab-v0.1.0-beta.06",
@@ -37,12 +50,22 @@ assert "keytool -genkeypair" not in workflow
 assert "ID4_LAB_KEYSTORE_BASE64" in workflow and "ID4_LAB_KEYSTORE_PASSWORD" in workflow
 config = dict(STORE="placeholder", PASS="placeholder", CERT="a" * 64, OTHER="b" * 64,
               PREVIOUS="lab-v0.1.0-beta.5", PREVIOUS_CERT="a" * 64, MIGRATION="no", TAG=b6, ALIAS="id4-lab")
+bash = "bash"
+if os.name == "nt":
+    # Resolve Git Bash explicitly. The Windows system directory can otherwise select WSL.
+    git = shutil.which("git.exe")
+    if not git:
+        raise RuntimeError("Git for Windows is required to exercise the shell guard")
+    bash = str(Path(git).resolve().parents[1] / "bin" / "bash.exe")
+    config.update(SYSTEMROOT=os.environ["SYSTEMROOT"], PATH="/usr/bin:/bin")
+
 def check(expected, **changes):
-    result = subprocess.run(["bash", "-eu", "-c", guard], env={**config, **changes},
+    result = subprocess.run([bash, "-eu", "-c", guard], env={**config, **changes},
                             capture_output=True, text=True)
     assert (result.returncode == 0) == expected, result.stderr
     assert "placeholder" not in result.stdout + result.stderr
 check(True)
+check(True, PREVIOUS=b8, TAG=b9)
 check(True, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
 check(False, MIGRATION="yes", PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
 check(False, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="")

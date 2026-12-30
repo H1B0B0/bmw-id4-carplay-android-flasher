@@ -7,7 +7,10 @@ import android.os.SystemClock
 import android.util.Base64
 import com.jcraft.jsch.*
 import java.io.ByteArrayOutputStream
+import java.io.Closeable
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet4Address
@@ -25,13 +28,22 @@ internal interface Diagnostics {
     fun inspect(pin: String, password: ByteArray)
 }
 
-internal class EthernetReader(private val cm: ConnectivityManager, private val evidence: Evidence) : Diagnostics {
+internal class EthernetReader(
+    private val cm: ConnectivityManager,
+    private val evidence: Evidence,
+    private val call: EthernetCall? = null,
+    private val manualIdentity: ((Inet4Address) -> android.net.Network?)? = null,
+    private val acceptsNetwork: ((android.net.Network) -> Boolean)? = null,
+) : Diagnostics {
     private val address = InetAddress.getByAddress(byteArrayOf(169.toByte(), 254.toByte(), 199.toByte(), 99))
 
     @Suppress("DEPRECATION")
     private fun ethernet(target: InetAddress = address): android.net.Network {
         val wired = cm.allNetworks.filter { cm.getNetworkCapabilities(it)?.hasTransport(TRANSPORT_ETHERNET) == true }
         if (wired.isEmpty()) throw LinkIssue(R.string.no_adapter)
+        // An optional screen-owned request must never fall back to another adapter.
+        if (acceptsNetwork != null && wired.singleOrNull()?.let(acceptsNetwork) != true)
+            throw LinkIssue(R.string.bad_link)
         if (wired.none { n -> cm.getLinkProperties(n)?.linkAddresses?.any { it.address is Inet4Address && it.address.isLinkLocalAddress && it.prefixLength == 16 } == true }) throw LinkIssue(R.string.no_ip)
         return wired.singleOrNull { network ->
         val caps = cm.getNetworkCapabilities(network) ?: return@singleOrNull false
@@ -67,19 +79,22 @@ internal class EthernetReader(private val cm: ConnectivityManager, private val e
     }
 
     override fun discover(): String {
+        call?.requireOpen()
         val expected = isolatedLink()
         val (network, local) = expected
-        return DatagramSocket(null).use { socket ->
+        return withDiagnosticSocket(DatagramSocket(null)) { socket ->
             network.bindSocket(socket)
             socket.bind(InetSocketAddress(local, 0))
             socket.broadcast = true
             val candidate = GatewayDiscovery.discover(local, object : GatewayDiscovery.Link {
                 override fun send(request: DatagramPacket) {
                     if (isolatedLink() != expected) throw LinkIssue(R.string.bad_link)
+                    call?.requireOpen()
                     socket.send(request)
                 }
 
                 override fun receive(reply: DatagramPacket, timeoutMs: Int) {
+                    call?.requireOpen()
                     socket.soTimeout = timeoutMs
                     socket.receive(reply)
                 }
@@ -91,15 +106,29 @@ internal class EthernetReader(private val cm: ConnectivityManager, private val e
     }
 
     override fun identify(gateway: String): EnetIdentity {
+        call?.requireOpen()
         val target = EnetIdentity.gateway(gateway)
-        val network = ethernet(target)
-        return network.socketFactory.createSocket().use { socket ->
-            check(network == ethernet(target))
+        // A manual gateway can use only its explicitly verified, directly attached network.
+        // The resolver is never consulted for discovery, the HU, or any other operation.
+        fun identityNetwork(): android.net.Network {
+            val resolver = manualIdentity ?: return ethernet(target)
+            val candidate = resolver(target as Inet4Address) ?: throw LinkIssue(R.string.bad_link)
+            if (call == null || acceptsNetwork?.invoke(candidate) != true) throw LinkIssue(R.string.bad_link)
+            return candidate
+        }
+        val network = identityNetwork()
+        fun verifyNetwork() {
+            if (network != identityNetwork()) throw LinkIssue(R.string.bad_link)
+            call?.requireOpen()
+        }
+        return withDiagnosticSocket(network.socketFactory.createSocket()) { socket ->
+            verifyNetwork()
             socket.connect(InetSocketAddress(target, 6801), 3000)
             socket.soTimeout = 2000
             val deadline = SystemClock.elapsedRealtime() + 6500
-            val input = object : java.io.FilterInputStream(socket.getInputStream()) {
+            val input = object : FilterInputStream(socket.getInputStream()) {
                 private fun limit() {
+                    call?.requireOpen()
                     if (SystemClock.elapsedRealtime() >= deadline) throw IOException()
                 }
                 override fun read(): Int { limit(); return super.read() }
@@ -108,9 +137,30 @@ internal class EthernetReader(private val cm: ConnectivityManager, private val e
                     return super.read(b, off, len)
                 }
             }
-            EnetIdentity.identify(input, socket.getOutputStream())
+            val stream = socket.getOutputStream()
+            val output = object : OutputStream() {
+                override fun write(value: Int) {
+                    verifyNetwork()
+                    stream.write(value)
+                }
+                override fun write(bytes: ByteArray, offset: Int, length: Int) {
+                    verifyNetwork()
+                    stream.write(bytes, offset, length)
+                }
+                override fun flush() {
+                    call?.requireOpen()
+                    stream.flush()
+                }
+            }
+            val identity = EnetIdentity.identify(input, output)
+            // A lost connection during the optional Evo version read may be reported as a partial identity.
+            verifyNetwork()
+            identity
         }
     }
+
+    private fun <S : Closeable, T> withDiagnosticSocket(socket: S, work: (S) -> T): T =
+        if (call == null) socket.use(work) else call.withSocket(socket, work)
 
     override fun checkLocalLink() { ethernet() }
 
