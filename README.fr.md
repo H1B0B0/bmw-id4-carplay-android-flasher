@@ -1,67 +1,62 @@
-# ID4 Studio pour Android
+# NBT Studio pour Android
 
-[English](README.md) · [Sources](SOURCES.md) · [Tests et limites](EVIDENCE.md)
+**[Télécharger NBT Studio Lab pour Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases)** · [English](README.md)
 
-**[Télécharger ID4 Studio Lab · Bêta 4 · APK Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.4/ID4-Studio-Lab-0.1.0-beta.4.apk)**
+Sur la page des versions, choisissez Lab bêta 6 ou une version plus récente dès sa disponibilité. La bêta 5 est la première version Lab signée avec la clé pérenne du projet. Installez la bêta 6 ou une version plus récente par-dessus la bêta 5. Si vous avez Lab bêta 2, 3 ou 4, exportez vos rapports puis désinstallez cette version Lab une seule fois avant de passer à la clé pérenne. Comparez le SHA-256 de l’APK et son certificat avec les valeurs indiquées sur la page de publication. [Signature et migration](SIGNING.md)
 
-Diagnostic en lecture seule et préparation du paquet Android Auto avec CarPlay facultatif de [Kordoff / Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP). Cette application ne modifie aucun fichier du véhicule. Le paquet complet est inclus dans l’APK et reste indépendant du client. Usage non commercial.
+L’application s’affiche sous le nom **NBT Studio**. Son identifiant Android reste `org.id4.studio.lab`. Les fichiers publiés conservent les noms `ID4-Studio-Lab-<version>.apk` et `ID4-Studio-Sources.tar`.
 
-Lab porte le nom de paquet `org.id4.studio.lab`. La [bêta 1](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/v0.1.0-beta.1) peut rester installée. **Si vous avez déjà Lab bêta 2 ou 3**, exportez vos rapports puis désinstallez uniquement ID4 Studio Lab avant d’installer la bêta 4. La bêta 4 Lab utilise une clé de test à usage unique et ne se met pas à jour automatiquement. Vérifiez le [certificat et le SHA-256](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.4) avant installation.
+NBT Studio propose un diagnostic ENET en lecture seule, un catalogue hors ligne et une simulation pour le NBT classique. L’activation et le flash sur le véhicule sont indisponibles pour les quatre profils.
 
-**Rapport v2.** La famille déclarée et les dossiers ID4 observés sont distingués de l’interface active. Le rapport garde la version logicielle si un contrôle ultérieur échoue. Le HWEL et la version du HMI actif restent inconnus. Les fonctions d’installation, de sauvegarde et de restauration du poste restent à développer pour Android. [Parcours en cinq minutes et critères de qualification](QUALIFICATION.md).
+## Identifier votre poste
 
-**Prochaines mises à jour Lab.** Gardez la bêta 4 jusqu’à la première publication signée par le propriétaire. Cette transition nécessite une dernière réinstallation. Les versions suivantes devront conserver le certificat et augmenter le numéro de version. [Configuration et migration](SIGNING.md).
+Sans câble, touchez **Saisir la version iDrive** et recopiez uniquement le code logiciel affiché sur l’écran **Version** d’iDrive, par exemple `NBT_A12345Z` ou `NBTevo_A12345Z`. Sélectionnez ensuite l’interface affichée sur le poste, ou **Je ne sais pas**. Vous pouvez aussi choisir **Lire un rapport local** pour ouvrir un rapport de compatibilité v2 d’origine. Un code logiciel Evo identifie la famille. Le choix entre iDrive 4, 5 et 6 repose sur l’interface que vous déclarez voir. Si les informations manquent ou se contredisent, vérifiez le résultat avant de sélectionner un paquet.
 
-## Avant de rejoindre la voiture
+### Diagnostic ENET direct
 
-Dès la première ouverture, même en mode avion, choisissez **Préparer Android Auto** ou **Modules**. Le contrôle se fait sur le téléphone. Aucun compte, ZIP à choisir ou téléchargement supplémentaire. Laissez **Inclure Apple CarPlay** désactivé pour voir uniquement les fichiers prévus pour Android Auto.
+1. À l’arrêt, avec une alimentation stable et l’accord du propriétaire, reliez le téléphone en mode hôte USB à un adaptateur USB-C Ethernet puis à un câble ENET–OBD dédié. Laissez le partage Ethernet désactivé.
+2. Depuis l’accueil, touchez **Tester l’Ethernet du téléphone**. Ce contrôle facultatif lit l’état réseau d’Android. Aucun message n’est envoyé au véhicule. La recherche exige une route Ethernet directe et une adresse IPv4 locale dans la plage `169.254.x.x/16`. Si Android voit l’Ethernet sans IPv4 adaptée, utilisez la saisie hors ligne. Une route locale seule ne confirme pas la passerelle.
+3. Depuis l’accueil, touchez **Identifier sans SSH → Vérifier l’adaptateur sans SSH**. Si un profil est déjà sélectionné, passez par **À propos → Ouvrir le diagnostic ENET**. Touchez **Trouver la passerelle** et autorisez une seule demande d’identification sur le câble dédié. Vérifiez l’adresse proposée à partir d’une réponse valide unique ou saisissez une adresse déjà vérifiée. Touchez **Confirmer et lire**.
+4. Choisissez **Voir le profil** pour exploiter le résultat directement, ou **Exporter le rapport de compatibilité** pour prévisualiser puis enregistrer le rapport v2 à l’emplacement de votre choix. L’absence d’IPv4 adaptée peut être consignée sous `NO_IPV4`. Relisez le rapport avant tout partage. Évitez de publier des VIN, identifiants, adresses réseau ou journaux bruts.
 
-## Premier essai en cinq minutes
+Le nouveau lanceur Lab ne propose plus l’ancien guide SSH. Le diagnostic ENET lit la famille annoncée par le poste et, si Evo est reconnu, la version logicielle disponible. La réponse n’est pas authentifiée. Le rapport distingue l’observation issue du diagnostic de l’interface que vous déclarez. Le HWEL exact, la RAM installée et l’interface active restent à confirmer.
 
-1. **À l’arrêt, alimentation stable.** Avec l’autorisation du propriétaire, reliez le téléphone en mode hôte USB à un adaptateur USB-C Ethernet puis à un câble ENET–OBD dédié au véhicule. Aucun réseau partagé.
-2. **Véhicule → Identifier sans SSH → Vérifier l’adaptateur sans SSH.** Si le téléphone n’obtient pas une adresse 169.254.x.x/16 et une route directe, arrêtez-vous. L’application ne change pas les réglages réseau et ne crée pas de partage Ethernet.
-3. **Trouver la passerelle.** Confirmez l’envoi d’une seule demande d’identification sur le câble isolé. Une réponse peut contenir le VIN et l’adresse MAC. Ces champs ne sont ni extraits ni conservés. Une seule réponse valide propose une adresse. Confirmez-la avant **Confirmer et lire**. Vous pouvez aussi saisir une adresse de passerelle déjà vérifiée. Ne devinez pas l’adresse.
-4. **Lire le résultat.** Un NBT classique est exclu. Une réponse Evo ne confirme pas ID4. Si la réponse manque ou paraît incohérente, gardez le statut inconnu. Relevez la version dans iDrive ou sur un rapport existant. Si vous la photographiez, masquez les données personnelles.
-5. **Exporter le rapport de compatibilité.** Vérifiez l’aperçu puis choisissez la destination Android. Les champs inconnus ont la valeur `null`. Aucun ticket, mail ou partage automatique. GitHub est public. N’ajoutez aucun VIN, mot de passe, clé, empreinte, adresse réseau ou journal brut.
+## Profils et paquets
 
-Le diagnostic ENET ne demande ni accès SSH ni archive. Il interroge le nom du poste et, si Evo est reconnu, sa version logicielle. La réponse n’est pas authentifiée. Une unité peut ne pas fournir ces informations. Les tests de transport ont utilisé des réponses synthétiques.
+| Profil | Disponible dans Lab |
+| --- | --- |
+| **NBT classique (HU_NBT)** | **Vérifier un ZIP NBT local** compare la taille et le SHA-256 du fichier brut avec le [ZIP Python de valinet, version 154](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.25.154-0d6c4616). Le ZIP est fourni séparément et le contrôle n’extrait ni n’exécute son contenu. **Simuler un flash** lance trois scénarios avec des données fictives en mémoire. |
+| **NBT Evo · iDrive 4** | **Examiner le paquet Evo ID4** vérifie l’[archive intacte de Kordoff / Cars Done 1.7.2-beta](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta), incluse dans l’application. **Voir les fichiers prévus** affiche 9 fichiers pour Android Auto, ou 16 si **Inclure Apple CarPlay** est activé. |
+| **NBT Evo · iDrive 5** | Profil distinct. Aucun paquet adapté n’a encore été vérifié dans Lab. |
+| **NBT Evo · iDrive 6** | Référence Android Auto pour la Toyota Supra J29. Aucun paquet intégré pour ce profil. |
 
-[Modèle de ticket facultatif](.github/ISSUE_TEMPLATE/compatibility.yml) pour un rapport relu et anonymisé.
+Le contrôle Evo ID4 vérifie la taille et le SHA-256 de l’archive, puis les chemins et les empreintes des 26 fichiers. L’aperçu exclut les deux fichiers de l’adaptateur Wi-Fi USB facultatif. CarPlay utilise le dossier partagé avec Android Auto. Le guide d’origine indique qu’Android Auto utilise le Bluetooth pour l’audio et les appels, même avec une connexion USB. [Documentation Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/INSTALL.md)
 
 <p>
-  <img src="docs/vehicle-fr.png" height="402" alt="Accueil Material 3 en français, thème clair">
-  <img src="docs/vehicle-en-night.png" height="402" alt="Accueil en anglais sur petit écran, thème sombre">
-  <img src="docs/modules-fr.png" height="402" alt="Catalogue intégré avec Android Auto sélectionné et CarPlay en option">
+  <img src="docs/nbt-home.png" height="402" alt="Accueil de NBT Studio avec test Ethernet et identification hors ligne">
+  <img src="docs/nbt-classic.png" height="402" alt="Profil NBT classique avec contrôle du ZIP local et simulation">
+  <img src="docs/nbt-bench.png" height="402" alt="Résultats des trois scénarios de simulation du NBT classique">
 </p>
 
-*Écrans de l’application rendus par les [tests Android](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52773577149) sous Robolectric, sans connexion au véhicule.*
+## Tests et limites
 
-## Si SSH est déjà autorisé
+La simulation NBT classique couvre un cycle complet avec sauvegarde et restauration, une reprise depuis le journal après interruption et un refus de poursuivre avec une sauvegarde altérée. Elle utilise des données fictives en mémoire. Les tests Android couvrent la sélection des profils, le contrôle des paquets et le parcours ENET avec des réponses synthétiques. Des tests distincts sur ordinateur vérifient le transfert de fichiers sur la boucle locale, la sauvegarde et la restauration de fichiers synthétiques, dont les sélections Evo ID4 de 9 et 16 fichiers.
 
-Confirmez d’abord que **votre** poste est bien un NBT Evo avec iDrive 4. Dans **Diagnostic guidé**, lisez les prérequis. Sans autorisation root existante et empreinte OpenSSH SHA256 obtenue par une source indépendante de confiance, arrêtez-vous. Le bouton de vérification cible uniquement 169.254.199.99 sur le port 22, sans mot de passe. Une réponse ne suffit pas à prouver l’identité.
-
-**Lire via Ethernet** vérifie la clé avant l’authentification puis contrôle QNX, les chemins ID4, la version logicielle, le décodeur vidéo, le chemin ACP, l’espace libre et la présence des deux dossiers applicatifs si disponibles. La session se ferme après lecture. Un refus peut être journalisé par le poste. Ne répétez pas les tentatives. Chaque méthode génère son propre rapport. Enregistrez-le avant de quitter l’application.
-
-La [page officielle de Bavarian](https://ssh.bavarian-aa.uk/) est accessible sur demande dans le navigateur. [OSBimmer](https://osbimmer.com/about/) indique que son code est privé. Le client et son service externe n’ont pas été audités ici. ID4 Studio ne les intègre pas, ne les pilote pas et n’active ni ne désactive SSH.
-
-## Modules
-
-La bêta 4 contient le [paquet intact de Kordoff / Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). Le téléphone vérifie la taille de 3 171 886 octets, le SHA-256, les chemins et les empreintes des 26 fichiers, dont les 18 fichiers des deux modules et leurs manifestes. Le contrôle est réalisé à chaque ouverture de **Modules** et la copie temporaire est ensuite supprimée. Aucun programme tiers n’est exécuté. Le catalogue fonctionne sans connexion au dépôt d’origine.
-
-**Voir les fichiers prévus** affiche 9 fichiers pour Android Auto, 16 avec CarPlay. Le plan exclut les deux fichiers de l’adaptateur Wi-Fi USB facultatif. Le choix reste local et ne modifie pas le ZIP. D’après le [guide de Kordoff](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/INSTALL.md), Android Auto utilise le Bluetooth du véhicule pour l’audio et les appels, même en USB. CarPlay dépend du dossier partagé avec Android Auto.
-
-**L’installation dans la voiture est bloquée.** Même un ZIP conforme et la version NBTevo_E15413A ne prouvent pas la variante HWEL, la mémoire, les droits sur les dossiers, le comportement des programmes ni la restauration après coupure sur QNX. Aucun matériel physique validé. Ce projet ne touche ni au firmware, ni au démarrage, ni aux FSC, ni aux licences OEM, ni aux réglages de conduite.
-
-## Idée pour la suite
-
-Un module de températures pourrait afficher séparément l’huile moteur et le liquide de refroidissement, en °C, si des mesures documentées et fiables sont disponibles. Chaque valeur absente ou périmée resterait indisponible. Cette version ne lit aucun calculateur moteur et ne modifie aucun menu iDrive.
+L’exécution sur iDrive, la compatibilité matérielle, l’audio, la vidéo et la reprise après coupure de courant sur le stockage QNX restent à vérifier. Un ZIP conforme ou un code logiciel reconnu apporte un élément de diagnostic. [Essais du banc](BANC.md) · [Critères de qualification](QUALIFICATION.md)
 
 ## Compiler
 
-Utilisez JDK 17, Gradle 8.10.2, Android SDK 35 et build tools 35.0.0. Récupérez les [sources correspondantes et le ZIP inclus](OFFLINE.md). Lancez `sh checks/embed.sh /chemin/vers/NBT-Evo-ID4-1.7.2-beta-manual.zip` puis `gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug`. La [CI](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) vérifie également le ZIP original. Le [banc SSH/SFTP et les essais de restauration](BANC.md) utilisent des cibles locales isolées et restent hors APK. [Signature des versions](SIGNING.md).
+Utilisez JDK 17, Gradle 8.10.2, Android SDK 35 et Build Tools 35.0.0. Récupérez les [sources correspondantes et le ZIP d’origine](OFFLINE.md). Exécutez les commandes suivantes.
+
+```sh
+sh checks/embed.sh /chemin/vers/NBT-Evo-ID4-1.7.2-beta-manual.zip
+gradle --no-daemon :app:testLabUnitTest :app:assembleLab
+```
+
+[La CI Android](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) vérifie également l’archive embarquée. La [validation sur hôte Linux](BANC.md) s’exécute en dehors de l’APK. Chaque publication fournit `ID4-Studio-Sources.tar` et sa somme de contrôle. [Inventaire des sources](SOURCES.md)
 
 ## Crédits et licences
 
-Adaptation en lecture seule de [installer/headunit.py](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/installer/headunit.py), Copyright (C) 2026 Kordoff @ Cars Done. Cette adaptation apporte une interface Kotlin/Java, une vérification stricte de clé, des contrôles plus restrictifs et un rapport de compatibilité. Le code Android est diffusé sous [GPL-3.0-only](upstream/LICENSE-GPL-3.0.txt), sans garantie. [Sources de la bêta 4](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.4/ID4-Studio-Sources.tar). Aucun logo de Cars Done repris.
+Adaptation en lecture seule de [installer/headunit.py](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/installer/headunit.py), Copyright © 2026 Kordoff @ Cars Done. Cette adaptation apporte une interface Kotlin/Java, des contrôles plus restrictifs et un rapport de compatibilité. Le code Android est diffusé sous [GPL-3.0-only](upstream/LICENSE-GPL-3.0.txt), sans garantie. Aucun logo de Cars Done n’est repris.
 
-Android Auto et les menus d’origine restent sous [PolyForm Noncommercial 1.0.0](upstream/LICENSE.md). CarPlay et l’installateur sont sous GPLv3. Consultez et conservez les [notices](upstream/NOTICE.md) et [licences tierces](upstream/THIRD-PARTY-LICENSES.txt). Aucun droit supplémentaire n’est accordé sur les paquets d’origine.
+La distribution est non commerciale. L’archive intacte de Cars Done est incluse en tant qu’œuvre indépendante. Android Auto et les menus d’origine restent sous [PolyForm Noncommercial 1.0.0](upstream/LICENSE.md). CarPlay et l’installateur sont sous GPLv3. Le code de FAAD2 est copyright © Nero AG, www.nero.com. Conservez les [notices d’origine](upstream/NOTICE.md) et les [licences tierces](upstream/THIRD-PARTY-LICENSES.txt) avec toute redistribution autorisée.

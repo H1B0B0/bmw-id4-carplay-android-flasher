@@ -32,9 +32,24 @@ android {
             applicationIdSuffix = ".lab"
             versionNameSuffix = "-lab"
             isDebuggable = false
-            resValue("string", "app_name", "ID4 Studio Lab")
+            resValue("string", "app_name", "NBT Studio")
+        }
+        // Local side-by-side trials only. Never use a Lab/production release key.
+        create("bench") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".bench"
+            isDebuggable = false
+            resValue("string", "app_name", "NBT Studio Test")
+            val localKey = signingConfigs.getByName("debug")
+            signingConfig = localKey.takeIf { it.storeFile?.isFile == true }
         }
     }
+    sourceSets.getByName("bench") {
+        java.srcDir("src/lab/java")
+        res.srcDir("src/lab/res")
+    }
+    sourceSets.getByName("testBench").java.srcDir("src/testLab/java")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -51,6 +66,10 @@ android {
 }
 
 dependencies {
+    for (profile in listOf("api", "nbt-classic", "evo-id4", "evo-id5", "evo-id6")) {
+        add("labImplementation", project(":modules:$profile"))
+        add("benchImplementation", project(":modules:$profile"))
+    }
     implementation("com.google.android.material:material:1.12.0")
     implementation("com.github.mwiede:jsch:0.2.24")
     testImplementation("org.apache.sshd:sshd-sftp:2.16.0")

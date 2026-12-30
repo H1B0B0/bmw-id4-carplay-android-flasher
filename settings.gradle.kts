@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ID4Studio"
 include(":app")
+include(":modules:api", ":modules:nbt-classic", ":modules:evo-id4", ":modules:evo-id5", ":modules:evo-id6")
