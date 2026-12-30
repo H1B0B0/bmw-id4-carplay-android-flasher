@@ -4,6 +4,24 @@
 
 **Prototype en lecture seule. L’installation, la désinstallation, la sauvegarde et la restauration sur véhicule sont bloquées.** Le projet vise à remplacer le PC par un téléphone Android pour [NBT Evo ID4 de Kordoff / Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP). Le catalogue se limite à CarPlay et Android Auto. Aucune intervention sur le firmware, le démarrage, les FSC, les licences constructeur ou la conduite. Projet indépendant des constructeurs.
 
+**[Télécharger directement l’APK bêta 1](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/v0.1.0-beta.1/ID4-Studio-v0.1.0-beta.1.apk)** · Android 11+ · [Notes et empreintes](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/v0.1.0-beta.1)
+
+Cette première bêta a une signature à usage unique. Pour passer à la version signée par le propriétaire, il faudra une réinstallation manuelle après vérification de la nouvelle signature.
+
+## Premier essai sur Nothing Phone
+
+1. À l’arrêt et sous alimentation stable, ouvrez la **Démo hors ligne** sans câble. Le ZIP Cars Done est facultatif pour le diagnostic.
+2. Reliez le Nothing Phone en mode hôte à un adaptateur USB-C Ethernet, puis au câble ENET–OBD. Touchez **Vérifier l’adaptateur sans SSH**. Le résultat décrit la route locale du téléphone. Il ne confirme ni le câble ni le modèle BMW.
+3. **Sans accès SSH root déjà autorisé et empreinte vérifiée séparément, arrêtez-vous ici.** Sinon, lisez les prérequis ci-dessous avant **Lire via Ethernet**. Ne réessayez pas en boucle après un refus.
+
+À communiquer seulement : modèle de l’adaptateur et résultat Ethernet, unité NBT classique ou NBT Evo ID4, firmware et HWEL/DAB si connus, accès autorisé oui/non/inconnu. Indiquez « inconnu » en cas de doute. Aucune photo non masquée, aucun VIN, identifiant, mot de passe, clé, empreinte ou journal. ID4 seul ne confirme pas la famille. La version d’une autre BMW ne permet pas de conclure.
+
+## Banc et mises à jour
+
+Le [banc de test Linux](EVIDENCE.md) utilise des fichiers temporaires. Il simule une perte de liaison et vérifie la reprise après arrêt du processus. Seul un banc physique peut établir les droits QNX, la compatibilité réelle, le comportement des programmes et la récupération matérielle. L’APK ne contient pas ce moteur.
+
+**Rechercher une mise à jour** consulte GitHub sur demande, hors session SSH et récupération en attente. Une version bêta peut recevoir des bêtas ou des versions stables. Une stable ne propose que des stables. Vous confirmez le téléchargement puis l’ouverture de l’installateur Android. Si la signature change, la mise à jour est refusée. Consultez [les versions officielles](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases) et les [règles de signature](SIGNING.md). Ne désactivez aucun contrôle.
+
 ## Essayer sans voiture
 
 Ouvrez **Démo hors ligne**. Annulez une installation, simulez une coupure réseau puis annulez l’opération interrompue. Essayez ensuite une installation, une désinstallation et une restauration. Chaque changement demande confirmation. Le disque et les sauvegardes sont fictifs, en mémoire, et disparaissent à la recréation de l’activité. La démo ne se connecte à aucun appareil.

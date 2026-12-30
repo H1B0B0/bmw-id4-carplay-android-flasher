@@ -14,3 +14,13 @@ Reviewed reference [v1.7.2-beta, 55ecde6](https://github.com/cars-done/NBT-EVO-I
 4. Exercise every interruption point, including lost acknowledgements and phone process death, with explicit consent and verified restoration after reconnect. Verify removal preserves unrelated data. Until these tests pass, the Android SSH interface exposes only the fixed queries in Probe.java.
 
 The in-memory simulator models two directory switches and a recovery snapshot. It does not emulate QNX, SSH, flash durability, free space, plugin execution or the actual ZIP.
+
+## Linux disk lab
+
+Run `sh checks/run.sh` on Linux/JDK 17+ for inert fixtures or pass the absolute path to the original manual ZIP as the only argument. CI exercises the latter. The lab lives in checks/, outside Android source sets. The private temporary tree is removed when the parent test exits. A child JVM halts abruptly inside the transaction. Reopening the same directory models reconnection.
+
+Only an empty pair or two pristine pinned folders are accepted. The archive check compares the outer digest and all 26 paths and hashes. Only the 18 entries under the two plugin folders are staged as regular files. The scripts and native programs never run. The lab checks the ownership marker, local owner/group, no links, exact content, directory modes 0755, programs 0755 and data 0644. Unexpected settings, logs, hotspot backup or other files inside those folders cause refusal. Unrelated siblings survive.
+
+A file lock serializes transactions. A read-back verified backup precedes a checksummed journal bound to the fake unit UUID and inventory. Files and directories are synced. Folder moves use same-filesystem atomic rename. Both manifests are hidden before removal and published last on installation. There is no atomic pair rename. Pending operations converge back to the original state after confirmed recovery. A committed operation with lost acknowledgement returns its recorded result on replay. Sequence numbers reject stale requests.
+
+The checks include insufficient simulated capacity, tampering, real missing source at second rename, mid-switch disconnects, interruption during undo and a killed child JVM. The lab retains transaction directories until test teardown. It cannot model sudden loss of device power, QNX storage guarantees, untrusted concurrent hardware writers or actual SSH reconnection. The journal checksum detects accidental corruption and is not a signature.

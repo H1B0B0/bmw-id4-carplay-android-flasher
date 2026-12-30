@@ -4,6 +4,24 @@
 
 **Read-only prototype. No vehicle installation, removal, backup or recovery is available.** This project explores replacing the laptop with an Android phone for [Kordoff / Cars Done’s NBT Evo ID4 project](https://github.com/cars-done/NBT-EVO-ID4-AACP). Only CarPlay and Android Auto are in the catalog. No BMW firmware, bootloader, FSC, driving settings or OEM licenses are touched. No affiliation with the manufacturers.
 
+**[Download beta 1 APK](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/v0.1.0-beta.1/ID4-Studio-v0.1.0-beta.1.apk)** · Android 11+ · [Notes and checksums](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/v0.1.0-beta.1)
+
+This diagnostic beta has a one-time signing key. Moving to an owner-signed build requires a manual reinstall after verifying its new certificate.
+
+## First check on a Nothing Phone
+
+1. Park safely, maintain stable power and try **Offline demo** without a cable. The Cars Done ZIP is optional for diagnostics.
+2. Connect the phone in USB host mode through a USB-C Ethernet adapter and ENET–OBD cable. Tap **Check adapter without SSH**. This only checks the phone’s local route. It cannot identify the car or verify the cable.
+3. **Stop unless root SSH is already authorized and the fingerprint is independently verified.** Otherwise review the prerequisites below before **Read via Ethernet**. Do not keep retrying a refusal.
+
+Share only the adapter model and route result, head unit family (NBT or NBT Evo ID4), firmware and HWEL/DAB if known, and authorization status (yes/no/unknown). Leave unknowns blank. No VIN, credentials, keys, fingerprints, raw logs or unredacted pictures. ID4 alone cannot establish compatibility.
+
+## Lab and updates
+
+The [Linux lab](EVIDENCE.md) uses temporary files and tests recovery after simulated disconnection and process death. Physical testing is required for QNX permissions, compatibility, binary behavior and hardware recovery. The lab is excluded from the APK.
+
+**Check for updates** contacts GitHub on demand when SSH is idle and no demo recovery is pending. Beta users can receive previews or stable releases. Stable users only see stable releases. Confirm the download and then the Android installer. A different signing certificate blocks the update. Check the [official releases](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases) and [signing notes](SIGNING.md) if verification fails.
+
 ## Try it without a car
 
 Open **Offline demo**. Cancel an installation, simulate a network loss, then undo the interrupted operation. Try installing, removing and restoring. Each change needs confirmation. The disk, files and backup are fictional and disappear when the activity is recreated. The demo never opens a socket.

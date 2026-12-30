@@ -42,17 +42,10 @@ jobs:
           if-no-files-found: error
       - name: Resolve requested version
         id: version
-        env:
-          BOOTSTRAP: ${{ github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish diagnostic v0.1.0-beta.1' }}
+        if: github.ref_type == 'tag' && github.event_name == 'push'
         run: |
-          set -eu
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            tag="$GITHUB_REF_NAME"
-          elif [[ "$BOOTSTRAP" == true ]]; then
-            tag=v0.1.0-beta.1
-          else
-            exit 0
-          fi
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
           code=$(python3 checks/version.py "$tag")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
@@ -98,15 +91,9 @@ jobs:
               if (a*10000000+b*100000+c*100+d) >= int(os.environ['CODE']):
                   raise SystemExit("Refuse repeat or downgrade")
           PY
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            [[ "$TAG" == v0.1.0-beta.1 && "$GITHUB_REF_NAME" == main ]]
-            gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq 'length' | grep -x 0
-            gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha | grep -Fx "$GITHUB_SHA"
-          else
-            [[ "$GITHUB_REF_NAME" == "$TAG" ]]
-            gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha | grep -Fx "$GITHUB_SHA"
-            gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status | grep -Ex 'identical|ahead'
-          fi
+          [[ "$GITHUB_REF_NAME" == "$TAG" ]]
+          gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha | grep -Fx "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status | grep -Ex 'identical|ahead'
       - name: Sign on ephemeral runner and verify certificate, package and version
         env:
           STORE: ${{ secrets.ID4_KEYSTORE_BASE64 }}
@@ -123,16 +110,9 @@ jobs:
           "$tools/aapt" dump badging "$unsigned" > badging
           grep -F "package: name='org.id4.studio' versionCode='$CODE' versionName='${TAG#v}'" badging
           if grep -q 'application-debuggable' badging; then exit 1; fi
-          if [[ -z "$STORE$PASS$CERT" && "$TAG" == v0.1.0-beta.1 && "$GITHUB_REF_TYPE" == branch ]]; then
-            export PASS="$(openssl rand -hex 32)"
-            keytool -genkeypair -keystore "$ks" -storetype PKCS12 -storepass:env PASS -alias id4 \
-              -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=ID4 Studio One-Time Diagnostic'
-            echo "Signature à usage unique. Une réinstallation sera nécessaire pour la prochaine version. One-time signer, no in-place upgrade." > signing
-          else
-            [[ -n "$STORE" && -n "$PASS" && "$CERT" =~ ^[a-f0-9]{64}$ ]]
-            printf %s "$STORE" | base64 -d > "$ks"
-            echo "Signature propriétaire vérifiée. Owner signing certificate verified." > signing
-          fi
+          [[ -n "$STORE" && -n "$PASS" && "$CERT" =~ ^[a-f0-9]{64}$ ]]
+          printf %s "$STORE" | base64 -d > "$ks"
+          echo "Signature propriétaire vérifiée. Owner signing certificate verified." > signing
           "$tools/apksigner" sign --min-sdk-version 23 --ks "$ks" --ks-key-alias id4 --ks-pass env:PASS \
             --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
             --out "$apk" "$unsigned"
@@ -140,8 +120,8 @@ jobs:
           grep -F 'Verified using v1 scheme (JAR signing): true' verified
           grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' verified
           fp=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' verified)
-          [[ "$fp" =~ ^[a-f0-9]{64}$ && ( -z "$CERT" || "$fp" == "$CERT" ) ]]
-          echo "Certificate SHA-256 `$fp`" >> signing
+          [[ "$fp" =~ ^[a-f0-9]{64}$ && $fp == "$CERT" ]]
+          echo "Certificate SHA-256 $fp" >> signing
           sha256sum "$apk" > "$apk.sha256"
       - name: Publish the verified APK
         env:
@@ -151,9 +131,6 @@ jobs:
           apk="ID4-Studio-$TAG.apk"
           sha256sum -c "$apk.sha256"
           flags=(--verify-tag)
-          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"
-          fi
           if [[ "$TAG" == *-beta.* ]]; then flags+=(--prerelease --latest=false); fi
           {
             echo 'Android 11+ · Diagnostic en lecture seule et démo hors ligne. Aucune installation sur véhicule. Aucun essai matériel.'
@@ -162,7 +139,7 @@ jobs:
             echo
             cat signing
             echo
-            echo "APK SHA-256 `$(cut -d' ' -f1 "$apk.sha256")`"
+            echo "APK SHA-256 $(cut -d' ' -f1 "$apk.sha256")"
             echo
             echo "Source $GITHUB_SHA · Credits and licenses [Kordoff / Cars Done](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/upstream)"
           } > notes

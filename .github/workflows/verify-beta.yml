@@ -28,29 +28,3 @@ jobs:
           grep -Fx 'Signer #1 certificate SHA-256 digest: 8d079aad14b2855ba8379eddd158c871c85de7cd2c73572471f7536e557bfb15' verified
           "$tools/aapt" dump badging "$apk" > badging
           grep -F "package: name='org.id4.studio' versionCode='100001' versionName='0.1.0-beta.1'" badging
-  notes:
-    needs: audit
-    if: github.event.head_commit.message == 'Verify published diagnostic and fill missing checksums' && github.repository == 'H1B0B0/bmw-id4-carplay-android-flasher'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - name: Fill the two blank checksum lines only
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          endpoint="repos/$GITHUB_REPOSITORY/releases/504007377"
-          gh api "$endpoint" > release.json
-          python3 - <<'PY'
-          import json
-          r=json.load(open('release.json'))
-          assert r['tag_name']=='v0.1.0-beta.1' and r['prerelease'] and not r['draft']
-          body=r['body']
-          for name, digest in [('Certificate','8d079aad14b2855ba8379eddd158c871c85de7cd2c73572471f7536e557bfb15'),('APK','ff8cbd67d4605ce3535d94bccf977a1efa718ec957cc53bb5b6b756199a59055')]:
-              line=name+' SHA-256 '
-              assert body.count(line+'\n')==1
-              body=body.replace(line+'\n',line+digest+'\n')
-          json.dump(dict(body=body),open('patch.json','w'))
-          PY
-          gh api -X PATCH "$endpoint" --input patch.json --jq .html_url
