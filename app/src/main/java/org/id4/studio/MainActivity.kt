@@ -40,7 +40,6 @@ class MainActivity : StudioSurface() {
     private var latest: Evidence? = null
     override val busy get() = active.get()
     companion object { private val active = java.util.concurrent.atomic.AtomicBoolean(false) }
-    internal var moduleSource: (((java.io.InputStream) -> Unit) -> Unit)? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -64,50 +63,29 @@ class MainActivity : StudioSurface() {
         result.visibility = View.GONE
     }
 
-    private enum class Action { OPEN, PREPARE, REMOVE }
-
-    override fun modules() { packageAction(Action.OPEN) }
-
-    private fun packageAction(action: Action) {
+    override fun modules() {
         if (!active.compareAndSet(false,true)) return
         start(2)
         label(R.string.modules,28f)
         group {
             label(R.string.aa_name,21f)
             status()
-            result.setText(if (action == Action.PREPARE) R.string.fetching else R.string.waiting)
+            result.setText(R.string.fetching)
             val bar = com.google.android.material.progressindicator.LinearProgressIndicator(this)
             bar.isIndeterminate = true
             (result.parent as android.view.ViewGroup).addView(bar)
         }
         worker.execute {
-            val answer = runCatching {
-                val store = ModuleAudit(applicationContext)
-                when (action) {
-                    Action.OPEN -> store.cached()
-                    Action.PREPARE -> store.prepare(moduleSource ?: { consume ->
-                        Updates.module(applicationContext,consume)
-                    })
-                    Action.REMOVE -> { store.forget(); null }
-                }
-            }
+            val answer = runCatching { ModuleAudit(applicationContext).embedded() }
             runOnUiThread {
                 active.set(false)
                 if (isDestroyed || isFinishing) return@runOnUiThread
-                val message = when {
-                    answer.exceptionOrNull() is Updates.NoInternet -> R.string.no_internet
-                    answer.isFailure && action == Action.OPEN -> R.string.invalid_saved
-                    answer.isFailure && action == Action.REMOVE -> R.string.remove_failed
-                    answer.isFailure -> R.string.package_error
-                    action == Action.REMOVE -> R.string.removed
-                    else -> R.string.unchecked
-                }
-                catalog(answer.getOrNull(),message)
+                catalog(answer.getOrNull())
             }
         }
     }
 
-    private fun catalog(report: ModuleAudit.Report?, message: Int) {
+    private fun catalog(report: ModuleAudit.Report?) {
         start(2)
         label(R.string.modules,28f)
         val prefs = getSharedPreferences("projection",MODE_PRIVATE)
@@ -117,9 +95,8 @@ class MainActivity : StudioSurface() {
             label(R.string.source,14f)
             status()
             if (report == null) {
-                result.setText(message)
-                button(R.string.prepare_phone) { packageAction(Action.PREPARE) }
-                label(R.string.download_info,14f)
+                result.setText(R.string.package_error)
+                button(R.string.recheck) { modules() }
             } else {
                 result.text = getString(R.string.audit_ok,report.files)
                 val summary = label(R.string.selection,16f)
@@ -158,11 +135,6 @@ class MainActivity : StudioSurface() {
                     MaterialAlertDialogBuilder(this).setTitle(names[i]).setMessage(text)
                         .setPositiveButton(android.R.string.ok,null).show()
                 }.show()
-            }
-            if (report != null) button(R.string.forget) {
-                MaterialAlertDialogBuilder(this).setMessage(R.string.forget_detail)
-                    .setNegativeButton(android.R.string.cancel,null)
-                    .setPositiveButton(R.string.forget) { _, _ -> packageAction(Action.REMOVE) }.show()
             }
         }
     }

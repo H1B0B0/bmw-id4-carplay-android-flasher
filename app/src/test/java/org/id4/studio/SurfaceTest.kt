@@ -32,10 +32,10 @@ class SurfaceTest {
             requireNotNull(find(R.string.archive)).performClick()
             for (i in 0 until 200) {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                if (find(R.string.prepare_phone) != null) break
+                if (find(R.string.add_carplay) != null) break
                 Thread.sleep(10)
             }
-            assertNotNull(find(R.string.prepare_phone))
+            assertNotNull(find(R.string.add_carplay))
             assertNotNull(find(R.string.required))
         }
         view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),

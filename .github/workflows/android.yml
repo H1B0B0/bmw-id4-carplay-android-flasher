@@ -27,8 +27,7 @@ jobs:
           curl --fail --silent --show-error --location --proto '=https' --max-time 60 --max-filesize 3171886 \
             https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/download/v1.7.2-beta/NBT-Evo-ID4-1.7.2-beta-manual.zip \
             -o "$RUNNER_TEMP/manual.zip"
-          sh checks/run.sh "$RUNNER_TEMP/manual.zip"
-          echo "ID4_TEST_ZIP=$RUNNER_TEMP/manual.zip" >> "$GITHUB_ENV"
+          sh checks/embed.sh "$RUNNER_TEMP/manual.zip"
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric/android-all-instrumented
@@ -50,10 +49,20 @@ jobs:
           grep -F "package: name='org.id4.studio.lab'" lab-badging
           "$tools/apksigner" verify --print-certs "$apk"
           sha256sum "$apk"
+          unzip -p "$apk" assets/NBT-Evo-ID4-1.7.2-beta-manual.zip | sha256sum | grep -Fx '48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5  -'
+      - name: Assemble corresponding sources without executing upstream code
+        run: bash checks/sources.sh
       - uses: actions/upload-artifact@v7
         with:
           archive: false
           path: ID4-Studio-Lab.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag' && github.event_name == 'push'
+        with:
+          name: owner-sources
+          path: ID4-Studio-Sources.tar*
+          retention-days: 1
           if-no-files-found: error
       - name: Resolve requested version
         id: version
@@ -88,6 +97,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: unsigned-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: owner-sources
       - uses: android-actions/setup-android@v3
         with:
           packages: "build-tools;35.0.0"
@@ -100,7 +112,7 @@ jobs:
           python3 - <<'PY'
           import os,re
           for tag in open('prior').read().splitlines():
-              if tag == 'lab-v0.1.0-beta.2': continue
+              if tag in {'lab-v0.1.0-beta.2','lab-v0.1.0-beta.3'}: continue
               m = re.fullmatch(r'v(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?',tag)
               if not m: raise SystemExit("Unrecognized release, review manually")
               a,b,c,d = map(int,m.groups('99'))
@@ -146,9 +158,13 @@ jobs:
           set -euo pipefail
           apk="ID4-Studio-$TAG.apk"
           sha256sum -c "$apk.sha256"
+          sha256sum -c ID4-Studio-Sources.tar.sha256
+          unzip -p "$apk" assets/NBT-Evo-ID4-1.7.2-beta-manual.zip | sha256sum | grep -Fx '48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5  -'
           flags=(--verify-tag)
           if [[ "$TAG" == *-beta.* ]]; then flags+=(--prerelease --latest=false); fi
           {
+            echo "Noncommercial distribution only · [Corresponding sources and terms](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/ID4-Studio-Sources.tar)"
+            echo
             echo 'Android 11+ · Diagnostic en lecture seule et vérification de paquet. Aucune installation sur véhicule. Aucun essai matériel.'
             echo
             echo 'Read-only diagnostics and package verification. No vehicle writes or physical validation. Download the APK below.'
@@ -159,5 +175,5 @@ jobs:
             echo
             echo "Source $GITHUB_SHA · Credits and licenses [Kordoff / Cars Done](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/upstream)"
           } > notes
-          gh release create "$TAG" "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
+          gh release create "$TAG" "$apk" "$apk.sha256" ID4-Studio-Sources.tar ID4-Studio-Sources.tar.sha256 --repo "$GITHUB_REPOSITORY" \
             --title "ID4 Studio $TAG · Diagnostic" --notes-file notes "${flags[@]}"

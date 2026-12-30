@@ -218,7 +218,7 @@ abstract class StudioSurface : AppCompatActivity() {
 
     protected fun button(id: Int, click: () -> Unit): MaterialButton {
         val secondary = id in setOf(R.string.home,R.string.learn,R.string.releases,
-            R.string.plan_detail,R.string.forget,R.string.terms,R.string.link)
+            R.string.plan_detail,R.string.terms,R.string.link)
         val view = MaterialButton(this).apply {
             setText(id)
             isAllCaps = false

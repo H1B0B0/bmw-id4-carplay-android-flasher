@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application") version "8.8.2"
     id("org.jetbrains.kotlin.android") version "2.0.21"
@@ -37,7 +39,6 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {
-        System.getenv("ID4_TEST_ZIP")?.let { file -> it.systemProperty("id4.zip", file) }
         it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         it.testLogging.showStandardStreams = System.getenv("ID4_RENDER") == "1"
         it.testLogging { events("passed", "failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
@@ -51,3 +52,16 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }
+
+// Keep the upstream release independent and unchanged inside the APK.
+val checkOfflineModule by tasks.registering {
+    val archive = layout.projectDirectory.file("src/main/assets/NBT-Evo-ID4-1.7.2-beta-manual.zip")
+    inputs.file(archive)
+    doLast {
+        val file = archive.asFile
+        check(file.length() == 3_171_886L)
+        val digest = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+        check(digest.joinToString("") { "%02x".format(it) } == "48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5")
+    }
+}
+tasks.named("preBuild") { dependsOn(checkOfflineModule) }
