@@ -92,8 +92,8 @@
     <string name="profile_invalid">Code logiciel non reconnu</string>
     <string name="modules_classic">NBT d’origine · x86. Simulez une restauration ou vérifiez le ZIP Python de valinet, version 154. Paquet Evo exclu.</string>
     <string name="modules_id4">Cars Done · 1.7.2-beta. Aperçu de 9 fichiers Android Auto ou 16 avec CarPlay. Modèle exact et mémoire à confirmer.</string>
-    <string name="modules_id5">Profil ID5 distinct. Aucun paquet adapté vérifié dans Lab.</string>
-    <string name="modules_id6">La référence Android Auto concerne une Toyota Supra J29. Aucun paquet intégré pour ce profil.</string>
+    <string name="modules_id5">CarPlay Advanced 1.5.3 · Contrôle du ZIP du projet. Les options nécessitent CarPlay déjà actif et une interface prise en charge. Aucune activation.</string>
+    <string name="modules_id6">NBT-AAD 1.9.134 · Contrôle du ZIP du plugin Android Auto uniquement. Il exige déjà CarPlay et des composants séparés. Retours sur Supra J29 et certaines BMW.</string>
     <string name="modules_evo_only">Le code logiciel ne permet pas de distinguer les interfaces 4, 5 et 6. Vérifiez l’interface avant de choisir un profil.</string>
     <string name="modules_missing">L’interface seule ne suffit pas. Saisissez le code logiciel ou importez un rapport qui identifie la famille.</string>
     <string name="modules_conflict">Vérifiez le code logiciel, l’interface et le rapport. Aucun module sélectionné.</string>

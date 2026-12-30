@@ -2,7 +2,9 @@
 
 **[Download NBT Studio Lab for Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases)** · [Français](README.fr.md)
 
-Choose Lab beta 6 or newer from the releases page when available. Beta 5 is the first Lab release signed with the project's long-term key. Install beta 6 or newer over beta 5. If you have Lab beta 2, 3 or 4, export your reports first and uninstall that Lab build once before moving to the long-term signing key. Compare the APK's SHA-256 and signing certificate with the values on the release page. [Signing and migration](SIGNING.md)
+Choose **Lab beta 7 or later** from the releases to manage packages and view owner reports by software version. [Beta 6](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.6) already includes NBT Studio, read-only ENET diagnostics, the offline profile catalog and the Classic NBT simulation.
+
+Beta 5 is the first Lab release signed with the project's long-term key. Install beta 6 or newer over beta 5. If you have Lab beta 2, 3 or 4, export your reports first and uninstall that Lab build once before moving to the long-term signing key. Compare the APK's SHA-256 and signing certificate with the values on the release page. [Signing and migration](SIGNING.md)
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
@@ -23,16 +25,20 @@ ENET reads the reported head-unit family and, for recognized Evo, the available 
 
 The new Lab launcher no longer offers the previous SSH guide.
 
-## Profiles and packages
+## Profiles and package management
 
-| Profile | Available in Lab |
+Open the identified profile and choose **Manage package**. Each profile accepts only its reference archive. For a ZIP already on your phone, **Import local ZIP** works offline and checks the exact file size and SHA-256 before keeping a private copy. This verifies file integrity. The app does not extract or execute the ZIP contents.
+
+| Profile | Package and scope |
 | --- | --- |
-| **Classic NBT (HU_NBT)** | **Check a local NBT ZIP** compares the raw file's size and SHA-256 against the [valinet Python ZIP, release 154](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.25.154-0d6c4616). The ZIP is supplied separately and the check neither extracts nor runs it. **Simulate a flash** runs three scenarios with synthetic data in memory. |
-| **NBT Evo · iDrive 4** | **Inspect the Evo ID4 package** verifies the intact [Kordoff / Cars Done 1.7.2-beta archive](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta) bundled with the app. **View selected files** previews 9 files for Android Auto, or 16 with **Include Apple CarPlay** enabled. |
-| **NBT Evo · iDrive 5** | Dedicated profile. Lab has yet to verify a suitable package. |
-| **NBT Evo · iDrive 6** | Android Auto reference for the Toyota Supra J29. No package is bundled for this profile. |
+| **Classic NBT (HU_NBT)** | Import the [original valinet Python ZIP, release 154](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.25.154-0d6c4616), or choose **Download from GitHub** and confirm the 5.7 MB download over Wi-Fi or mobile data with Ethernet disconnected. The download sends no diagnostics. Lab reads the verified ZIP index and lists the Android Auto and CarPlay components it finds. |
+| **NBT Evo · iDrive 4** | Choose **Use included package** to make a local copy of the intact [Cars Done 1.7.2-beta archive](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). The archive check verifies size, SHA-256, paths and hashes of all 26 files. The existing preview lists 9 Android Auto files, or 16 with CarPlay. The two optional USB Wi-Fi adapter files stay outside this selection. |
+| **NBT Evo · iDrive 5** | Import the reference ZIP for [st1ng / CarPlay Advanced 1.5.3](https://github.com/st1ng/nbtevo-carplay-advanced/releases/tag/v1.5.3). The upstream options require existing CarPlay and a supported interface. Lab verifies the ZIP only. |
+| **NBT Evo · iDrive 6** | Import the reference ZIP for [Sq00ky / NBT-AAD 1.9.134](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/releases/tag/v1.9.134). This is the Android Auto plugin ZIP. The upstream project requires existing CarPlay and separate components, with reports on the Supra J29 and some BMW models. Lab verifies the ZIP only. |
 
-The Evo ID4 check covers the archive size, SHA-256, paths and hashes of all 26 files. The preview excludes the two optional USB Wi-Fi adapter files. CarPlay uses the shared Android Auto folder. The upstream installation guide describes Bluetooth audio and calls even when Android Auto is connected by USB. [Cars Done documentation](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/INSTALL.md)
+Use **Back up package** to keep a second verified ZIP copy in the app. Once the backup is verified, **Remove local copy** deletes the active copy. **Restore package** restores it from the verified backup. Uninstalling the app deletes both copies. These actions affect only ZIP files on the phone and require no vehicle connection or restart.
+
+If the exact software code matches a published positive report, the profile shows whether it covers Android Auto, CarPlay or both. The index covers **19 distinct Classic NBT versions** and **four NBT Evo ID4 versions**. Results can vary between vehicles with the same version. [Classic NBT reports](https://github.com/valinet/nbt-aacp/blob/8335a3a701dc3208a65b350b2723714e38d8bf9a/docs/COMPATIBILITY.md#all-reports-by-car) · [Evo ID4 reports](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/README.md#reports-from-owners)
 
 <p>
   <img src="docs/nbt-home.png" height="402" alt="NBT Studio home showing the Ethernet check and offline identification">
@@ -52,8 +58,10 @@ Use JDK 17, Gradle 8.10.2, Android SDK 35 and Build Tools 35.0.0. Get the [corre
 
 ```sh
 sh checks/embed.sh /path/to/NBT-Evo-ID4-1.7.2-beta-manual.zip
-gradle --no-daemon :app:testLabUnitTest :app:assembleLab
+gradle --no-daemon :modules:test :app:testLabUnitTest :app:assembleLab
 ```
+
+The module and Android Lab tests cover archive validation, local backup and restore, and rejection of unsuitable download networks or redirects. Set `NBT_CLASSIC_ZIP` to the path of a local copy of the original valinet v154 archive to also run the real-archive checks offline.
 
 The [Android workflow](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) also verifies the embedded archive. The [Linux host validation](BANC.md) runs outside the APK. Each release provides `ID4-Studio-Sources.tar` and its checksum. [Source inventory](SOURCES.md)
 

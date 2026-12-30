@@ -1,0 +1,20 @@
+<resources>
+    <string name="reports_for_version">Positive owner reports for this software version · %1$s. Results vary by car.</string>
+    <string name="vault_open">Manage package</string>
+    <string name="vault_empty">No verified local copy</string>
+    <string name="vault_ready">Package verified on this phone</string>
+    <string name="vault_scope">These copies contain only the ZIP. Removing the app also removes both copies. No vehicle backup, installation or activation.</string>
+    <string name="vault_backup">Back up package</string>
+    <string name="vault_backed">Backup verified</string>
+    <string name="vault_remove">Remove local copy</string>
+    <string name="vault_remove_help">Remove the active copy on this phone? The verified backup stays in this app.</string>
+    <string name="vault_restore">Restore package</string>
+    <string name="vault_embed">Use included package</string>
+    <string name="vault_import">Import local ZIP</string>
+    <string name="vault_download">Download from GitHub</string>
+    <string name="vault_network">Download the original valinet v154 archive (5.7 MB) from GitHub using Wi-Fi or mobile data? Disconnect Ethernet first. No diagnostics are sent. The archive is stored privately and never executed. Noncommercial use only.</string>
+    <string name="vault_error">Operation failed. Check the package version, its integrity, available space or your connection.</string>
+    <string name="vault_inventory">%1$d files · %2$d package files · %3$d uncompressed bytes</string>
+    <string name="vault_components">Android Auto and CarPlay components found in the ZIP index. Nothing installed.</string>
+    <string name="vault_evo">%1$d verified files · Android Auto selection %2$d · With CarPlay %3$d</string>
+</resources>

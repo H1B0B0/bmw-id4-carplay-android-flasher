@@ -1,0 +1,20 @@
+<resources>
+    <string name="reports_for_version">Retours positifs pour cette version logicielle · %1$s. Le résultat varie selon la voiture.</string>
+    <string name="vault_open">Gérer le paquet</string>
+    <string name="vault_empty">Aucune copie locale vérifiée</string>
+    <string name="vault_ready">Paquet vérifié sur ce téléphone</string>
+    <string name="vault_scope">Ces copies contiennent uniquement le ZIP. Désinstaller l’application efface les deux copies. Aucune sauvegarde du véhicule, installation ou activation.</string>
+    <string name="vault_backup">Sauvegarder le paquet</string>
+    <string name="vault_backed">Sauvegarde vérifiée</string>
+    <string name="vault_remove">Retirer la copie locale</string>
+    <string name="vault_remove_help">Retirer la copie active du téléphone ? La sauvegarde vérifiée reste dans cette application.</string>
+    <string name="vault_restore">Restaurer le paquet</string>
+    <string name="vault_embed">Utiliser le paquet inclus</string>
+    <string name="vault_import">Importer un ZIP local</string>
+    <string name="vault_download">Télécharger depuis GitHub</string>
+    <string name="vault_network">Télécharger le ZIP original valinet v154 (5,7 Mo) sur GitHub en Wi-Fi ou données mobiles ? Débranchez le câble Ethernet. Aucun diagnostic envoyé. Le ZIP reste privé et son contenu ne sera pas exécuté. Usage non commercial uniquement.</string>
+    <string name="vault_error">Échec de l’opération. Vérifiez la version et l’intégrité du paquet, le stockage disponible ou la connexion.</string>
+    <string name="vault_inventory">%1$d fichiers dont %2$d dans le paquet · %3$d octets décompressés</string>
+    <string name="vault_components">Composants Android Auto et CarPlay repérés dans l’index du ZIP. Aucun composant installé.</string>
+    <string name="vault_evo">%1$d fichiers vérifiés · Sélection Android Auto %2$d · Avec CarPlay %3$d</string>
+</resources>

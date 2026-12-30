@@ -2,8 +2,9 @@
 package org.id4.studio.modules;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
 
+import java.io.ByteArrayInputStream;
 import org.id4.studio.modules.ProjectionModule.Support;
 import org.id4.studio.modules.ProjectionModule.Target;
 import org.junit.Test;
@@ -12,18 +13,22 @@ public final class EvoId5ModuleTest {
     private final ProjectionModule module = new EvoId5Module();
 
     @Test
-    public void declaresUnverifiedProjectionsWithoutAnArchive() {
+    public void declaresUnverifiedProjections() {
         assertEquals(Target.EVO_ID5, module.target());
         assertEquals(Support.UNVERIFIED, module.androidAuto());
         assertEquals(Support.UNVERIFIED, module.carPlay());
-        assertNull(module.archive());
     }
 
     @Test
-    public void linksToPinnedUpstreamLimits() {
-        assertEquals("nanaisu / NBT-AAD", module.credit());
-        assertEquals("https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/blob/"
-                + "c58e6b3ec1820761d35ab684bbda5bc76cbf5a05/README.md#a-note-on-bench-setups--retrofits",
+    public void pinsCarPlayEnhancementProjectArchive() throws Exception {
+        assertEquals("st1ng / CarPlay Advanced Settings · PolyForm Noncommercial 1.0.0", module.credit());
+        assertEquals("https://github.com/st1ng/nbtevo-carplay-advanced/releases/tag/v1.5.3",
                 module.reference());
+        ProjectionModule.Archive archive = module.archive();
+        assertEquals("nbtevo-carplay-advanced.zip", archive.filename);
+        assertEquals(934_900L, archive.size);
+        assertEquals("3089b0a1e01ea14cfd2c3a678832042264180eac784efb360662fa062adcfd6c",
+                archive.sha256);
+        assertFalse(archive.matches(new ByteArrayInputStream(new byte[(int) archive.size])));
     }
 }

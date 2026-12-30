@@ -68,7 +68,7 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.6; CODE=100006; fi
+          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.7; CODE=100007; fi
           gradle --no-daemon "-Pid4Name=${TAG#lab-v}" "-Pid4Code=$CODE" :app:testLabUnitTest :app:assembleLab
       - name: Check isolated lab APK
         run: |
@@ -95,6 +95,9 @@ jobs:
               for name in ('NbtClassicModule', 'EvoId4Module', 'EvoId5Module', 'EvoId6Module'):
                   marker = f'Lorg/id4/studio/modules/{name};'.encode('ascii')
                   assert any(marker in d for d in dex), f'Lab profile module missing: {name}'
+              for name in ('PackageVault', 'ClassicInventory'):
+                  marker = f'Lorg/id4/studio/modules/{name};'.encode('ascii')
+                  assert any(marker in d for d in dex), f'Lab package class missing: {name}'
               for marker in (b'Lorg/id4/studio/LoopbackRig;', b'Lorg/id4/studio/TestEthernet;',
                              b'Lorg/apache/sshd/server/SshServer;', b'Lorg/id4/studio/DiskLab;',
                              b'Lorg/id4/studio/SftpRecoveryTest;', b'Lorg/id4/studio/RestoreProof;',
@@ -280,18 +283,18 @@ jobs:
           {
             echo "[Télécharger / Download Android 11+](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK)"
             echo
-            if [[ "$MIGRATION" == yes ]]; then
+            if [[ "$TAG" == lab-v* ]]; then
+              echo 'NBT Studio affiche les retours publiés pour la version logicielle. Sur le téléphone, importez le ZIP valinet v154 pour NBT classique et sauvegardez ou restaurez la copie locale. NBT Evo ID4 propose un inventaire du paquet. Pour ID5 et ID6, les ZIP servent uniquement au contrôle d’intégrité des composants. Aucun flash ni activation sur le véhicule.'
+              echo
+              echo 'NBT Studio shows published reports for the software version. On your phone, import the valinet v154 ZIP for classic NBT and back up or restore the local copy. NBT Evo ID4 offers a package inventory. For ID5 and ID6, ZIP checks cover component integrity only. No vehicle flashing or activation.'
+              echo
+              echo 'Depuis Lab bêta 4 ou une version Lab antérieure, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. Depuis les bêtas 5 et 6, installez directement la mise à jour.'
+              echo
+              echo 'From Lab beta 4 or an earlier Lab build, export your reports and uninstall the old build once before installing. From betas 5 and 6, install the update directly.'
+            elif [[ "$MIGRATION" == yes ]]; then
               echo "Nouvelle clé durable. Exportez les rapports puis désinstallez une fois l’ancienne version du même canal. Export reports and uninstall the old build of this channel once."
             else
               echo "Même certificat que $PREVIOUS. Mise à jour sur place. Same signer as the previous release. Install over the existing app."
-            fi
-            if [[ "$TAG" == lab-v* ]]; then
-              echo
-              echo 'NBT Studio couvre quatre profils de diagnostic (NBT classique et NBT Evo ID4, ID5 et ID6), avec une simulation NBT classique et un aperçu ID4. Aucune activation réelle.'
-              echo
-              echo 'NBT Studio covers four diagnostic profiles (classic NBT and NBT Evo ID4, ID5 and ID6), with a classic NBT simulation and an ID4 preview. No actual activation.'
-              echo
-              echo 'Depuis Lab bêta 4, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. If upgrading from Lab beta 4, export reports and uninstall that version once before installing.'
             fi
             echo
             echo "Noncommercial distribution only · [Corresponding sources and terms](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/ID4-Studio-Sources.tar)"

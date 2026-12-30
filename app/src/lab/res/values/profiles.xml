@@ -92,8 +92,8 @@
     <string name="profile_invalid">Invalid software code</string>
     <string name="modules_classic">Original NBT · x86. Simulate recovery or check the valinet Python ZIP, release 154. The Evo package is excluded.</string>
     <string name="modules_id4">Cars Done · 1.7.2-beta. Preview 9 Android Auto files or 16 with CarPlay. The exact model and memory remain unverified.</string>
-    <string name="modules_id5">Separate ID5 profile. No suitable package verified in Lab.</string>
-    <string name="modules_id6">The Android Auto reference covers a Toyota Supra J29. No package is included for this profile.</string>
+    <string name="modules_id5">CarPlay Advanced 1.5.3 · Project ZIP verification. Features require existing CarPlay and a supported interface. No activation.</string>
+    <string name="modules_id6">NBT-AAD 1.9.134 · Android Auto plugin ZIP verification only. Requires existing CarPlay and separate components. Reports on Supra J29 and some BMW models.</string>
     <string name="modules_evo_only">The software code cannot distinguish interfaces 4, 5 and 6. Check the interface before selecting a profile.</string>
     <string name="modules_missing">An interface alone cannot identify the head unit. Enter a software code or import a report with a family.</string>
     <string name="modules_conflict">Check the software code, interface and report. No module selected.</string>

@@ -17,7 +17,7 @@ import org.id4.studio.modules.ProjectionModule.Support
 import java.util.concurrent.Executors
 
 /** Lab launcher. Only a declared profile survives navigation, never the entered text or file. */
-internal class ProfileActivity : StudioDiagnostics() {
+internal class ProfileActivity : StudioPackages() {
     private val worker = Executors.newSingleThreadExecutor()
     private val updates = StudioUpdates(this)
     private var reading = false
@@ -25,6 +25,8 @@ internal class ProfileActivity : StudioDiagnostics() {
     private var current: HeadProfile? = null
     private var imported = false
     private var fromReport = false
+    private var evidence: PublishedEvidence.Match? = null
+    override val currentRoute get() = current?.let(ProfileCatalog::forProfile)
 
     private val zipPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { reply ->
         if (reply.resultCode != RESULT_OK || current != HeadProfile.NBT_CLASSIC) return@registerForActivityResult
@@ -76,7 +78,7 @@ internal class ProfileActivity : StudioDiagnostics() {
         }
     }
 
-    private fun <T> readLocal(read: () -> T, done: (T?) -> Unit) {
+    override fun <T> readLocal(read: () -> T, done: (T?) -> Unit) {
         reading = true
         worker.execute {
             val data = try { read() } catch (_: Exception) { null }
@@ -93,6 +95,7 @@ internal class ProfileActivity : StudioDiagnostics() {
     }
 
     private fun reset() {
+        evidence = null
         current = null
         imported = false
         fromReport = false
@@ -213,6 +216,7 @@ internal class ProfileActivity : StudioDiagnostics() {
         button(R.string.review_profile) {
             val hint = choices.findViewById<RadioButton>(choices.checkedRadioButtonId).tag as HmiHint
             current = UnitProfiles.resolve(family, version.text?.toString(), hint)
+            evidence = PublishedEvidence.lookup(checkNotNull(current), version.text?.toString())
             imported = report != null
             fromReport = family != EnetIdentity.Family.UNKNOWN
             version.text?.clear()
@@ -248,10 +252,20 @@ internal class ProfileActivity : StudioDiagnostics() {
             }, 14f)
             label(route.detail)
             route.module?.let(::features)
+            evidence?.let { match ->
+                val feature = when {
+                    match.androidAuto && match.carPlay -> R.string.pair
+                    match.androidAuto -> R.string.aa_name
+                    else -> R.string.carplay_name
+                }
+                label(R.string.reports_for_version, 15f).text =
+                    getString(R.string.reports_for_version, getString(feature))
+            }
         }
         group {
             label(R.string.required, 20f)
             label(R.string.lab_lock, 15f)
+            if (route.module?.archive() != null) button(R.string.vault_open) { showVault(route) }
             if (route.inventory != null) button(R.string.review_inventory) { inventory(route) }
             route.localArchive?.let {
                 button(R.string.bench_open) { bench() }
@@ -265,6 +279,7 @@ internal class ProfileActivity : StudioDiagnostics() {
             button(R.string.module_source) {
                 val note = buildString {
                     append(module.credit()).append("\n\n").append(module.reference())
+                    evidence?.let { append("\n\n").append(it.source) }
                     module.archive()?.let { pin ->
                         append("\n\n").append(pin.filename).append("\nSHA-256\n").append(pin.sha256)
                     }
