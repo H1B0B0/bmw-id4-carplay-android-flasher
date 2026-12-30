@@ -10,11 +10,19 @@ This diagnostic beta has a one-time signing key. Moving to an owner-signed build
 
 ## First check on a Nothing Phone
 
+**Before connecting anything**, check an existing service or identification report for your own head unit. Confirm NBT Evo with iDrive 4. Classic NBT is excluded. If uncertain, have a qualified technician confirm the part number and stay in the offline demo.
+
 1. Park safely, maintain stable power and try **Offline demo** without a cable. The Cars Done ZIP is optional for diagnostics.
 2. Connect the phone in USB host mode through a USB-C Ethernet adapter and ENET–OBD cable. Tap **Check adapter without SSH**. This only checks the phone’s local route. It cannot identify the car or verify the cable.
 3. **Stop unless root SSH is already authorized and the fingerprint is independently verified.** Otherwise review the prerequisites below before **Read via Ethernet**. Do not keep retrying a refusal.
 
 Share only the adapter model and route result, head unit family (NBT or NBT Evo ID4), firmware and HWEL/DAB if known, and authorization status (yes/no/unknown). Leave unknowns blank. No VIN, credentials, keys, fingerprints, raw logs or unredacted pictures. ID4 alone cannot establish compatibility.
+
+### If SSH is not already authorized
+
+ID4 Studio does not grant access. Ask the owner or responsible technician to confirm authorization, existing root SSH availability and the host fingerprint through an independent channel. Never share credentials here. Stop if any prerequisite is missing.
+
+The [external Bavarian client](https://ssh.bavarian-aa.uk/) lists Android 0.2.3 and describes temporary access until reboot. One [428i owner running E15413A](https://github.com/cars-done/NBT-EVO-ID4-AACP/discussions/9) reported using it. That report cannot establish compatibility elsewhere. [OSBimmer](https://osbimmer.com/about/) says its code is not public. Neither the client nor its reported external signing service has been audited here. ID4 Studio neither bundles nor contacts them. This reference is not an activation recommendation.
 
 ## Lab and updates
 
