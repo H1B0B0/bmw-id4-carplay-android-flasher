@@ -1,0 +1,6 @@
+<resources>
+    <string name="trial_run">Tester le retour arrière A/B en local</string>
+    <string name="trial_busy">Essai des deux emplacements dans le cache privé de l’application…</string>
+    <string name="trial_pass">À expiration, l’essai a retrouvé le ZIP fictif en A. Après confirmation et réouverture, le ZIP vérifié est resté en B. Le test s’est déroulé dans le cache privé de l’application.</string>
+    <string name="trial_fail">L’essai local A/B n’a pas pu vérifier le retour arrière et la confirmation. Aucune commande n’a été envoyée au véhicule.</string>
+</resources>

@@ -2,9 +2,9 @@
 
 **[Download NBT Studio Lab for Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases)** · [Français](README.fr.md)
 
-Choose **Lab beta 7 or later** from the releases to manage packages and view owner reports by software version. [Beta 6](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.6) already includes NBT Studio, read-only ENET diagnostics, the offline profile catalog and the Classic NBT simulation.
+Select the newest **Lab** release. [Signed beta 7](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.7) includes local ZIP management and published reports by software version. See the beta 8 features below.
 
-Beta 5 is the first Lab release signed with the project's long-term key. Install beta 6 or newer over beta 5. If you have Lab beta 2, 3 or 4, export your reports first and uninstall that Lab build once before moving to the long-term signing key. Compare the APK's SHA-256 and signing certificate with the values on the release page. [Signing and migration](SIGNING.md)
+From Lab beta 5 onwards, install updates over your previous version. If you have Lab beta 2, 3 or 4, export your reports first and uninstall that Lab build once before moving to the long-term signing key. Compare the APK's SHA-256 and signing certificate with the values on the release page. [Signing and migration](SIGNING.md)
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
@@ -38,7 +38,15 @@ Open the identified profile and choose **Manage package**. Each profile accepts 
 
 Use **Back up package** to keep a second verified ZIP copy in the app. Once the backup is verified, **Remove local copy** deletes the active copy. **Restore package** restores it from the verified backup. Uninstalling the app deletes both copies. These actions affect only ZIP files on the phone and require no vehicle connection or restart.
 
-If the exact software code matches a published positive report, the profile shows whether it covers Android Auto, CarPlay or both. The index covers **19 distinct Classic NBT versions** and **four NBT Evo ID4 versions**. Results can vary between vehicles with the same version. [Classic NBT reports](https://github.com/valinet/nbt-aacp/blob/8335a3a701dc3208a65b350b2723714e38d8bf9a/docs/COMPATIBILITY.md#all-reports-by-car) · [Evo ID4 reports](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/README.md#reports-from-owners)
+If the exact software code matches a published positive report, the profile shows whether it covers Android Auto, CarPlay or both. The index covers **19 distinct Classic NBT versions**. Beta 8 expands the NBT Evo ID4 index from four to **seven versions**. Results can vary between vehicles with the same version. [Classic NBT reports](https://github.com/valinet/nbt-aacp/blob/8335a3a701dc3208a65b350b2723714e38d8bf9a/docs/COMPATIBILITY.md#all-reports-by-car) · [Evo ID4 reports](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/6bd263e0c9ea4a02de4010b08c1ca7ca34ef78d6/README.md#reports)
+
+### New in beta 8
+
+- **Classic NBT.** The v154 manifest verifies 43 package files individually. Keys and certificates are excluded from the individual checks. Under **Manage package**, **Test local A/B rollback** uses a synthetic ZIP in slot A and the verified v154 ZIP in slot B in the private cache. On expiry, the trial returns to A. After confirmation and reopening, B remains selected.
+- **NBT Evo ID4.** The preview calculates the space needed for the selection and lists the offline bench prerequisites. Evo family, ID4 interface, video decoder, Bluetooth, destination state, free space and an independent backup still need confirmation. The CarPlay selection also requires the Apple chip. The preview takes no hardware measurements.
+- **NBT Evo ID5 and ID6.** After verifying the reference archive, the inventory lists 92 CarPlay Advanced project files for ID5 and 5 NBT-AAD plugin files for ID6. These checks cover files in the ZIP.
+- **Passive USB diagnostics.** In **Check Ethernet on this phone**, when Android shows no Ethernet network or has not obtained IPv4, NBT Studio reads USB descriptors Android already enumerated to look for a network adapter. This check sends no messages to the head unit.
+- **Optional NBT Manager panel.** NBTFoundry’s companion is offered for Classic NBT, which the companion lists as experimental, and Evo ID6. After confirmation, NBT Studio opens the installed app if its signing certificate matches the Google Play build, or opens its Play listing if the app is absent. NBT Studio sends no report or vehicle data and initiates no pairing.
 
 <p>
   <img src="docs/nbt-home.png" height="402" alt="NBT Studio home showing the Ethernet check and offline identification">
@@ -61,7 +69,7 @@ sh checks/embed.sh /path/to/NBT-Evo-ID4-1.7.2-beta-manual.zip
 gradle --no-daemon :modules:test :app:testLabUnitTest :app:assembleLab
 ```
 
-The module and Android Lab tests cover archive validation, local backup and restore, and rejection of unsuitable download networks or redirects. Set `NBT_CLASSIC_ZIP` to the path of a local copy of the original valinet v154 archive to also run the real-archive checks offline.
+The module and Android Lab tests cover archive validation, local backup and restore, and rejection of unsuitable download networks or redirects. Set `NBT_CLASSIC_ZIP` to the path of a local copy of the original valinet v154 archive to also run the real-archive checks offline. For the offline Evo inventory checks, set `NBT_ID5_ZIP` and `NBT_ID6_ZIP` to the paths of the reference ZIPs in the table.
 
 The [Android workflow](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) also verifies the embedded archive. The [Linux host validation](BANC.md) runs outside the APK. Each release provides `ID4-Studio-Sources.tar` and its checksum. [Source inventory](SOURCES.md)
 

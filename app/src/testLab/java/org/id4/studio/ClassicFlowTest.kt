@@ -2,7 +2,6 @@ package org.id4.studio
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -45,14 +44,13 @@ class ClassicFlowTest {
 
     @Test fun classicZipPickerRejectsASyntheticLocalArchive() = withScreen { screen ->
         val activity = screen.activity
-        val uri = Uri.parse("content://fixture/classic.zip")
         val archive = ByteArrayOutputStream()
         ZipOutputStream(archive).use { zip ->
             zip.putNextEntry(ZipEntry("fixture.txt"))
             zip.write("Synthetic test archive".toByteArray())
             zip.closeEntry()
         }
-        shadowOf(activity.contentResolver).registerInputStream(uri, archive.toByteArray().inputStream())
+        val uri = pickerFixture(activity, "classic.zip", archive.toByteArray().inputStream())
 
         screen.review("NBT_A12345Z", R.string.hmi_4)
         screen.tap(R.string.audit_classic_zip)

@@ -1,0 +1,6 @@
+<resources>
+    <string name="usb_hint_unavailable">Android did not make the USB device list available. Check that the phone supports USB host (OTG), then reconnect the powered adapter.</string>
+    <string name="usb_hint_none">Android did not show an attached USB device. Check USB host (OTG) and adapter power, then reconnect the adapter directly to the phone.</string>
+    <string name="usb_hint_unknown">Android sees a USB device, but its USB interfaces do not identify a network adapter. Some models use vendor-specific interfaces. Try the adapter on a regular LAN port and use only the phone Ethernet check.</string>
+    <string name="usb_hint_network">Android sees a USB device with a network interface. Try the adapter on a regular LAN port with Ethernet sharing off. Use only the phone Ethernet check on that network.</string>
+</resources>

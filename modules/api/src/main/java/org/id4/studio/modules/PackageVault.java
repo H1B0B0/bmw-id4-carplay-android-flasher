@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -16,6 +18,8 @@ import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.regex.Pattern;
 import org.id4.studio.modules.ProjectionModule.Archive;
 import org.id4.studio.modules.ProjectionModule.Target;
 
@@ -23,7 +27,18 @@ import org.id4.studio.modules.ProjectionModule.Target;
 public final class PackageVault {
     private static final String LOCAL = "archive.bin";
     private static final String BACKUP = "backup.bin";
+    private static final String STAGE_PREFIX = ".stage-";
+    private static final Pattern STAGE_NAME = Pattern.compile(
+            "\\.stage-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");
+    private static final int CLEANUP_LIMIT = 64;
+    // A fixed set of locks avoids retaining paths for every vault opened in the process.
+    private static final ReentrantLock[] LOCKS = new ReentrantLock[32];
+    static {
+        for (int index = 0; index < LOCKS.length; index++) LOCKS[index] = new ReentrantLock();
+    }
+
     private final Path directory;
+    private final ReentrantLock lock;
 
     /**
      * The caller supplies a trusted, app-private absolute root, with any system
@@ -35,69 +50,114 @@ public final class PackageVault {
             throw new IllegalArgumentException("Expected an absolute app-private directory");
         }
         directory = path.resolve(Objects.requireNonNull(target).name());
+        lock = LOCKS[Math.floorMod(directory.hashCode(), LOCKS.length)];
     }
 
     /** The caller owns the input stream. A failed import preserves the active copy. */
-    public synchronized void store(Archive pin, InputStream input) throws IOException {
+    public void store(Archive pin, InputStream input) throws IOException {
         Objects.requireNonNull(pin);
         Objects.requireNonNull(input);
-        checkDirectory(directory, true);
-        replace(pin, input, directory.resolve(LOCAL));
+        lock.lock();
+        try {
+            prepareDirectory(true);
+            replace(pin, input, directory.resolve(LOCAL));
+        } finally {
+            lock.unlock();
+        }
     }
 
-    public synchronized boolean contains(Archive pin) throws IOException {
+    public boolean contains(Archive pin) throws IOException {
         return hasCopy(Objects.requireNonNull(pin), LOCAL);
     }
 
     /** Returns the verified private copy for immediate, read-only inspection. */
-    public synchronized File verifiedFile(Archive pin) throws IOException {
+    public File verifiedFile(Archive pin) throws IOException {
         if (!contains(pin)) throw new IOException("Package copy is missing or does not match");
         return directory.resolve(LOCAL).toFile();
     }
 
-    public synchronized void backup(Archive pin) throws IOException {
+    public void backup(Archive pin) throws IOException {
         copy(Objects.requireNonNull(pin), LOCAL, BACKUP);
     }
 
-    public synchronized boolean hasBackup(Archive pin) throws IOException {
+    public boolean hasBackup(Archive pin) throws IOException {
         return hasCopy(Objects.requireNonNull(pin), BACKUP);
     }
 
-    public synchronized void restore(Archive pin) throws IOException {
+    public void restore(Archive pin) throws IOException {
         copy(Objects.requireNonNull(pin), BACKUP, LOCAL);
     }
 
-    public synchronized void removeLocalCopy() throws IOException {
-        if (!checkDirectory(directory, false)) return;
-        Path local = directory.resolve(LOCAL);
-        if (regularFile(local) != null) Files.deleteIfExists(local);
+    public void removeLocalCopy() throws IOException {
+        lock.lock();
+        try {
+            if (!prepareDirectory(false)) return;
+            Path local = directory.resolve(LOCAL);
+            if (regularFile(local) != null) Files.deleteIfExists(local);
+        } finally {
+            lock.unlock();
+        }
     }
 
     private boolean hasCopy(Archive pin, String name) throws IOException {
-        if (!checkDirectory(directory, false)) return false;
-        Path file = directory.resolve(name);
-        BasicFileAttributes attributes = regularFile(file);
-        if (attributes == null || attributes.size() != pin.size) return false;
-        try (InputStream input = open(file)) {
-            return pin.matches(input);
+        lock.lock();
+        try {
+            if (!prepareDirectory(false)) return false;
+            Path file = directory.resolve(name);
+            BasicFileAttributes attributes = regularFile(file);
+            if (attributes == null || attributes.size() != pin.size) return false;
+            try (InputStream input = open(file)) {
+                return pin.matches(input);
+            }
+        } finally {
+            lock.unlock();
         }
     }
 
     private void copy(Archive pin, String sourceName, String destinationName) throws IOException {
-        if (!checkDirectory(directory, false)) throw new IOException("Package copy is missing");
-        Path source = directory.resolve(sourceName);
-        BasicFileAttributes attributes = regularFile(source);
-        if (attributes == null || attributes.size() != pin.size) {
-            throw new IOException("Package copy is missing or has an unexpected length");
+        lock.lock();
+        try {
+            if (!prepareDirectory(false)) throw new IOException("Package copy is missing");
+            Path source = directory.resolve(sourceName);
+            BasicFileAttributes attributes = regularFile(source);
+            if (attributes == null || attributes.size() != pin.size) {
+                throw new IOException("Package copy is missing or has an unexpected length");
+            }
+            try (InputStream input = open(source)) {
+                replace(pin, input, directory.resolve(destinationName));
+            }
+        } finally {
+            lock.unlock();
         }
-        try (InputStream input = open(source)) {
-            replace(pin, input, directory.resolve(destinationName));
+    }
+
+    private boolean prepareDirectory(boolean create) throws IOException {
+        if (!checkDirectory(directory, create)) return false;
+        // A caller-supplied stream may re-enter the vault while its own stage is active.
+        if (lock.getHoldCount() == 1) cleanupStages();
+        return true;
+    }
+
+    private void cleanupStages() {
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(directory)) {
+            int inspected = 0;
+            for (Path entry : entries) {
+                if (inspected++ >= CLEANUP_LIMIT) break;
+                if (!STAGE_NAME.matcher(entry.getFileName().toString()).matches()) continue;
+                try {
+                    if (regularFile(entry) != null) Files.deleteIfExists(entry);
+                } catch (IOException ignored) {
+                    // Skip links and entries that cannot be removed. Retry on the next access.
+                }
+            }
+        } catch (IOException | DirectoryIteratorException ignored) {
+            // An inaccessible stage must not make verified copies inaccessible.
         }
     }
 
     private void replace(Archive pin, InputStream input, Path destination) throws IOException {
         regularFile(destination);
-        Path temporary = directory.resolve(".stage-" + UUID.randomUUID());
+        Path temporary = directory.resolve(STAGE_PREFIX + UUID.randomUUID());
         FileChannel output = FileChannel.open(temporary, StandardOpenOption.CREATE_NEW,
                 StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
         try {

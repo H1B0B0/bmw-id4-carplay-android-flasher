@@ -17,4 +17,8 @@
     <string name="vault_inventory">%1$d fichiers dont %2$d dans le paquet · %3$d octets décompressés</string>
     <string name="vault_components">Composants Android Auto et CarPlay repérés dans l’index du ZIP. Aucun composant installé.</string>
     <string name="vault_evo">%1$d fichiers vérifiés · Sélection Android Auto %2$d · Avec CarPlay %3$d</string>
+    <string name="vault_manifest">Manifeste NBT · %1$d fichiers contrôlés individuellement (%2$d octets). Les clés et certificats sont exclus du contrôle individuel.</string>
+    <string name="vault_id5">Projet CarPlay Advanced · %1$d fichiers répertoriés. CarPlay doit déjà fonctionner.</string>
+    <string name="vault_id6">Extension NBT-AAD · %1$d fichiers répertoriés. Les autres composants restent nécessaires.</string>
+    <string name="vault_inventory_error">Empreinte du ZIP vérifiée. Le détail des fichiers est indisponible. Vérifiez l’espace libre et réessayez.</string>
 </resources>

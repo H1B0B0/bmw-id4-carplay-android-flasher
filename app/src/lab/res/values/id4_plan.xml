@@ -1,0 +1,15 @@
+<resources>
+    <string name="id4_plan_open">Evo ID4 plan requirements</string>
+    <string name="id4_plan_selection">%1$s · %2$d files</string>
+    <string name="id4_plan_space">Minimum free space %1$,d KiB on the head unit, including a 1,024 KiB reserve.</string>
+    <string name="id4_plan_space_unavailable">The minimum free space could not be calculated from this file selection.</string>
+    <string name="id4_plan_incomplete">The following checks are pending. Vehicle installation remains unavailable.</string>
+    <string name="id4_plan_evo">NBT Evo hardware</string>
+    <string name="id4_plan_interface">Active iDrive 4 interface</string>
+    <string name="id4_plan_decoder">Video decoder present</string>
+    <string name="id4_plan_apple">Existing Apple authentication chip for CarPlay</string>
+    <string name="id4_plan_bluetooth">Bluetooth for Android Auto audio</string>
+    <string name="id4_plan_slots">Existing data at the planned destinations</string>
+    <string name="id4_plan_backup">Independent backup verified</string>
+    <string name="id4_plan_free">Free space measured on the head unit</string>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="manager_companion">NBT Manager par NBTFoundry</string>
+    <string name="manager_classic">NBT Manager indique que la prise en charge du NBT classique est expérimentale.</string>
+    <string name="manager_evo">NBT Manager indique une prise en charge du NBT Evo iDrive 6. Les fonctions disponibles dépendent du poste.</string>
+    <string name="manager_notice">NBT Manager est une application tierce de NBTFoundry. Elle peut collecter des données d’utilisation selon sa propre politique de confidentialité. NBT Studio ne lui transmet aucun rapport ni donnée du véhicule. La compatibilité et l’installation sur véhicule restent à vérifier.</string>
+    <string name="manager_open">Ouvrir NBT Manager</string>
+    <string name="manager_play">Voir sur Google Play</string>
+    <string name="manager_unavailable">Impossible de vérifier ou d’ouvrir NBT Manager. Vérifiez la version distribuée sur Google Play.</string>
+</resources>

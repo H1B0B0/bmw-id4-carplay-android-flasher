@@ -17,4 +17,8 @@
     <string name="vault_inventory">%1$d files · %2$d package files · %3$d uncompressed bytes</string>
     <string name="vault_components">Android Auto and CarPlay components found in the ZIP index. Nothing installed.</string>
     <string name="vault_evo">%1$d verified files · Android Auto selection %2$d · With CarPlay %3$d</string>
+    <string name="vault_manifest">NBT manifest · %1$d files checked individually (%2$d bytes). Keys and certificates are excluded from individual checks.</string>
+    <string name="vault_id5">CarPlay Advanced project · %1$d files listed. CarPlay must already work.</string>
+    <string name="vault_id6">NBT-AAD plugin · %1$d files listed. Additional components are still required.</string>
+    <string name="vault_inventory_error">ZIP digest verified. The file inventory is unavailable. Check available storage and try again.</string>
 </resources>

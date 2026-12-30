@@ -3,7 +3,6 @@ package org.id4.studio
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -80,8 +79,7 @@ class VariantMatrixTest {
     private class Screen(private val activity: ProfileActivity) {
         fun checkRoute(report: String, observation: Int, hmi: Int, catalog: ProfileCatalog,
                        firmware: String? = null) {
-            val uri = Uri.parse("content://fixture/variant-report.json")
-            shadowOf(activity.contentResolver).registerInputStream(uri, report.byteInputStream())
+            val uri = pickerFixture(activity, "variant-report.json", report.byteInputStream())
             tap(R.string.import_report)
             val picker = shadowOf(activity).nextStartedActivityForResult.intent
             assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.action)

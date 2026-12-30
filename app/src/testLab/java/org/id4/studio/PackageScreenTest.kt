@@ -3,7 +3,6 @@ package org.id4.studio
 import android.app.Activity
 import android.content.DialogInterface
 import android.content.Intent
-import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -80,6 +79,11 @@ class PackageScreenTest {
             screen.chooseZip("classic-reference.zip", input)
             screen.await(R.string.vault_ready)
         }
+        screen.tap(R.string.trial_run)
+        screen.await(R.string.trial_pass, R.string.vault_open)
+        screen.expectAbsent(R.string.trial_fail)
+        screen.tap(R.string.vault_open)
+        screen.await(R.string.vault_ready)
         screen.makeBackupAndRemoveCopy()
         screen.restoreCopy()
         "invalid replacement fixture".byteInputStream().use { input ->
@@ -138,8 +142,7 @@ class PackageScreenTest {
         }
 
         fun chooseZip(name: String, input: InputStream) {
-            val uri = Uri.parse("content://fixture/$name")
-            shadowOf(activity.contentResolver).registerInputStream(uri, input)
+            val uri = pickerFixture(activity, name, input)
             tap(R.string.vault_import)
             val picker = shadowOf(activity).nextStartedActivityForResult.intent
             assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.action)

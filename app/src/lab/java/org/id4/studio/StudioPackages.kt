@@ -2,17 +2,54 @@
 package org.id4.studio
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.id4.studio.modules.ClassicInventory
+import org.id4.studio.modules.ClassicManifest
+import org.id4.studio.modules.Id5Inventory
+import org.id4.studio.modules.Id6Inventory
 import org.id4.studio.modules.PackageVault
 import org.id4.studio.modules.ProjectionModule
 import org.id4.studio.modules.ProjectionModule.Target
+import java.io.DataInputStream
+import java.io.InputStream
 
 /** Package storage is private to this app. No target paths, installers or vehicle transports. */
 internal abstract class StudioPackages : StudioDiagnostics() {
     protected abstract val currentRoute: ProfileCatalog?
     protected abstract fun <T> readLocal(read: () -> T, done: (T?) -> Unit)
+    private val openDocument = java.util.concurrent.atomic.AtomicReference<LocalDocument?>()
+
+    protected fun <T> readDocument(uri: Uri, use: (InputStream) -> T): T {
+        val document = LocalDocument(contentResolver, uri)
+        check(openDocument.compareAndSet(null, document))
+        try {
+            runOnUiThread {
+                if (isDestroyed || isFinishing) document.cancel()
+                else if (openDocument.get() === document) {
+                    val cancel = button(android.R.string.cancel) {}
+                    cancel.setOnClickListener {
+                        document.cancel()
+                        cancel.isEnabled = false
+                    }
+                    cancel.tag = document
+                }
+            }
+            return document.read(use).also { check(!document.cancelled) }
+        } finally {
+            openDocument.compareAndSet(document, null)
+            runOnUiThread {
+                val cancel = body.findViewWithTag<android.view.View>(document)
+                if (cancel != null) body.removeView(cancel)
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        openDocument.get()?.cancel()
+        super.onDestroy()
+    }
     private var picking: ProfileCatalog? = null
     private val packagePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { reply ->
         val route = picking
@@ -21,13 +58,23 @@ internal abstract class StudioPackages : StudioDiagnostics() {
         val uri = reply.data?.data
         showVault(route) { vault, pin ->
             require(uri?.scheme == "content")
-            requireNotNull(contentResolver.openInputStream(requireNotNull(uri))).use { vault.store(pin, it) }
+            // Only commit after the bounded provider read has completed successfully.
+            require(pin.size in 1..6_000_000L)
+            val bytes = readDocument(requireNotNull(uri)) { stream ->
+                ByteArray(pin.size.toInt()).also {
+                    DataInputStream(stream).readFully(it)
+                    require(stream.read() == -1)
+                }
+            }
+            bytes.inputStream().use { vault.store(pin, it) }
         }
     }
 
     private data class Snapshot(
         val available: Boolean, val backup: Boolean, val failure: Boolean,
-        val classic: ClassicInventory.Report?, val evo: ModuleAudit.Report?
+        val inventoryFailed: Boolean = false,
+        val classic: ClassicInventory.Report? = null, val manifest: ClassicManifest.Report? = null,
+        val evo: ModuleAudit.Report? = null, val projectFiles: Int? = null
     )
 
     protected fun showVault(
@@ -52,11 +99,22 @@ internal abstract class StudioPackages : StudioDiagnostics() {
             } catch (_: Exception) { true }
             val ready = vault.contains(pin)
             val backup = vault.hasBackup(pin)
-            val file = if (ready) vault.verifiedFile(pin) else null
-            val classic = if (file != null && target == Target.NBT_CLASSIC) ClassicInventory.inspect(file) else null
-            val evo = if (file != null && target == Target.EVO_ID4)
-                file.inputStream().use { ModuleAudit(app).inspect(it) } else null
-            Snapshot(ready, backup, failed, classic, evo)
+            val snapshot = Snapshot(ready, backup, failed)
+            if (!ready) return@readLocal snapshot
+            try {
+                val file = vault.verifiedFile(pin)
+                when (target) {
+                    Target.NBT_CLASSIC -> snapshot.copy(
+                        classic = ClassicInventory.inspect(file), manifest = ClassicManifest.inspect(file))
+                    Target.EVO_ID4 -> snapshot.copy(
+                        evo = file.inputStream().use { ModuleAudit(app).inspect(it) })
+                    Target.EVO_ID5 -> snapshot.copy(projectFiles = Id5Inventory.inspect(file))
+                    Target.EVO_ID6 -> snapshot.copy(projectFiles = Id6Inventory.inspect(file))
+                }
+            } catch (_: Exception) {
+                // A failed secondary inventory must not hide verified backups or recovery actions.
+                snapshot.copy(inventoryFailed = true)
+            }
         }) { state ->
             if (route != currentRoute) return@readLocal
             result.setText(when {
@@ -65,6 +123,7 @@ internal abstract class StudioPackages : StudioDiagnostics() {
                 else -> R.string.vault_empty
             })
             if (state?.failure == true) label(R.string.vault_error)
+            if (state?.inventoryFailed == true) label(R.string.vault_inventory_error)
             if (state?.backup == true) label(R.string.vault_backed)
             state?.classic?.let { info ->
                 label(R.string.vault_inventory, 15f).text = getString(
@@ -74,6 +133,27 @@ internal abstract class StudioPackages : StudioDiagnostics() {
             state?.evo?.let { info ->
                 label(R.string.vault_evo, 15f).text = getString(
                     R.string.vault_evo, info.files, info.plan(false).size, info.plan(true).size)
+            }
+            state?.manifest?.let { report ->
+                label(R.string.vault_manifest, 15f).text = getString(
+                    R.string.vault_manifest, report.verifiedFiles, report.verifiedBytes)
+                button(R.string.trial_run) {
+                    start()
+                    label(route.title, 24f)
+                    status()
+                    result.setText(R.string.trial_busy)
+                    readLocal({
+                        val file = PackageVault(app.noBackupFilesDir.canonicalFile, target).verifiedFile(pin)
+                        ClassicTrial.run(app.cacheDir, file, pin)
+                    }) { ok ->
+                        result.setText(if (ok == true) R.string.trial_pass else R.string.trial_fail)
+                        button(R.string.vault_open) { showVault(route) }
+                    }
+                }
+            }
+            state?.projectFiles?.let { count ->
+                val id = if (target == Target.EVO_ID5) R.string.vault_id5 else R.string.vault_id6
+                label(id, 15f).text = getString(id, count)
             }
             if (state != null) {
                 if (state.available && !state.backup) {

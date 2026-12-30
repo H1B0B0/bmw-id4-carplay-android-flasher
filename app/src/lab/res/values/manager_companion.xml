@@ -1,0 +1,9 @@
+<resources>
+    <string name="manager_companion">NBT Manager by NBTFoundry</string>
+    <string name="manager_classic">NBT Manager lists classic NBT support as experimental.</string>
+    <string name="manager_evo">NBT Manager lists NBT Evo iDrive 6 support. Features depend on the head unit.</string>
+    <string name="manager_notice">NBT Manager is a separate app from NBTFoundry that may collect analytics under its own privacy policy. NBT Studio shares no report or vehicle data. Vehicle compatibility and installation have not been verified by NBT Studio.</string>
+    <string name="manager_open">Open NBT Manager</string>
+    <string name="manager_play">View on Google Play</string>
+    <string name="manager_unavailable">NBT Manager could not be verified or opened. Check the version distributed on Google Play.</string>
+</resources>

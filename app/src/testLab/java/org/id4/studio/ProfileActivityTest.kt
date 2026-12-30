@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.DialogInterface
 import android.content.Intent
-import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -111,13 +110,12 @@ class ProfileActivityTest {
 
     @Test fun importsNoIpv4ReportThroughTheLocalAndroidPicker() = withScreen { screen ->
         val activity = screen.activity
-        val uri = Uri.parse("content://fixture/diagnostic.json")
         val report = System.getenv("NBT_NO_IPV4_FIXTURE")?.let { java.io.File(it).readText() } ?: Evidence().apply {
             reason = Evidence.Reason.NO_IPV4
             ethernet = true
             route = false
         }.json("0.1.0-beta.4-lab", 34, false)
-        shadowOf(activity.contentResolver).registerInputStream(uri, report.byteInputStream())
+        val uri = pickerFixture(activity, "diagnostic.json", report.byteInputStream())
 
         screen.tap(R.string.import_report)
         val started = shadowOf(activity).nextStartedActivityForResult.intent

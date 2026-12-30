@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reported_modes_classic_l15325b">Valinet lists Android Auto on F25 and F26, and CarPlay on F10 and F85. The F10 report used a USB hub and a power limit.</string>
+    <string name="reported_modes_evo_e15413a">Cars Done lists Android Auto and CarPlay over USB on a 2015 BMW 428i F32. Both also worked wirelessly in a test with version 1.7.0 and a TP-Link T2U USB Wi-Fi adapter.</string>
+</resources>

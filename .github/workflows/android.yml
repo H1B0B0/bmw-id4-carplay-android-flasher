@@ -68,7 +68,7 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.7; CODE=100007; fi
+          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.8; CODE=100008; fi
           gradle --no-daemon "-Pid4Name=${TAG#lab-v}" "-Pid4Code=$CODE" :app:testLabUnitTest :app:assembleLab
       - name: Check isolated lab APK
         run: |
@@ -95,7 +95,8 @@ jobs:
               for name in ('NbtClassicModule', 'EvoId4Module', 'EvoId5Module', 'EvoId6Module'):
                   marker = f'Lorg/id4/studio/modules/{name};'.encode('ascii')
                   assert any(marker in d for d in dex), f'Lab profile module missing: {name}'
-              for name in ('PackageVault', 'ClassicInventory'):
+              for name in ('PackageVault', 'ClassicInventory', 'ClassicManifest', 'ClassicSlots',
+                           'Id4Readiness', 'Id5Inventory', 'Id6Inventory'):
                   marker = f'Lorg/id4/studio/modules/{name};'.encode('ascii')
                   assert any(marker in d for d in dex), f'Lab package class missing: {name}'
               for marker in (b'Lorg/id4/studio/LoopbackRig;', b'Lorg/id4/studio/TestEthernet;',
@@ -103,7 +104,13 @@ jobs:
                              b'Lorg/id4/studio/SftpRecoveryTest;', b'Lorg/id4/studio/RestoreProof;',
                              b'Lorg/id4/studio/GatewayChecks;', b'Lorg/id4/studio/CatalogRecovery;',
                              b'Lorg/id4/studio/RecoveryVault;', b'Lorg/id4/studio/RecoveryVaultTest;',
-                             b'Lorg/id4/studio/modules/ClassicBenchTest;'):
+                             b'Lorg/id4/studio/modules/ClassicBenchTest;',
+                             b'Lorg/id4/studio/modules/PackageVaultTest;',
+                             b'Lorg/id4/studio/modules/ClassicManifestTest;',
+                             b'Lorg/id4/studio/modules/ClassicSlotsTest;',
+                             b'Lorg/id4/studio/modules/Id4ReadinessTest;',
+                             b'Lorg/id4/studio/modules/Id5InventoryTest;',
+                             b'Lorg/id4/studio/modules/Id6InventoryTest;'):
                   if any(marker in d for d in dex): raise SystemExit(f'Found a host test class in the APK: {marker!r}')
           print('Android read-only client present, test server and recovery fixtures excluded')
           PY
@@ -284,13 +291,13 @@ jobs:
             echo "[Télécharger / Download Android 11+](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK)"
             echo
             if [[ "$TAG" == lab-v* ]]; then
-              echo 'NBT Studio affiche les retours publiés pour la version logicielle. Sur le téléphone, importez le ZIP valinet v154 pour NBT classique et sauvegardez ou restaurez la copie locale. NBT Evo ID4 propose un inventaire du paquet. Pour ID5 et ID6, les ZIP servent uniquement au contrôle d’intégrité des composants. Aucun flash ni activation sur le véhicule.'
+              echo 'NBT Studio ajoute un contrôle USB passif, un essai A/B local sur le ZIP NBT classique, les prérequis Evo ID4 et les inventaires ID5 et ID6. Sur NBT classique et ID6, vous pouvez ouvrir l’application tierce NBT Manager après confirmation. Aucun flash ni activation sur le véhicule.'
               echo
-              echo 'NBT Studio shows published reports for the software version. On your phone, import the valinet v154 ZIP for classic NBT and back up or restore the local copy. NBT Evo ID4 offers a package inventory. For ID5 and ID6, ZIP checks cover component integrity only. No vehicle flashing or activation.'
+              echo 'NBT Studio adds a passive USB check, a local A/B trial for the classic NBT ZIP, Evo ID4 requirements and ID5 and ID6 inventories. Classic NBT and ID6 profiles can open the third-party NBT Manager app after confirmation. No vehicle flashing or activation.'
               echo
-              echo 'Depuis Lab bêta 4 ou une version Lab antérieure, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. Depuis les bêtas 5 et 6, installez directement la mise à jour.'
+              echo 'Depuis Lab bêta 4 ou une version Lab antérieure, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. À partir de Lab bêta 5, installez directement la mise à jour.'
               echo
-              echo 'From Lab beta 4 or an earlier Lab build, export your reports and uninstall the old build once before installing. From betas 5 and 6, install the update directly.'
+              echo 'From Lab beta 4 or an earlier Lab build, export your reports and uninstall the old build once before installing. From Lab beta 5 onward, install the update directly.'
             elif [[ "$MIGRATION" == yes ]]; then
               echo "Nouvelle clé durable. Exportez les rapports puis désinstallez une fois l’ancienne version du même canal. Export reports and uninstall the old build of this channel once."
             else

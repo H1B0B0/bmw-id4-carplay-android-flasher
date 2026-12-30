@@ -11,8 +11,16 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import org.id4.studio.modules.ProjectionModule.Archive;
@@ -146,6 +154,126 @@ public final class PackageVaultTest {
     }
 
     @Test
+    public void removesAStageLeftByADeadProcessWhenReopened() throws IOException {
+        vault.store(FIRST, stream(ABC));
+        vault.backup(FIRST);
+        Path orphan = Files.write(stagePath(), DEF);
+        Path unrelated = Files.write(classicDirectory.resolve(".stage-user-notes"), DEF);
+        Path otherDirectory = Files.createDirectory(root.resolve(Target.EVO_ID4.name()));
+        Path otherStage = Files.write(otherDirectory.resolve(orphan.getFileName()), DEF);
+        Path stageDirectory = Files.createDirectory(stagePath());
+
+        assertTrue(newVault(Target.NBT_CLASSIC).contains(FIRST));
+        assertFalse(Files.exists(orphan));
+        assertTrue(Files.isRegularFile(unrelated));
+        assertTrue(Files.isDirectory(stageDirectory));
+        assertTrue(Files.isRegularFile(otherStage));
+        assertTrue(vault.hasBackup(FIRST));
+    }
+
+    @Test
+    public void cleanupSkipsAnOrphanNamedLinkAndContinues() throws IOException {
+        vault.store(FIRST, stream(ABC));
+        Path outside = Files.write(temporaryFolder.getRoot().toPath().resolve("sentinel"), DEF);
+        Path link = stagePath();
+        try {
+            Files.createSymbolicLink(link, outside);
+        } catch (IOException | UnsupportedOperationException error) {
+            Assume.assumeNoException("Symbolic link creation is unavailable", error);
+        }
+        Path orphan = Files.write(stagePath(), DEF);
+        assertThrows(IOException.class, () -> newVault(Target.NBT_CLASSIC).store(SECOND, stream(ABC)));
+        assertTrue(Files.exists(link, LinkOption.NOFOLLOW_LINKS));
+        assertFalse(Files.exists(orphan));
+        assertArrayEquals(DEF, Files.readAllBytes(outside));
+        assertTrue(vault.contains(FIRST));
+    }
+
+    @Test
+    public void boundsCleanupWorkOnEachAccess() throws IOException {
+        vault.store(FIRST, stream(ABC));
+        for (int index = 0; index < 70; index++) Files.write(stagePath(), DEF);
+        assertTrue(vault.contains(FIRST));
+        try (Stream<Path> files = Files.list(classicDirectory)) {
+            long remaining = files.filter(path -> path.getFileName().toString().startsWith(".stage-")).count();
+            assertTrue(remaining >= 6 && remaining < 70);
+        }
+        assertTrue(vault.contains(FIRST));
+        assertFiles("archive.bin");
+    }
+
+    @Test
+    public void sameDirectoryInstancesWaitForAnActiveImport() throws Exception {
+        vault.store(FIRST, stream(ABC));
+        PackageVault second = newVault(Target.NBT_CLASSIC);
+        CountDownLatch readEntered = new CountDownLatch(1);
+        CountDownLatch allowRead = new CountDownLatch(1);
+        CountDownLatch backupStarted = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        InputStream delayed = new InputStream() {
+            private final InputStream data = stream(DEF);
+
+            @Override
+            public int read(byte[] block, int offset, int length) throws IOException {
+                readEntered.countDown();
+                await(allowRead);
+                return data.read(block, offset, length);
+            }
+
+            @Override
+            public int read() throws IOException {
+                return data.read();
+            }
+        };
+        try {
+            Future<?> importTask = workers.submit(() -> {
+                vault.store(SECOND, delayed);
+                return null;
+            });
+            assertTrue(readEntered.await(5, TimeUnit.SECONDS));
+            Future<?> backupTask = workers.submit(() -> {
+                backupStarted.countDown();
+                second.backup(SECOND);
+                return null;
+            });
+            assertTrue(backupStarted.await(5, TimeUnit.SECONDS));
+            assertThrows(TimeoutException.class, () -> backupTask.get(200, TimeUnit.MILLISECONDS));
+            allowRead.countDown();
+            importTask.get(5, TimeUnit.SECONDS);
+            backupTask.get(5, TimeUnit.SECONDS);
+            assertTrue(second.contains(SECOND));
+            assertTrue(vault.hasBackup(SECOND));
+            assertFiles("archive.bin", "backup.bin");
+        } finally {
+            allowRead.countDown();
+            workers.shutdownNow();
+        }
+    }
+
+    @Test
+    public void aReadCallbackCanCheckThePriorCopyWithoutRemovingItsOwnStage() throws IOException {
+        vault.store(FIRST, stream(ABC));
+        PackageVault second = newVault(Target.NBT_CLASSIC);
+        InputStream source = new InputStream() {
+            private final InputStream data = stream(DEF);
+
+            @Override
+            public int read(byte[] block, int offset, int length) throws IOException {
+                assertTrue(second.contains(FIRST));
+                return data.read(block, offset, length);
+            }
+
+            @Override
+            public int read() throws IOException {
+                return data.read();
+            }
+        };
+        vault.store(SECOND, source);
+        assertTrue(second.contains(SECOND));
+        assertFiles("archive.bin");
+    }
+
+    @Test
     public void replacesAnActiveCopyOnlyWithAnotherVerifiedArchive() throws IOException {
         vault.store(FIRST, stream(ABC));
         vault.backup(FIRST);
@@ -197,6 +325,19 @@ public final class PackageVaultTest {
 
     private static InputStream stream(byte[] bytes) {
         return new ByteArrayInputStream(bytes);
+    }
+
+    private Path stagePath() {
+        return classicDirectory.resolve(".stage-" + UUID.randomUUID());
+    }
+
+    private static void await(CountDownLatch latch) throws IOException {
+        try {
+            if (!latch.await(5, TimeUnit.SECONDS)) throw new IOException("Synthetic read timed out");
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Synthetic read interrupted", error);
+        }
     }
 
     private void assertFiles(String... names) throws IOException {

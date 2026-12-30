@@ -38,7 +38,7 @@ internal class ProfileActivity : StudioPackages() {
         result.setText(R.string.waiting)
         readLocal({
             require(uri != null && uri.scheme == "content")
-            requireNotNull(contentResolver.openInputStream(uri)).use { archive.matches(it) }
+            readDocument(uri) { archive.matches(it) }
         }) { matched ->
             result.setText(when (matched) {
                 true -> R.string.audit_match
@@ -69,7 +69,7 @@ internal class ProfileActivity : StudioPackages() {
         start()
         label(R.string.reading_report, 20f)
         readLocal({
-            requireNotNull(contentResolver.openInputStream(uri)).use { ProfileReport.read(it) }
+            readDocument(uri) { ProfileReport.read(it) }
         }) { report ->
             if (report != null) identify(report) else {
                 home()
@@ -137,7 +137,7 @@ internal class ProfileActivity : StudioPackages() {
             val wired = cm.allNetworks.filter {
                 cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
             }
-            when {
+            val linkStatus = when {
                 wired.isEmpty() -> R.string.no_adapter
                 wired.size > 1 -> R.string.link_multi
                 else -> try {
@@ -159,8 +159,14 @@ internal class ProfileActivity : StudioPackages() {
                         } == true) R.string.link_wrong_ip else R.string.link_no_ip
                 }
             }
+            val hint = if (linkStatus == R.string.no_adapter || linkStatus == R.string.link_no_ip) {
+                try { UsbLinkHint.message(applicationContext) }
+                catch (_: RuntimeException) { R.string.usb_hint_unavailable }
+            } else null
+            linkStatus to hint
         }) {
-            result.setText(it ?: R.string.bad_link)
+            result.setText(it?.first ?: R.string.bad_link)
+            it?.second?.let { message -> label(message, 15f) }
             button(R.string.recheck) { quickLink() }
             button(R.string.home) { home() }
         }
@@ -260,6 +266,7 @@ internal class ProfileActivity : StudioPackages() {
                 }
                 label(R.string.reports_for_version, 15f).text =
                     getString(R.string.reports_for_version, getString(feature))
+                match.detail?.let { label(it, 15f) }
             }
         }
         group {
@@ -276,6 +283,9 @@ internal class ProfileActivity : StudioPackages() {
             }
         }
         route.module?.let { module ->
+            if (ManagerCompanion.supports(module.target())) {
+                button(R.string.manager_companion) { ManagerCompanion.show(this, module.target()) }
+            }
             button(R.string.module_source) {
                 val note = buildString {
                     append(module.credit()).append("\n\n").append(module.reference())
@@ -369,6 +379,7 @@ internal class ProfileActivity : StudioPackages() {
                 label(R.string.plan_help)
                 var includeCarPlay = false
                 toggle(R.string.add_carplay, false) { includeCarPlay = it }
+                button(R.string.id4_plan_open) { Id4Plan.show(this, report, includeCarPlay) }
                 button(R.string.plan_detail) {
                     val files = route.preview(report, includeCarPlay)
                     MaterialAlertDialogBuilder(this).setTitle(route.title)

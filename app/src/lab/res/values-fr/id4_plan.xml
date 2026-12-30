@@ -1,0 +1,15 @@
+<resources>
+    <string name="id4_plan_open">Conditions du plan Evo ID4</string>
+    <string name="id4_plan_selection">%1$s · %2$d fichiers</string>
+    <string name="id4_plan_space">Espace libre minimal de %1$,d Kio sur le poste, avec une réserve de 1&#160;024 Kio.</string>
+    <string name="id4_plan_space_unavailable">Impossible de calculer l’espace libre minimal pour cette sélection.</string>
+    <string name="id4_plan_incomplete">Les vérifications suivantes restent à faire. L’installation sur le véhicule reste désactivée.</string>
+    <string name="id4_plan_evo">Matériel NBT Evo</string>
+    <string name="id4_plan_interface">Interface iDrive 4 active</string>
+    <string name="id4_plan_decoder">Présence du décodeur vidéo</string>
+    <string name="id4_plan_apple">Puce d’authentification Apple pour CarPlay déjà présente</string>
+    <string name="id4_plan_bluetooth">Bluetooth pour l’audio Android Auto</string>
+    <string name="id4_plan_slots">État des emplacements prévus</string>
+    <string name="id4_plan_backup">Validation de la sauvegarde indépendante</string>
+    <string name="id4_plan_free">Mesure de l’espace libre sur le poste</string>
+</resources>
