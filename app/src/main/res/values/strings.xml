@@ -26,4 +26,17 @@
     <string name="drop">Simulate network loss</string>
     <string name="restore">Restore previous snapshot</string>
     <string name="home">Back to read-only checks</string>
+    <string name="lab">Demo uses memory. CI tests recovery on Linux files. Only a physical bench can validate hardware, QNX and recovery.</string>
+    <string name="updates">03   App updates</string>
+    <string name="privacy">Manual check via GitHub, outside SSH sessions. No vehicle data sent. Beta 1 may require reinstalling when signing keys change.</string>
+    <string name="optional">No automatic download.</string>
+    <string name="check">Check for updates</string>
+    <string name="pending_update">Recover the demo first.</string>
+    <string name="current">No newer compatible release listed.</string>
+    <string name="available">Update available · %1$s</string>
+    <string name="download">Download and verify the APK?</string>
+    <string name="checked">Package and signer verified.</string>
+    <string name="install_update">Open the Android installer? Android will ask for your approval.</string>
+    <string name="releases">Official releases</string>
+    <string name="offline">Network unavailable or verification failed. No update installed. Check the official release notes.</string>
 </resources>

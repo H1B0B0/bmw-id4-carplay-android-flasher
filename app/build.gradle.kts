@@ -10,8 +10,8 @@ android {
         applicationId = "org.id4.studio"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1-readonly"
+        versionCode = providers.gradleProperty("id4Code").orElse("100001").get().toInt()
+        versionName = providers.gradleProperty("id4Name").orElse("0.1.0-beta.1").get()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

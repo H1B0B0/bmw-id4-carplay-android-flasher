@@ -18,7 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Verify and inventory upstream manual ZIP without extraction
+      - name: Verify upstream ZIP and run isolated disk recovery tests
         run: |
           curl --fail --silent --show-error --location --proto '=https' --max-time 60 --max-filesize 3171886 \
             https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/download/v1.7.2-beta/NBT-Evo-ID4-1.7.2-beta-manual.zip \

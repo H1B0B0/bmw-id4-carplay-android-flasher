@@ -17,7 +17,8 @@ class MainActivity : AppCompatActivity() {
     private val demo = Demo()
     private lateinit var body: LinearLayout
     private lateinit var result: TextView
-    private var busy = false
+    private val busy get() = active.get()
+    companion object { private val active = java.util.concurrent.atomic.AtomicBoolean(false) }
     private val choose = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) perform(R.string.valid) {
             check(contentResolver.openInputStream(uri)?.use { Catalog.AACP.matches(it) } == true)
@@ -66,6 +67,7 @@ class MainActivity : AppCompatActivity() {
         label(R.string.title, 30f)
         label(R.string.locked)
         button(R.string.demo) { simulation() }
+        label(R.string.lab, 14f)
         label(R.string.archive, 21f)
         label(R.string.source)
         button(R.string.choose) { choose.launch(arrayOf("*/*")) }
@@ -84,16 +86,67 @@ class MainActivity : AppCompatActivity() {
         }
         result = label(R.string.idle)
         result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+        label(R.string.updates, 21f)
+        label(R.string.privacy, 14f)
+        val status = label(R.string.optional)
+        button(R.string.check) {
+            if (demo.pending()) status.setText(R.string.pending_update)
+            else updateTask(status, { Updates.query(this) }) { offer ->
+                if (offer == null) status.setText(R.string.current)
+                else {
+                    status.text = getString(R.string.available, offer.tag)
+                    MaterialAlertDialogBuilder(this).setTitle(status.text)
+                        .setMessage(R.string.download).setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            updateTask(status, { Updates.download(this, offer) }) { file ->
+                                status.setText(R.string.checked)
+                                MaterialAlertDialogBuilder(this).setMessage(R.string.install_update)
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                                        if (!busy && !demo.pending()) try {
+                                            val uri = androidx.core.content.FileProvider.getUriForFile(
+                                                this, packageName + ".updates", file)
+                                            startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
+                                                .setDataAndType(uri, "application/vnd.android.package-archive")
+                                                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                                        } catch (_: Exception) { status.setText(R.string.offline) }
+                                    }.show()
+                            }
+                        }.show()
+                }
+            }
+        }
+        button(R.string.releases) {
+            try {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(Updates.SITE)))
+            } catch (_: Exception) { status.setText(R.string.offline) }
+        }
+    }
+
+    private fun <T> updateTask(status: TextView, work: () -> T, display: (T) -> Unit) {
+        if (demo.pending() || !active.compareAndSet(false, true)) return
+        status.setText(R.string.waiting)
+        worker.execute {
+            val answer = runCatching(work)
+            runOnUiThread {
+                active.set(false)
+                if (!isDestroyed && !isFinishing && lifecycle.currentState.isAtLeast(
+                        androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                    answer.onSuccess(display).onFailure { status.setText(R.string.offline) }
+                } else if (!isDestroyed) status.setText(R.string.optional)
+            }
+        }
     }
 
     private fun perform(success: Int, task: () -> Unit) {
         if (busy) return
-        busy = true
+        if (!active.compareAndSet(false, true)) return
         result.setText(R.string.waiting)
         worker.execute {
             val status = try { task(); success } catch (_: Exception) { R.string.failed }
             runOnUiThread {
-                busy = false
+                active.set(false)
                 if (!isDestroyed) {
                     result.setText(status)
                     result.requestRectangleOnScreen(android.graphics.Rect(0,0,result.width,result.height))
@@ -135,7 +188,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        worker.shutdownNow()
+        worker.shutdown()
         super.onDestroy()
     }
 }

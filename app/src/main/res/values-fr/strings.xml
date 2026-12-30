@@ -26,4 +26,17 @@
     <string name="drop">Simuler une coupure réseau</string>
     <string name="restore">Restaurer la sauvegarde précédente</string>
     <string name="home">Retour aux contrôles en lecture seule</string>
+    <string name="lab">Démo en mémoire. La CI teste la récupération sur fichiers Linux. Matériel, QNX et restauration restent à valider sur banc physique.</string>
+    <string name="updates">03   Mises à jour</string>
+    <string name="privacy">Vérification manuelle via GitHub, hors session SSH. Aucune donnée du véhicule envoyée. Un changement de clé après la bêta 1 impose une réinstallation.</string>
+    <string name="optional">Aucun téléchargement automatique.</string>
+    <string name="check">Rechercher une mise à jour</string>
+    <string name="pending_update">Terminez la récupération en démo.</string>
+    <string name="current">Aucune version compatible plus récente proposée.</string>
+    <string name="available">Mise à jour disponible · %1$s</string>
+    <string name="download">Télécharger et vérifier l’APK ?</string>
+    <string name="checked">Paquet et signature vérifiés.</string>
+    <string name="install_update">Ouvrir le programme d’installation Android ? Android demandera votre accord.</string>
+    <string name="releases">Versions officielles</string>
+    <string name="offline">Réseau indisponible ou vérification en échec. Aucune mise à jour installée. Consultez les notes officielles.</string>
 </resources>
