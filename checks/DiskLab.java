@@ -254,6 +254,8 @@ final class DiskLab {
                 return s;
             }
             Path source = backup(s);
+            // Reject unknown live data before creating a rollback workspace.
+            for (String app : APPS) shape(live, app);
             // A fresh workspace makes interrupted rollback itself restartable.
             Path work = root.resolve("undo-" + UUID.randomUUID());
             snapshot(source, work, s.before);

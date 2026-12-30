@@ -138,6 +138,7 @@ public final class DiskChecks {
     static void processCrash() throws Exception {
         DiskLab lab = fresh();
         lab.apply(1, INSTALL, true, ROOM, NORMAL);
+        RestoreProof.Snapshot expected = RestoreProof.installed(lab);
         var process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin/java").toString(),
             "-cp", System.getProperty("java.class.path"), DiskChecks.class.getName(),
             archive, lab.root.toString(), lab.unit().toString()).inheritIO().start();
@@ -145,6 +146,7 @@ public final class DiskChecks {
         refused(() -> reopen(lab).reconnect(true, drop(FIRST)));
         require(reopen(lab).reconnect(true, NORMAL).phase() == REVERTED);
         reopen(lab).verify(lab.live, true);
+        expected.same(lab.live);
         System.out.println("Child JVM halt + interrupted rollback recovered");
     }
 
@@ -163,6 +165,7 @@ public final class DiskChecks {
         failures();
         interruptions();
         processCrash();
+        RestoreProof.run();
         System.out.println("Disk lab passed, 18 plugin files, " + refusals + " expected refusals/faults");
     }
 }

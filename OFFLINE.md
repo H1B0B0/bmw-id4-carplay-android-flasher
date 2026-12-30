@@ -33,3 +33,7 @@ gradle --no-daemon -Pid4Name=0.1.0-beta.3 -Pid4Code=100003 :app:testLabUnitTest 
 ```
 
 This produces an unsigned APK. Gradle requires downloaded or cached dependencies. Keep the corresponding sources available alongside any further permitted distribution. Keep all notices and the individual licenses intact.
+
+## Pinned baseline for future builds
+
+After beta 3, CI uses this repository’s [source bundle](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Sources.tar) instead of fetching the external project again. The baseline SHA-256 is `8e2c763ac4c64a9df5d09ce033e444f57c670cd595ce592ac4908e7270d1cf34`. The asset itself and all 26 file hashes are checked independently. The offline catalog never calls GitHub. A developer rebuilding from the downloaded bundle needs a local Android build environment and the cached Gradle dependencies.

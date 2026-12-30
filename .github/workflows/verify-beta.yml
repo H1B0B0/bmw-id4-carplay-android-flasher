@@ -44,3 +44,27 @@ jobs:
           grep -F "package: name='org.id4.studio.lab' versionCode='100002' versionName='0.1.0-beta.2-lab'" badging
           grep -Fx 'Verified using v3 scheme (APK Signature Scheme v3): true' verified
           if grep -Eq 'application-debuggable|REQUEST_INSTALL_PACKAGES' badging; then exit 1; fi
+      - name: Verify offline Lab, embedded archive and downloadable corresponding sources
+        run: |
+          set -euo pipefail
+          apk=ID4-Studio-Lab-0.1.0-beta.3.apk
+          url="https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/$apk"
+          curl -fsSL --proto '=https' --retry 3 "$url" -o "$apk"
+          curl -fsSL --proto '=https' --retry 3 "$url.sha256" -o "$apk.sha256"
+          echo "4c5745c6b3a3f962e287112cb91911f34e80eb581dfb2cc260875198550b1284  $apk" | cmp - "$apk.sha256"
+          sha256sum -c "$apk.sha256"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs --verbose "$apk" > verified
+          grep -Fx 'Signer #1 certificate SHA-256 digest: eb088d2643d72497b8f4e380fdad574c2f3011c9f0002a70bcc746e2148d07db' verified
+          "$tools/aapt" dump badging "$apk" > badging
+          grep -F "package: name='org.id4.studio.lab' versionCode='100003' versionName='0.1.0-beta.3-lab'" badging
+          grep -Fx 'Verified using v3 scheme (APK Signature Scheme v3): true' verified
+          if grep -Eq 'application-debuggable|REQUEST_INSTALL_PACKAGES' badging; then exit 1; fi
+          unzip -p "$apk" assets/NBT-Evo-ID4-1.7.2-beta-manual.zip | sha256sum | grep -Fx '48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5  -'
+          source_url="https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Sources.tar"
+          curl -fsSL --proto '=https' --retry 3 "$source_url" -o ID4-Studio-Sources.tar
+          curl -fsSL --proto '=https' --retry 3 "$source_url.sha256" -o ID4-Studio-Sources.tar.sha256
+          echo "8e2c763ac4c64a9df5d09ce033e444f57c670cd595ce592ac4908e7270d1cf34  ID4-Studio-Sources.tar" | cmp - ID4-Studio-Sources.tar.sha256
+          sha256sum -c ID4-Studio-Sources.tar.sha256
+          tar -xOf ID4-Studio-Sources.tar sources/NBT-Evo-ID4-1.7.2-beta-manual.zip | sha256sum | grep -Fx '48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5  -'
+          tar -xOf ID4-Studio-Sources.tar sources/REVISIONS | grep -Fx '03afa2c4079a23d5abd27e4a7908893325827829  ID4 Studio'
