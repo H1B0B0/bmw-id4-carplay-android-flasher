@@ -86,4 +86,5 @@
     <string name="plan_detail">Cars Done 1.7.2-beta · 26 verified files, 18 plugin files.\n1. Back up the previous virtual state.\n2. Stage NbtAad4 and NbtCarPlay4 in simulation.\n3. Verify both manifests and recover if interrupted.\nVehicle blocked until hardware, permissions and recovery are proven.</string>
     <string name="phone_only">Change only the simulation saved on this phone? No vehicle connection.</string>
     <string name="package_error">Check the original ZIP, available space and local journal. No vehicle changes.</string>
+    <string name="lab_channel">Separate diagnostic test build. No automatic update. Different test signatures may require reinstalling Lab only.</string>
 </resources>

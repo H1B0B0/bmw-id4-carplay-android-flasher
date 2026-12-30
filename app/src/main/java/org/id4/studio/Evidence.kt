@@ -62,7 +62,7 @@ internal class Evidence {
             fun add(k: String, v: Any?) { put(k, v ?: JSONObject.NULL) }
             add("schema", "id4-compatibility/1")
             add("summary", summary)
-            add("app", app.takeIf { it.matches(Regex("""\d{1,2}\.\d{1,2}\.\d{1,3}(-beta\.\d{1,2})?""")) })
+            add("app", app.takeIf { it.matches(Regex("""\d{1,2}\.\d{1,2}\.\d{1,3}(-beta\.\d{1,2})?(-lab)?""")) })
             add("androidApi", api)
             add("installAllowed", false)
             add("reason", code.name)

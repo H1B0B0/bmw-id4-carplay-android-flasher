@@ -40,10 +40,20 @@ jobs:
         with:
           packages: "platforms;android-35 build-tools;35.0.0"
       - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Check isolated lab APK
+        run: |
+          set -euo pipefail
+          apk=ID4-Studio-Lab.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging "$apk" > lab-badging
+          grep -F "package: name='org.id4.studio.lab'" lab-badging
+          "$tools/apksigner" verify --print-certs "$apk"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v7
         with:
-          name: id4-read-only-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          path: ID4-Studio-Lab.apk
           if-no-files-found: error
       - name: Resolve requested version
         id: version

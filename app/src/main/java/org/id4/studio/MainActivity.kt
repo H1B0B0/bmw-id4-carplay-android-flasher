@@ -105,6 +105,10 @@ class MainActivity : AppCompatActivity() {
         result = label(R.string.idle)
         result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
         label(R.string.updates, 21f)
+        if (packageName.endsWith(".lab")) {
+            label(R.string.lab_channel)
+            return
+        }
         label(R.string.privacy, 14f)
         val status = label(R.string.optional)
         button(R.string.check) {

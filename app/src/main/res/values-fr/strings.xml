@@ -86,4 +86,5 @@
     <string name="plan_detail">Cars Done 1.7.2-beta · 26 fichiers vérifiés, dont 18 fichiers des modules.\n1. Sauvegarder l’état virtuel.\n2. Préparer NbtAad4 et NbtCarPlay4 en simulation.\n3. Vérifier les deux manifestes et récupérer après interruption.\nVéhicule bloqué sans preuve matérielle, droits et récupération.</string>
     <string name="phone_only">Modifier uniquement la simulation enregistrée sur ce téléphone ? Aucune connexion au véhicule.</string>
     <string name="package_error">Vérifiez le ZIP original, l’espace libre et le journal local. Aucun changement sur véhicule.</string>
+    <string name="lab_channel">Version de test séparée. Aucune mise à jour automatique. En cas de changement de signature, réinstallez uniquement Lab.</string>
 </resources>

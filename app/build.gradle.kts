@@ -14,6 +14,14 @@ android {
         versionCode = providers.gradleProperty("id4Code").orElse("100001").get().toInt()
         versionName = providers.gradleProperty("id4Name").orElse("0.1.0-beta.1").get()
     }
+    buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".lab"
+            versionNameSuffix = "-lab"
+            resValue("string", "app_name", "ID4 Studio Lab")
+        }
+        getByName("release") { resValue("string", "app_name", "ID4 Studio") }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
