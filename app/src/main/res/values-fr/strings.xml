@@ -5,8 +5,7 @@
     <string name="archive">01   Vérifier le paquet</string>
     <string name="source">Kordoff / Cars Done · 1.7.2-beta\nChoisissez le ZIP manuel original. Seul son SHA-256 est vérifié.</string>
     <string name="choose">Choisir le ZIP</string>
-    <string name="read">02   Identifier ID4</string>
-    <string name="instructions">Véhicule à l’arrêt, alimentation stable. Utilisez un réseau USB Ethernet dédié et un accès SSH root autorisé sur 169.254.199.99. Vérifiez séparément l’empreinte de l’hôte.</string>
+    <string name="read">Diagnostic guidé</string>
     <string name="pin">Empreinte SSH · SHA256:…</string>
     <string name="password">Mot de passe root</string>
     <string name="inspect">Lire via Ethernet</string>
@@ -42,4 +41,27 @@
     <string name="link">Vérifier l’adaptateur sans SSH</string>
     <string name="route">Route Ethernet locale détectée. Aucun contact avec la voiture. Sans accès SSH autorisé et empreinte vérifiée, arrêtez-vous ici.</string>
     <string name="unsupported">Firmware observé · %1$s. Version non validée, installation bloquée.</string>
+    <string name="prepare">1 / 4   Identifier le poste</string>
+    <string name="check_model">À l’arrêt, sous alimentation stable, vérifiez la mention NBT Evo avec iDrive 4 dans votre dossier d’entretien. NBT classique ou doute ? Revenez à la démo. Cette version ne peut rien installer dans la voiture.</string>
+    <string name="confirm_model">J’ai confirmé NBT Evo ID4</string>
+    <string name="cable">2 / 4   Brancher le câble</string>
+    <string name="plug">Téléphone → adaptateur USB-C Ethernet → câble ENET → prise OBD. Seule la route locale du téléphone est vérifiée, sans contacter la voiture.</string>
+    <string name="bad_link">Aucune route Ethernet adaptée. Vérifiez l’adaptateur et le câble. En cas de doute, arrêtez-vous.</string>
+    <string name="access">3 / 4   Accès autorisé</string>
+    <string name="temporary">SSH relie le téléphone au poste de façon sécurisée. ID4 Studio ne peut pas activer cet accès. Un outil tiers annonce un accès temporaire jusqu’au redémarrage du poste. Renseignez-vous auprès du propriétaire ou du technicien.</string>
+    <string name="learn">Comprendre l’accès temporaire</string>
+    <string name="external">Ouvrir https://ssh.bavarian-aa.uk/ dans le navigateur ? Cet outil externe et son service de signature ne sont pas audités. ID4 Studio ne déclenche ni activation ni téléchargement. Utilisez Retour pour revenir ici.</string>
+    <string name="browser">Ouvrir le site officiel</string>
+    <string name="returned">Retour dans ID4 Studio. Aucun accès vérifié. Continuez uniquement avec autorisation.</string>
+    <string name="no_browser">Navigateur indisponible. Aucune connexion lancée.</string>
+    <string name="permission">Sans accès SSH root autorisé et empreinte vérifiée séparément, arrêtez-vous. Le contrôle suivant lit le message d’accueil de 169.254.199.99:22 par Ethernet, sans mot de passe.</string>
+    <string name="authorized">Accès autorisé · Vérifier SSH</string>
+    <string name="no_ssh">SSH non confirmé. Arrêtez-vous et consultez le technicien.</string>
+    <string name="identity">4 / 4   Confirmer l’identité</string>
+    <string name="verify_host">Utilisez l’empreinte fournie séparément par un technicien de confiance. L’application contrôle la clé du poste avant d’envoyer le mot de passe, lit les données d’identification puis se déconnecte. Ne partagez aucun secret.</string>
+    <string name="greeting">SSH répond. Identité encore inconnue.</string>
+    <string name="missing">Vérifiez l’empreinte SHA256 et le mot de passe. Aucune tentative de connexion.</string>
+    <string name="read_failed">Identification impossible. Connexion fermée. Faites vérifier séparément les accès et l’empreinte avant de réessayer.</string>
+    <string name="finished">Diagnostic terminé</string>
+    <string name="closed">Session fermée. Aucun changement. Débranchez le câble dès que possible en sécurité. La fermeture de cette session ne désactive pas un accès externe.</string>
 </resources>

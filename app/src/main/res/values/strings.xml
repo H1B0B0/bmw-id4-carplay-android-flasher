@@ -5,8 +5,7 @@
     <string name="archive">01   Check the package</string>
     <string name="source">Kordoff / Cars Done · 1.7.2-beta\nSelect the original manual ZIP. Only its SHA-256 is checked.</string>
     <string name="choose">Select ZIP</string>
-    <string name="read">02   Identify ID4</string>
-    <string name="instructions">Park safely with stable power. Use dedicated USB Ethernet and authorized root SSH at 169.254.199.99. Verify the host fingerprint independently before entering it.</string>
+    <string name="read">Guided diagnostic</string>
     <string name="pin">SSH fingerprint · SHA256:…</string>
     <string name="password">Root password</string>
     <string name="inspect">Read via Ethernet</string>
@@ -42,4 +41,27 @@
     <string name="link">Check adapter without SSH</string>
     <string name="route">Local Ethernet route detected. No vehicle contact. Stop here without authorized SSH and a verified fingerprint.</string>
     <string name="unsupported">Observed firmware · %1$s. Unverified version, installation locked.</string>
+    <string name="prepare">1 / 4   Check your head unit</string>
+    <string name="check_model">Park safely with stable power. Check your service report for NBT Evo with iDrive 4. Classic NBT or unsure? Return to the offline demo. No vehicle installation in this build.</string>
+    <string name="confirm_model">I confirmed NBT Evo ID4</string>
+    <string name="cable">2 / 4   Connect the cable</string>
+    <string name="plug">Phone → USB-C Ethernet adapter → ENET cable → OBD port. This checks the phone’s local route only. No contact with the car.</string>
+    <string name="bad_link">No suitable Ethernet route. Check the adapter and cable. Stop if unsure.</string>
+    <string name="access">3 / 4   Authorized access</string>
+    <string name="temporary">SSH is a secure connection to the head unit. ID4 Studio cannot enable it. A third-party tool describes temporary access until the unit restarts. Check with the owner or technician.</string>
+    <string name="learn">About temporary access</string>
+    <string name="external">Open https://ssh.bavarian-aa.uk/ in the browser? This external tool and its signing service are unaudited. No automatic activation or download by ID4 Studio. Return with Back.</string>
+    <string name="browser">Open official site</string>
+    <string name="returned">Back in ID4 Studio. No access has been verified. Continue only with authorization.</string>
+    <string name="no_browser">No browser available. No connection started.</string>
+    <string name="permission">Stop without authorized root SSH and an independently verified fingerprint. The next check reads a greeting at 169.254.199.99:22 over Ethernet, without a password.</string>
+    <string name="authorized">Authorized · Check SSH</string>
+    <string name="no_ssh">SSH could not be confirmed. Stop and consult the technician.</string>
+    <string name="identity">4 / 4   Confirm identity</string>
+    <string name="verify_host">Use the fingerprint provided separately by a trusted technician. The app checks the host key before sending the password, reads identification data and disconnects. Never share credentials.</string>
+    <string name="greeting">SSH responded. Identity still unverified.</string>
+    <string name="missing">Check the SHA256 fingerprint and password. No login attempted.</string>
+    <string name="read_failed">Identification failed. Connection closed. Verify access and the fingerprint independently before retrying.</string>
+    <string name="finished">Diagnostic complete</string>
+    <string name="closed">Session closed. No changes made. Disconnect the cable when safe. Closing this session does not disable external access.</string>
 </resources>

@@ -8,6 +8,12 @@
 
 This diagnostic beta has a one-time signing key. Moving to an owner-signed build requires a manual reinstall after verifying its new certificate.
 
+## Guided diagnostic on main
+
+This development flow is absent from the published beta 1. Tap **Guided diagnostic**, confirm the model and check the local route. At step 3, **About temporary access** optionally opens the official information page in the browser after confirmation. Use Back to return. No action runs on return.
+
+With authorization and an independent fingerprint, **Authorized · Check SSH** reads only the start of the greeting at the fixed endpoint. A response does not prove identity. **Read via Ethernet** checks the host key before authentication, reads identification data and closes the session. Disconnecting does not revoke third-party access. No automatic activation, installation or vehicle writes. Any external integration would require an officially documented interface and authorization from its author.
+
 ## First check on a Nothing Phone
 
 **Before connecting anything**, check an existing service or identification report for your own head unit. Confirm NBT Evo with iDrive 4. Classic NBT is excluded. If uncertain, have a qualified technician confirm the part number and stay in the offline demo.

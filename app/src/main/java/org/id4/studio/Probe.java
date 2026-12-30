@@ -43,6 +43,12 @@ public final class Probe {
         // Family and release only. No verified HWEL reader or production writer.
     }
 
+    /** A greeting only signals availability. Never use it to establish trust. */
+    public static void greeting(InputStream input) throws IOException {
+        for (char c : "SSH-2.0-".toCharArray())
+            if (input.read() != c) throw new IOException();
+    }
+
     public static boolean accepts(String pinned, String observed) {
         return pinned != null && pinned.matches("SHA256:[A-Za-z0-9+/]{43}") && pinned.equals(observed);
     }

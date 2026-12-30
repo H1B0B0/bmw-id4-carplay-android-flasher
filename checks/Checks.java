@@ -29,6 +29,9 @@ public class Checks {
         }
     }
     public static void main(String[] args) throws IOException {
+        Probe.greeting(new ByteArrayInputStream("SSH-2.0-test".getBytes()));
+        refused(() -> Probe.greeting(new ByteArrayInputStream("SSH-1.0-test".getBytes())));
+        refused(() -> Probe.greeting(new ByteArrayInputStream("SSH-2".getBytes())));
         Fake unit = new Fake();
         Probe.inspect(unit);
         for (Probe.Query q : Probe.Query.values()) {

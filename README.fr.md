@@ -8,6 +8,12 @@
 
 Cette première bêta a une signature à usage unique. Pour passer à la version signée par le propriétaire, il faudra une réinstallation manuelle après vérification de la nouvelle signature.
 
+## Diagnostic guidé sur la branche main
+
+Ce parcours est en développement, absent de la bêta 1 publiée. Touchez **Diagnostic guidé**, confirmez le modèle puis vérifiez la liaison locale. À l’étape 3, **Comprendre l’accès temporaire** propose d’ouvrir uniquement la page officielle dans le navigateur. Ce choix est facultatif. Revenez avec Retour. Aucune action automatique au retour.
+
+Avec autorisation et empreinte indépendante, **Accès autorisé · Vérifier SSH** lit uniquement le début du message SSH sur la destination fixe. Une réponse ne prouve pas l’identité. **Lire via Ethernet** contrôle la clé avant authentification, lit les informations du poste puis ferme la session. La fermeture ne révoque pas un accès tiers. Aucune activation automatique, installation ni écriture. Une intégration externe demanderait une interface officiellement documentée et autorisée par son auteur.
+
 ## Premier essai sur Nothing Phone
 
 **Avant tout branchement**, vérifiez sur le dossier d’entretien ou un rapport d’identification existant si votre propre unité est un NBT classique ou un NBT Evo avec iDrive 4. En cas de doute, faites confirmer la référence matérielle par un professionnel et restez en démo. Un NBT classique est exclu.

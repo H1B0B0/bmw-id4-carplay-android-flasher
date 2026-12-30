@@ -14,7 +14,13 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.MessageDigest
 
-internal class EthernetReader(private val cm: ConnectivityManager) {
+internal interface Diagnostics {
+    fun checkLocalLink()
+    fun available()
+    fun inspect(pin: String, password: ByteArray)
+}
+
+internal class EthernetReader(private val cm: ConnectivityManager) : Diagnostics {
     private val address = InetAddress.getByAddress(byteArrayOf(169.toByte(), 254.toByte(), 199.toByte(), 99))
 
     @Suppress("DEPRECATION")
@@ -29,9 +35,19 @@ internal class EthernetReader(private val cm: ConnectivityManager) {
             link.routes.any { !it.hasGateway() && it.destination.contains(address) }
     }
 
-    fun checkLocalLink() { ethernet() }
+    override fun checkLocalLink() { ethernet() }
 
-    fun inspect(pin: String, password: ByteArray) {
+    override fun available() {
+        val network = ethernet()
+        network.socketFactory.createSocket().use { socket ->
+            check(network == ethernet())
+            socket.connect(InetSocketAddress(address, 22), 4000)
+            socket.soTimeout = 1500
+            Probe.greeting(socket.getInputStream())
+        }
+    }
+
+    override fun inspect(pin: String, password: ByteArray) {
         require(Probe.accepts(pin, pin) && password.isNotEmpty())
         val network = ethernet()
         val library = JSch()

@@ -13,6 +13,8 @@ import com.google.android.material.textfield.TextInputEditText
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    internal var diagnostics: Diagnostics? = null
+    private fun reader() = diagnostics ?: EthernetReader(getSystemService(ConnectivityManager::class.java))
     private val worker = Executors.newSingleThreadExecutor()
     private val demo = Demo()
     private lateinit var body: LinearLayout
@@ -66,29 +68,12 @@ class MainActivity : AppCompatActivity() {
         body.removeAllViews()
         label(R.string.title, 30f)
         label(R.string.locked)
+        button(R.string.read) { guide() }
         button(R.string.demo) { simulation() }
         label(R.string.lab, 14f)
         label(R.string.archive, 21f)
         label(R.string.source)
         button(R.string.choose) { choose.launch(arrayOf("*/*")) }
-        label(R.string.read, 21f)
-        label(R.string.instructions)
-        button(R.string.link) {
-            perform(R.string.route) {
-                EthernetReader(getSystemService(ConnectivityManager::class.java)).checkLocalLink()
-            }
-        }
-        val pin = field(R.string.pin)
-        val password = field(R.string.password, true)
-        button(R.string.inspect) {
-            val fingerprint = pin.text.toString().trim()
-            val bytes = password.text.toString().toByteArray()
-            password.text?.clear()
-            perform(R.string.detected) {
-                try { EthernetReader(getSystemService(ConnectivityManager::class.java)).inspect(fingerprint, bytes) }
-                finally { bytes.fill(0) }
-            }
-        }
         result = label(R.string.idle)
         result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
         label(R.string.updates, 21f)
@@ -160,6 +145,99 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun page(title: Int, text: Int) {
+        body.removeAllViews()
+        (body.parent as ScrollView).scrollTo(0, 0)
+        label(title, 25f)
+        label(text)
+        result = label(R.string.idle)
+        result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+
+    private fun guide() {
+        page(R.string.prepare, R.string.check_model)
+        button(R.string.confirm_model) {
+            page(R.string.cable, R.string.plug)
+            button(R.string.link) {
+                step(R.string.bad_link, { reader().checkLocalLink() }) { access() }
+            }
+            button(R.string.home) { home() }
+        }
+        button(R.string.home) { home() }
+    }
+
+    private fun access() {
+        page(R.string.access, R.string.temporary)
+        result.setText(R.string.route)
+        button(R.string.learn) {
+            MaterialAlertDialogBuilder(this).setTitle(R.string.learn)
+                .setMessage(R.string.external)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.browser) { _, _ ->
+                    result.setText(R.string.returned)
+                    try {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://ssh.bavarian-aa.uk/"))
+                        intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+                        intent.selector = android.content.Intent(android.content.Intent.ACTION_MAIN)
+                            .addCategory(android.content.Intent.CATEGORY_APP_BROWSER)
+                        startActivity(intent)
+                    } catch (_: Exception) { result.setText(R.string.no_browser) }
+                }.show()
+        }
+        label(R.string.permission)
+        button(R.string.authorized) {
+            step(R.string.no_ssh, { reader().available() }) { credentials() }
+        }
+        button(R.string.home) { home() }
+    }
+
+    private fun credentials() {
+        page(R.string.identity, R.string.verify_host)
+        result.setText(R.string.greeting)
+        val pin = field(R.string.pin)
+        val password = field(R.string.password, true)
+        button(R.string.inspect) {
+            val fingerprint = pin.text.toString().trim()
+            if (!Probe.accepts(fingerprint, fingerprint) || password.text.isNullOrEmpty()) {
+                password.text?.clear()
+                result.setText(R.string.missing)
+            } else {
+                val bytes = password.text.toString().toByteArray()
+                password.text?.clear()
+                step(R.string.read_failed, {
+                    try { reader().inspect(fingerprint, bytes) }
+                    finally { bytes.fill(0) }
+                }) { finishGuide(getString(R.string.detected)) }
+            }
+        }
+        button(R.string.home) { password.text?.clear(); home() }
+    }
+
+    private fun step(failure: Int, work: () -> Unit, next: () -> Unit) {
+        if (!active.compareAndSet(false, true)) return
+        result.setText(R.string.waiting)
+        worker.execute {
+            val outcome = runCatching(work)
+            runOnUiThread {
+                active.set(false)
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                val error = outcome.exceptionOrNull()
+                when {
+                    error is Probe.Unapproved -> finishGuide(getString(R.string.unsupported, error.firmware))
+                    error != null -> result.setText(failure)
+                    else -> next()
+                }
+            }
+        }
+    }
+
+    private fun finishGuide(message: String) {
+        page(R.string.finished, R.string.closed)
+        result.text = message
+        button(R.string.home) { home() }
     }
 
     private fun simulation() {

@@ -1,0 +1,97 @@
+package org.id4.studio
+
+import android.content.DialogInterface
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowDialog
+import org.robolectric.annotation.Config
+import java.io.IOException
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class GuideTest {
+    @Test fun english() = exercise()
+    @Test @Config(qualifiers = "fr") fun french() = exercise()
+
+    private fun exercise() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val screen = controller.get()
+        val calls = mutableListOf<String>()
+        var deny = true
+        var secret: ByteArray? = null
+        screen.diagnostics = object : Diagnostics {
+            override fun checkLocalLink() { calls.add("local") }
+            override fun available() {
+                calls.add("greeting")
+                if (deny) throw IOException()
+            }
+            override fun inspect(pin: String, password: ByteArray) {
+                calls.add("read")
+                secret = password
+            }
+        }
+        fun walk(v: View): List<View> = if (v is ViewGroup)
+            (0 until v.childCount).flatMap { walk(v.getChildAt(it)) } else listOf(v)
+        fun labels() = walk(screen.window.decorView).filterIsInstance<TextView>()
+        fun find(id: Int) = labels().firstOrNull { it.text.toString() == screen.getString(id) }
+        fun tap(id: Int) { requireNotNull(find(id)).performClick() }
+        fun awaitText(id: Int) {
+            repeat(200) {
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                if (find(id) != null) return
+                Thread.sleep(10)
+            }
+            fail(screen.getString(id))
+        }
+        tap(R.string.read)
+        assertNull(find(R.string.authorized))
+        tap(R.string.confirm_model)
+        assertTrue(calls.isEmpty())
+        tap(R.string.link)
+        awaitText(R.string.learn)
+        tap(R.string.learn)
+        fun dialog(choice: Int) {
+            val d = ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+            d.getButton(choice).performClick()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+        dialog(DialogInterface.BUTTON_NEGATIVE)
+        assertNull(shadowOf(screen).nextStartedActivity)
+        tap(R.string.learn)
+        dialog(DialogInterface.BUTTON_POSITIVE)
+        val intent = shadowOf(screen).nextStartedActivity
+        assertEquals("https://ssh.bavarian-aa.uk/", intent.dataString)
+        assertNull(intent.extras)
+        assertTrue(intent.selector!!.hasCategory(android.content.Intent.CATEGORY_APP_BROWSER))
+        controller.pause().resume()
+        assertEquals(listOf("local"), calls)
+        assertNull(find(R.string.inspect))
+        tap(R.string.authorized)
+        awaitText(R.string.no_ssh)
+        assertNull(find(R.string.inspect))
+        deny = false
+        tap(R.string.authorized)
+        awaitText(R.string.inspect)
+        tap(R.string.inspect)
+        awaitText(R.string.missing)
+        val fields = labels().filterIsInstance<EditText>()
+        fields[0].setText("SHA256:" + "a".repeat(43))
+        fields[1].setText("fixture")
+        tap(R.string.inspect)
+        awaitText(R.string.detected)
+        assertTrue(secret!!.all { it == 0.toByte() })
+        assertEquals(listOf("local", "greeting", "greeting", "read"), calls)
+        assertNull(find(R.string.inspect))
+        assertNotNull(find(R.string.closed))
+        tap(R.string.home)
+        assertNotNull(find(R.string.demo))
+    }
+}
