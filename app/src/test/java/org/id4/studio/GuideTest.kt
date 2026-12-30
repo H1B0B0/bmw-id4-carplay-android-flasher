@@ -102,7 +102,9 @@ class GuideTest {
         fields[0].setText("SHA256:" + "a".repeat(43))
         fields[1].setText("fixture")
         tap(R.string.inspect)
-        awaitText(R.string.detected)
+        // An injected success with no actual observations must not manufacture a version.
+        awaitText(R.string.closed)
+        assertFalse(labels().any { it.text.contains(Probe.CANDIDATE) })
         assertTrue(secret!!.all { it == 0.toByte() })
         assertEquals(listOf("local", "greeting", "greeting", "read"), calls)
         assertNull(find(R.string.inspect))

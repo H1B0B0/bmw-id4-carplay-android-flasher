@@ -29,8 +29,7 @@ internal class Evidence {
                     it in setOf("armle", "armv7", "armv7le", "aarch64", "x86", "x86_64")
                 }
             }
-            Probe.Query.VERSION -> version = Regex("""\bNBT\w+\b""").findAll(value).toList().singleOrNull()?.value
-                ?.takeIf { firmware(it) }
+            Probe.Query.VERSION -> version = Probe.versionField(value)
             Probe.Query.SPACE -> {
                 val row = value.lineSequence().map { it.trim().split(Regex("\\s+")) }
                     .singleOrNull { it.size == 6 && it.last() == "/fs/sda1" }
@@ -41,17 +40,27 @@ internal class Evidence {
         observed.add(q)
     }
 
-    private fun firmware(s: String) = Regex("NBTevo_[A-Z][0-9]{5}[A-Z]").matches(s)
+    val pathsObserved: Boolean get() = authenticated == true && key == true &&
+        observed.containsAll(listOf(Probe.Query.ROOT,Probe.Query.EVO,Probe.Query.ID4,
+            Probe.Query.USER_DATA,Probe.Query.OS))
+
+    val observedVersion: String? get() = Probe.versionField(version)?.takeIf {
+        if (authenticated == true || key != null)
+            pathsObserved && Probe.Query.VERSION in observed
+        else family == EnetIdentity.Family.EVO
+    }
 
     fun json(app: String, api: Int, french: Boolean): String {
         val code = requireNotNull(reason)
         val verified = authenticated == true && key == true
-        val id4 = verified && observed.containsAll(listOf(Probe.Query.EVO, Probe.Query.ID4,
-            Probe.Query.USER_DATA, Probe.Query.OS))
-        val unit = if (id4) "NBT_EVO_ID4" else family.name
-        val fw = version?.takeIf { firmware(it) }
+        val fw = observedVersion
+        val unit = when {
+            pathsObserved && fw != null -> EnetIdentity.Family.EVO.name
+            key != null || authenticated != null -> EnetIdentity.Family.UNKNOWN.name
+            else -> family.name
+        }
         val source = when {
-            id4 -> "PINNED_SSH_PATHS"
+            pathsObserved -> "PINNED_SSH_PATHS"
             verified -> "PARTIAL_SSH"
             family != EnetIdentity.Family.UNKNOWN -> "UNAUTHENTICATED_ENET"
             else -> "INSUFFICIENT"
@@ -60,7 +69,7 @@ internal class Evidence {
             " · $unit · " + (fw ?: if (french) "inconnu" else "unknown") + " · $code"
         return JSONObject().apply {
             fun add(k: String, v: Any?) { put(k, v ?: JSONObject.NULL) }
-            add("schema", "id4-compatibility/1")
+            add("schema", "id4-compatibility/2")
             add("summary", summary)
             add("app", app.takeIf { it.matches(Regex("""\d{1,2}\.\d{1,2}\.\d{1,3}(-beta\.\d{1,2})?(-lab)?""")) })
             add("androidApi", api)
@@ -77,7 +86,10 @@ internal class Evidence {
             add("qnx", qnx)
             add("architecture", architecture)
             add("freeKiB", freeKiB)
-            add("id4Hmi", true.takeIf { Probe.Query.ID4 in observed })
+            add("id4DirectoryObserved", true.takeIf { verified && Probe.Query.ID4 in observed })
+            add("id4PathsObserved", true.takeIf { pathsObserved })
+            add("activeHmi", null)
+            add("osSource", "SSH_ENDPOINT".takeIf { verified && Probe.Query.OS in observed })
             add("libdceSo1", true.takeIf { Probe.Query.VIDEO in observed })
             add("acp", true.takeIf { Probe.Query.ACP in observed })
             add("NbtAad4", true.takeIf { Probe.Query.AA_DIR in observed })

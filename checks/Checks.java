@@ -41,7 +41,11 @@ public class Checks {
             refused(() -> Probe.inspect(unit));
         }
         unit.missing = null;
-        for (String v : new String[]{"", "NBTevo_E15413AX", "NBTevo_D15252I", "NBTevo_E15413A NBT2"}) {
+        expect(Probe.CANDIDATE.equals(Probe.versionField(Probe.CANDIDATE+"\r\n")));
+        expect(Probe.CANDIDATE.equals(Probe.versionField(Probe.CANDIDATE+"\n")));
+        for (String v : new String[]{"", "NBTevo_E15413AX", "NBTevo_D15252I", "NBTevo_E15413A NBT2",
+                "NBTevo_E15413A-test", "(NBTevo_E15413A)", "NBTevo_E15413A\nextra",
+                "NBTevo_E15413A.2", "NBTevo_E15413A\0", "NBTevo_E15413A\n\n"}) {
             unit.version = v;
             refused(() -> Probe.inspect(unit));
         }

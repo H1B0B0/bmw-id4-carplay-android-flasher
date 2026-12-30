@@ -32,20 +32,27 @@ public final class Probe {
         Unapproved(String version) { firmware = version; }
     }
 
+    // Accept exactly one complete version field. Never extract a plausible prefix from a label.
+    private static final Pattern VERSION_FIELD =
+        Pattern.compile("(NBTevo_[A-Z][0-9]{5}[A-Z])(?:\\r?\\n)?");
+    public static String versionField(String value) {
+        if (value == null) return null;
+        Matcher match = VERSION_FIELD.matcher(value);
+        return match.matches() ? match.group(1) : null;
+    }
+
     public static void inspect(Reader unit) throws IOException {
         if (!"0".equals(unit.read(Query.ROOT).trim()) ||
             !unit.read(Query.OS).startsWith("QNX ")) throw new IOException();
         for (Query q : new Query[]{Query.EVO, Query.ID4, Query.USER_DATA})
             unit.read(q); // Non-zero command status must throw.
-        Matcher versions = Pattern.compile("\\bNBT\\w+\\b").matcher(unit.read(Query.VERSION));
+        String version = versionField(unit.read(Query.VERSION));
         for (Query q : new Query[]{Query.AA_DIR, Query.CP_DIR, Query.SPACE}) {
             try { unit.read(q); } catch (IOException optional) { /* unknown */ }
         }
         unit.read(Query.VIDEO);
         unit.read(Query.ACP);
-        if (!versions.find()) throw new IOException();
-        String version = versions.group();
-        if (versions.find() || !version.matches("NBTevo_[A-Z][0-9]{5}[A-Z]")) throw new IOException();
+        if (version == null) throw new IOException();
         if (!CANDIDATE.equals(version)) throw new Unapproved(version);
         // Family and release only. No verified HWEL reader or production writer.
     }

@@ -12,7 +12,7 @@ import static java.nio.file.StandardOpenOption.*;
 import static org.id4.studio.Payload.*;
 
 /** Local POSIX transaction lab, deliberately outside Android source sets.
- * Only two supported baseline states: absent or pristine pinned pair.
+ * Only two supported baseline states: absent or pristine pinned selection.
  */
 final class DiskLab {
     enum Op { INSTALL, REMOVE, RESTORE }
@@ -123,10 +123,11 @@ final class DiskLab {
     private Shape shape(Path base, String app) throws IOException {
         Path dir = base.resolve(app);
         if (Files.notExists(dir, NOFOLLOW_LINKS)) return Shape.ABSENT;
+        require(pkg.apps.contains(app));
         check(dir, DIR);
         Set<String> expected = new HashSet<>();
         for (String name : pkg.files.keySet()) if (name.startsWith(app + "/")) expected.add(name);
-        if (app.equals("NbtAad4")) expected.add(app + "/wifi");
+        if (pkg.wifi && app.equals("NbtAad4")) expected.add(app + "/wifi");
         try (var walk = Files.walk(dir)) {
             for (Path p : (Iterable<Path>)walk::iterator) {
                 if (p.equals(dir)) continue;
@@ -147,16 +148,17 @@ final class DiskLab {
     }
 
     void verify(Path base, boolean installed) throws IOException {
+        pkg.checkSelection();
         check(base, DIR);
         for (String app : APPS)
-            require(shape(base, app) == (installed ? Shape.FULL : Shape.ABSENT));
+            require(shape(base, app) == (installed && pkg.apps.contains(app) ? Shape.FULL : Shape.ABSENT));
     }
 
     private void snapshot(Path source, Path dest, boolean full) throws IOException {
         mkdir(dest);
         if (full) {
-            for (String app : APPS) mkdir(dest.resolve(app));
-            mkdir(dest.resolve("NbtAad4/wifi"));
+            for (String app : pkg.apps) mkdir(dest.resolve(app));
+            if (pkg.wifi) mkdir(dest.resolve("NbtAad4/wifi"));
             for (var file : pkg.files.entrySet()) {
                 String name = file.getKey();
                 byte[] bytes = source == null ? file.getValue() : Files.readAllBytes(source.resolve(name));
@@ -180,19 +182,19 @@ final class DiskLab {
         // Validate both sides before touching either. Restart from observed disk state.
         for (String app : APPS) shape(live, app);
         if (full) verify(work, true);
-        for (String app : APPS) {
+        for (String app : pkg.apps) {
             Path marker = Path.of(app, app + ".manifest");
             if (full) move(work.resolve(marker), work.resolve(app + ".manifest"));
             else if (shape(live, app) == Shape.FULL)
                 move(live.resolve(marker), work.resolve(app + ".manifest"));
         }
-        for (String app : APPS) {
+        for (String app : pkg.apps) {
             Shape observed = shape(live, app);
             if (full && observed == Shape.ABSENT) move(work.resolve(app), live.resolve(app));
             if (!full && observed == Shape.DARK) move(live.resolve(app), work.resolve(app));
             hook.hit(app.equals(APPS.get(0)) ? Step.FIRST : Step.SECOND);
         }
-        if (full) for (String app : APPS) {
+        if (full) for (String app : pkg.apps) {
             if (shape(live, app) == Shape.DARK)
                 move(work.resolve(app + ".manifest"), live.resolve(app).resolve(app + ".manifest"));
             hook.hit(Step.MANIFEST);
@@ -209,6 +211,7 @@ final class DiskLab {
 
     State apply(int seq, Op op, boolean consent, long available, Hook hook) throws IOException {
         require(consent);
+        pkg.checkSelection();
         try (var ch = lockChannel(); var lock = ch.lock()) {
             State last = read();
             require(last.phase != Phase.PENDING);
@@ -247,6 +250,7 @@ final class DiskLab {
 
     State reconnect(boolean consent, Hook hook) throws IOException {
         require(consent);
+        pkg.checkSelection();
         try (var ch = lockChannel(); var lock = ch.lock()) {
             State s = read();
             if (s.phase != Phase.PENDING) {

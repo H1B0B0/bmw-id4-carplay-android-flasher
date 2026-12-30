@@ -251,6 +251,7 @@ class MainActivity : StudioSurface() {
             val target = ip.text.toString().trim()
             if (runCatching { EnetIdentity.gateway(target) }.isFailure) {
                 result.setText(R.string.no_gateway)
+                evidence = Evidence()
                 evidence.reason = Evidence.Reason.ENET_UNKNOWN
                 offerExport()
             } else {
@@ -336,7 +337,15 @@ class MainActivity : StudioSurface() {
                 step(R.string.read_failed, {
                     try { reader().inspect(fingerprint, bytes) }
                     finally { bytes.fill(0) }
-                }) { finishGuide(getString(R.string.detected)) }
+                }) {
+                    val version = evidence.observedVersion
+                    if (evidence.pathsObserved && version != null) {
+                        finishGuide(getString(R.string.detected, version))
+                    } else {
+                        evidence.reason = Evidence.Reason.SSH_INCOMPLETE
+                        finishGuide(getString(R.string.partial, getString(R.string.unread)))
+                    }
+                }
             }
         }
         button(R.string.home) { password.text?.clear(); home() }
@@ -376,6 +385,9 @@ class MainActivity : StudioSurface() {
                 when {
                     error is LinkIssue -> result.setText(error.reason)
                     error is Probe.Unapproved -> finishGuide(getString(R.string.unsupported, error.firmware))
+                    error != null && failure == R.string.read_failed && evidence.authenticated == true ->
+                        finishGuide(getString(R.string.partial,
+                            evidence.observedVersion ?: getString(R.string.unread)))
                     error != null -> result.setText(failure)
                     else -> next()
                 }

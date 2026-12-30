@@ -10,7 +10,7 @@
     <string name="idle">Aucune connexion initiée.</string>
     <string name="waiting">Vérification…</string>
     <string name="failed">Échec. Vérifiez le fichier ou le réseau Ethernet, la clé et les accès. Aucune installation.</string>
-    <string name="detected">NBT Evo ID4 · NBTevo_E15413A\nHWEL inconnu. Installation bloquée.</string>
+    <string name="detected">Logiciel Evo · %1$s\nDossiers ID4 présents. Interface active et HWEL inconnus. Installation bloquée.</string>
     <string name="home">Retour au véhicule</string>
     <string name="updates">Mises à jour</string>
     <string name="privacy">Vérification manuelle via GitHub, hors session SSH. Aucune donnée du véhicule envoyée. Un changement de clé après la bêta 1 impose une réinstallation.</string>
@@ -25,7 +25,7 @@
     <string name="offline">Réseau indisponible ou vérification en échec. Aucune mise à jour installée. Consultez les notes officielles.</string>
     <string name="link">Vérifier l’adaptateur sans SSH</string>
     <string name="route">Route Ethernet locale détectée. Aucun contact avec le véhicule pour le moment.</string>
-    <string name="unsupported">Firmware observé · %1$s. Version non validée, installation bloquée.</string>
+    <string name="unsupported">Logiciel observé · %1$s\nVersion non validée. Interface active et HWEL inconnus. Installation bloquée.</string>
     <string name="prepare">1 / 4   Identifier le poste</string>
     <string name="check_model">À l’arrêt, sous alimentation stable, continuez uniquement si un NBT Evo avec iDrive 4 est confirmé. En cas de doute ou de NBT classique, arrêtez-vous.</string>
     <string name="confirm_model">J’ai confirmé NBT Evo ID4</string>
@@ -61,7 +61,7 @@
     <string name="classic">HU_NBT · NBT classique déclaré. Non pris en charge.</string>
     <string name="evo">NBT Evo déclaré · Firmware %1$s</string>
     <string name="unread">inconnu</string>
-    <string name="family_only">Données de diagnostic non authentifiées. ID4, HWEL, RAM et intégrité logicielle non confirmés. Installation bloquée.</string>
+    <string name="family_only">Indication ENET non authentifiée. Interface active, HWEL, RAM et intégrité logicielle non confirmés. Installation bloquée.</string>
     <string name="report">Exporter le rapport de compatibilité</string>
     <string name="warning">Les tickets GitHub sont publics. Relisez ce JSON avant partage. La valeur null signifie inconnu. Enregistrer ne crée aucun ticket.</string>
     <string name="save">Choisir la destination</string>
@@ -96,4 +96,5 @@
     <string name="credit_line">Kordoff / Cars Done · Android Auto et les menus sont réservés aux usages non commerciaux.</string>
     <string name="fetching">Vérification hors ligne des 26 fichiers intégrés…</string>
     <string name="recheck">Revérifier</string>
+    <string name="partial">Lecture SSH partielle · Logiciel %1$s\nInterface active et HWEL inconnus. Installation bloquée.</string>
 </resources>

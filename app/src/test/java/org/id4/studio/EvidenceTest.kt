@@ -34,12 +34,15 @@ class EvidenceTest {
         assertEquals("UNAUTHENTICATED_ENET", JSONObject(e.json("0.1.0",34,false)).getString("evidence"))
         e.authenticated = true
         e.key = true
+        e.record(Probe.Query.ROOT,"0")
         e.record(Probe.Query.OS,"QNX node 6.5.0 armle")
         listOf(Probe.Query.EVO,Probe.Query.ID4,Probe.Query.USER_DATA).forEach { e.record(it,"") }
         e.record(Probe.Query.VERSION,Probe.CANDIDATE)
         e.reason = Evidence.Reason.HARDWARE_UNPROVEN
         val json = JSONObject(e.json("0.1.0-beta.1",34,false))
-        assertEquals("NBT_EVO_ID4",json.getString("type"))
+        assertEquals("EVO",json.getString("type"))
+        assertTrue(json.getBoolean("id4PathsObserved"))
+        for (key in listOf("activeHmi","hmiVersion","HWEL","ramMiB")) assertTrue(json.isNull(key))
         assertEquals(Probe.CANDIDATE,json.getString("firmware"))
         assertFalse(json.getBoolean("installAllowed"))
     }

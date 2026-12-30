@@ -39,9 +39,12 @@ final class LoopbackRig implements AutoCloseable {
     private Session session;
     private ChannelSftp files;
 
-    LoopbackRig(Path workspace) throws Exception {
+    LoopbackRig(Path workspace) throws Exception { this(workspace,null); }
+
+    LoopbackRig(Path workspace, Set<String> selection) throws Exception {
         this.workspace = workspace;
-        pkg = new Payload("-",Path.of(System.getProperty("id4.inventory")));
+        Payload original = new Payload("-",Path.of(System.getProperty("id4.inventory")));
+        pkg = selection == null ? original : original.selection(selection);
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         identity = generator.generateKeyPair();
@@ -155,8 +158,8 @@ final class LoopbackRig implements AutoCloseable {
         // This method can only address this test's local SFTP instance. The input is inert.
         if (!consent || !permittedFixture) throw new IOException("Fixture refused");
         files.mkdir("/inbox");
-        for (String folder : List.of("NbtAad4","NbtAad4/wifi","NbtCarPlay4"))
-            files.mkdir("/inbox/"+folder);
+        for (String folder : pkg.apps) files.mkdir("/inbox/"+folder);
+        if (pkg.wifi) files.mkdir("/inbox/NbtAad4/wifi");
         for (var entry : pkg.files.entrySet()) {
             String name = "/inbox/"+entry.getKey();
             byte[] data = entry.getValue().clone();

@@ -15,6 +15,58 @@ final class Payload {
     final String identity;
     long bytes;
 
+    private static final Set<String> AA = Set.of(
+        "NbtAad4/.installed-by-nbt-aad", "NbtAad4/NbtAad4.manifest", "NbtAad4/NbtAad4.xml",
+        "NbtAad4/NbtAad4_ALL_Images.zip", "NbtAad4/NbtAad4_ALL_Texts.zip", "NbtAad4/VERSION",
+        "NbtAad4/aa.sh", "NbtAad4/libNbtAad4.so", "NbtAad4/nbt-aad-id4");
+    private static final Set<String> ADD_CARPLAY = Set.of(
+        "NbtAad4/nbt-carplay", "NbtCarPlay4/.installed-by-nbt-aad", "NbtCarPlay4/NbtCarPlay4.manifest",
+        "NbtCarPlay4/NbtCarPlay4.xml", "NbtCarPlay4/NbtCarPlay4_ALL_Images.zip",
+        "NbtCarPlay4/NbtCarPlay4_ALL_Texts.zip", "NbtCarPlay4/libNbtCarPlay4.so");
+    private static final Set<String> WIFI = Set.of(
+        "NbtAad4/nbt-wifi", "NbtAad4/wifi/wifi-firmware.pack");
+
+    private final boolean originalFixture;
+    final List<String> apps;
+    final boolean wifi;
+
+    /** Only full inert fixtures can be projected into one of the two catalog profiles. */
+    Payload selection(Set<String> paths) throws IOException {
+        require(originalFixture && paths != null);
+        Set<String> choice = new HashSet<>(paths);
+        Set<String> combined = new HashSet<>(AA);
+        combined.addAll(ADD_CARPLAY);
+        require(choice.equals(AA) || choice.equals(combined));
+        return new Payload(this, choice);
+    }
+
+    private Payload(Payload original, Set<String> choice) throws IOException {
+        originalFixture = false;
+        wifi = false;
+        apps = choice.equals(AA) ? List.of("NbtAad4") : APPS;
+        for (String name : choice) {
+            byte[] data = ("inert test data " + name).getBytes(UTF_8);
+            require(Arrays.equals(original.files.get(name), data));
+            files.put(name, data);
+            hashes.put(name, sha(data));
+            bytes += data.length;
+        }
+        // Sorted path list binds both journal and backup receipts to this exact selection.
+        identity = original.identity + "-selection-" + sha(String.join("\n", files.keySet()).getBytes(UTF_8));
+    }
+
+    // Reject attempts to change the plan or substitute bytes after selection.
+    void checkSelection() throws IOException {
+        Set<String> paths = new HashSet<>(AA);
+        if (apps.contains("NbtCarPlay4")) paths.addAll(ADD_CARPLAY);
+        if (wifi) paths.addAll(WIFI);
+        require(paths.equals(files.keySet()) && paths.equals(hashes.keySet()));
+        if (!wifi) for (String name : paths) {
+            byte[] data = ("inert test data " + name).getBytes(UTF_8);
+            require(Arrays.equals(files.get(name), data) && sha(data).equals(hashes.get(name)));
+        }
+    }
+
     static void require(boolean ok) throws IOException {
         if (!ok) throw new IOException("Lab invariant failed");
     }
@@ -34,6 +86,9 @@ final class Payload {
 
     Payload(String archive, Path inventory) throws IOException {
         boolean fixture = archive.equals("-");
+        originalFixture = fixture;
+        apps = APPS;
+        wifi = true;
         var pins = Files.readAllLines(inventory);
         require(pins.size() == 26);
         identity = (fixture ? "fixture-" : Catalog.AACP.digest) +
@@ -60,6 +115,7 @@ final class Payload {
             }
         }
         require(files.size() == 18);
+        checkSelection();
         for (String app : APPS)
             require(files.containsKey(app + "/.installed-by-nbt-aad") &&
                 files.containsKey(app + "/" + app + ".manifest"));

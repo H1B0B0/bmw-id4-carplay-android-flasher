@@ -10,7 +10,7 @@
     <string name="idle">No connection initiated.</string>
     <string name="waiting">Checking…</string>
     <string name="failed">Check failed. Verify the file or Ethernet, key and access. No installation.</string>
-    <string name="detected">NBT Evo ID4 · NBTevo_E15413A\nHWEL unknown. Installation locked.</string>
+    <string name="detected">Evo software · %1$s\nID4 folders found. Active interface and HWEL unknown. Installation locked.</string>
     <string name="home">Back to vehicle</string>
     <string name="updates">App updates</string>
     <string name="privacy">Manual check via GitHub, outside SSH sessions. No vehicle data sent. Beta 1 may require reinstalling when signing keys change.</string>
@@ -25,7 +25,7 @@
     <string name="offline">Network unavailable or verification failed. No update installed. Check the official release notes.</string>
     <string name="link">Check adapter without SSH</string>
     <string name="route">Local Ethernet route found. No vehicle contact yet.</string>
-    <string name="unsupported">Observed firmware · %1$s. Unverified version, installation locked.</string>
+    <string name="unsupported">Observed software · %1$s\nUnapproved version. Active interface and HWEL unknown. Installation locked.</string>
     <string name="prepare">1 / 4   Check your head unit</string>
     <string name="check_model">Park with stable power. Only proceed for a confirmed NBT Evo with iDrive 4. Stop for classic NBT or unknown units.</string>
     <string name="confirm_model">I confirmed NBT Evo ID4</string>
@@ -61,7 +61,7 @@
     <string name="classic">HU_NBT · Classic NBT reported. Unsupported.</string>
     <string name="evo">NBT Evo reported · Firmware %1$s</string>
     <string name="unread">unknown</string>
-    <string name="family_only">Unauthenticated diagnostic data. ID4, HWEL, RAM and software integrity remain unverified. Installation locked.</string>
+    <string name="family_only">ENET provides an unauthenticated indication only. Active interface, HWEL, RAM and software integrity unknown. Installation locked.</string>
     <string name="report">Export compatibility report</string>
     <string name="warning">GitHub issues are public. Review this JSON before sharing. Null means unknown. Saving does not create an issue.</string>
     <string name="save">Choose destination</string>
@@ -96,4 +96,5 @@
     <string name="credit_line">Kordoff / Cars Done · Noncommercial use only for Android Auto and the menus.</string>
     <string name="fetching">Checking the 26 embedded files offline…</string>
     <string name="recheck">Check again</string>
+    <string name="partial">Partial SSH checks · Software %1$s\nActive interface and HWEL unknown. Installation locked.</string>
 </resources>

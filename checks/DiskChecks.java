@@ -166,6 +166,7 @@ public final class DiskChecks {
         interruptions();
         processCrash();
         RestoreProof.run();
+        SelectionChecks.run();
         System.out.println("Disk lab passed, 18 plugin files, " + refusals + " expected refusals/faults");
     }
 }
