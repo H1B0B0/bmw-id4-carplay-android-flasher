@@ -2,11 +2,13 @@
 
 [English](README.md) · [Sources](SOURCES.md) · [Tests et limites](EVIDENCE.md)
 
-**[Télécharger ID4 Studio Lab · Bêta 3 · APK Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Lab-0.1.0-beta.3.apk)**
+**[Télécharger ID4 Studio Lab · Bêta 4 · APK Android 11+](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.4/ID4-Studio-Lab-0.1.0-beta.4.apk)**
 
 Diagnostic en lecture seule et préparation du paquet Android Auto avec CarPlay facultatif de [Kordoff / Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP). Cette application ne modifie aucun fichier du véhicule. Le paquet complet est inclus dans l’APK et reste indépendant du client. Usage non commercial.
 
-Lab porte le nom de paquet `org.id4.studio.lab`. La [bêta 1](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/v0.1.0-beta.1) peut rester installée. **Si vous avez déjà Lab bêta 2**, exportez vos rapports puis désinstallez uniquement ID4 Studio Lab avant d’installer la bêta 3. La bêta 3 Lab utilise une clé de test à usage unique et ne se met pas à jour automatiquement. Vérifiez le [certificat et le SHA-256](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.3) avant installation.
+Lab porte le nom de paquet `org.id4.studio.lab`. La [bêta 1](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/v0.1.0-beta.1) peut rester installée. **Si vous avez déjà Lab bêta 2 ou 3**, exportez vos rapports puis désinstallez uniquement ID4 Studio Lab avant d’installer la bêta 4. La bêta 4 Lab utilise une clé de test à usage unique et ne se met pas à jour automatiquement. Vérifiez le [certificat et le SHA-256](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.4) avant installation.
+
+**Rapport v2.** La famille déclarée et les dossiers ID4 observés sont distingués de l’interface active. Le rapport garde la version logicielle si un contrôle ultérieur échoue. Le HWEL et la version du HMI actif restent inconnus. Les fonctions d’installation, de sauvegarde et de restauration du poste restent à développer pour Android. [Parcours en cinq minutes et critères de qualification](QUALIFICATION.md).
 
 ## Avant de rejoindre la voiture
 
@@ -42,7 +44,7 @@ La [page officielle de Bavarian](https://ssh.bavarian-aa.uk/) est accessible sur
 
 ## Modules
 
-La bêta 3 contient le [paquet intact de Kordoff / Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). Le téléphone vérifie la taille de 3 171 886 octets, le SHA-256, les chemins et les empreintes des 26 fichiers, dont les 18 fichiers des deux modules et leurs manifestes. Le contrôle est réalisé à chaque ouverture de **Modules** et la copie temporaire est ensuite supprimée. Aucun programme tiers n’est exécuté. Le catalogue fonctionne sans connexion au dépôt d’origine.
+La bêta 4 contient le [paquet intact de Kordoff / Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). Le téléphone vérifie la taille de 3 171 886 octets, le SHA-256, les chemins et les empreintes des 26 fichiers, dont les 18 fichiers des deux modules et leurs manifestes. Le contrôle est réalisé à chaque ouverture de **Modules** et la copie temporaire est ensuite supprimée. Aucun programme tiers n’est exécuté. Le catalogue fonctionne sans connexion au dépôt d’origine.
 
 **Voir les fichiers prévus** affiche 9 fichiers pour Android Auto, 16 avec CarPlay. Le plan exclut les deux fichiers de l’adaptateur Wi-Fi USB facultatif. Le choix reste local et ne modifie pas le ZIP. D’après le [guide de Kordoff](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/INSTALL.md), Android Auto utilise le Bluetooth du véhicule pour l’audio et les appels, même en USB. CarPlay dépend du dossier partagé avec Android Auto.
 
@@ -58,6 +60,6 @@ Utilisez JDK 17, Gradle 8.10.2, Android SDK 35 et build tools 35.0.0. Récupére
 
 ## Crédits et licences
 
-Adaptation en lecture seule de [installer/headunit.py](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/installer/headunit.py), Copyright (C) 2026 Kordoff @ Cars Done. Cette adaptation apporte une interface Kotlin/Java, une vérification stricte de clé, des contrôles plus restrictifs et un rapport de compatibilité. Le code Android est diffusé sous [GPL-3.0-only](upstream/LICENSE-GPL-3.0.txt), sans garantie. [Sources de la bêta 3](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.3/ID4-Studio-Sources.tar). Aucun logo de Cars Done repris.
+Adaptation en lecture seule de [installer/headunit.py](https://github.com/cars-done/NBT-EVO-ID4-AACP/blob/55ecde617c2fc496a0893a643c98ee1f75e1bea6/installer/headunit.py), Copyright (C) 2026 Kordoff @ Cars Done. Cette adaptation apporte une interface Kotlin/Java, une vérification stricte de clé, des contrôles plus restrictifs et un rapport de compatibilité. Le code Android est diffusé sous [GPL-3.0-only](upstream/LICENSE-GPL-3.0.txt), sans garantie. [Sources de la bêta 4](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.4/ID4-Studio-Sources.tar). Aucun logo de Cars Done repris.
 
 Android Auto et les menus d’origine restent sous [PolyForm Noncommercial 1.0.0](upstream/LICENSE.md). CarPlay et l’installateur sont sous GPLv3. Consultez et conservez les [notices](upstream/NOTICE.md) et [licences tierces](upstream/THIRD-PARTY-LICENSES.txt). Aucun droit supplémentaire n’est accordé sur les paquets d’origine.

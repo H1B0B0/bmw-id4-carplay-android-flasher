@@ -2,9 +2,9 @@
 
 ## ID4 Studio Lab
 
-Après la bêta 2, le tag `lab-v0.1.0-beta.3` est une prépublication de diagnostic autonome. Le paquet `org.id4.studio.lab` utilise sa propre clé à usage unique, sans autorisation de demander l’installation d’autres applications. Il est séparé du canal `org.id4.studio`, qui continue d’exiger les secrets du propriétaire pour les futurs tags. Le client de mise à jour de ce canal ignore les tags Lab. Les deux clés de test sont distinctes et ne permettent pas une mise à jour sur place.
+Le tag `lab-v0.1.0-beta.4` est une prépublication de diagnostic autonome. Le paquet `org.id4.studio.lab` utilise sa propre clé à usage unique, sans autorisation de demander l’installation d’autres applications. Il est séparé du canal `org.id4.studio`, qui continue d’exiger les secrets du propriétaire pour les futurs tags. Le client de mise à jour de ce canal ignore les tags Lab. Les clés de test de chaque bêta Lab sont distinctes et ne permettent pas une mise à jour sur place.
 
-The standalone Lab APK does not self-update. To reproduce the unsigned binary and run its tests, [stage the intact upstream ZIP from the source bundle](OFFLINE.md), then run `gradle --no-daemon -Pid4Name=0.1.0-beta.3 -Pid4Code=100003 :app:testLabUnitTest :app:assembleLab`. Only the binary with the published SHA-256 and signing certificate is the distributed APK.
+The standalone Lab APK does not self-update. To reproduce the unsigned binary and run its tests, [stage the intact upstream ZIP from the source bundle](OFFLINE.md), then run `gradle --no-daemon -Pid4Name=0.1.0-beta.4 -Pid4Code=100004 :app:testLabUnitTest :app:assembleLab`. Only the binary with the published SHA-256 and signing certificate is the distributed APK.
 
 ## Pour le propriétaire
 

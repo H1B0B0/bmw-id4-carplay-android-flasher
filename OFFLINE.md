@@ -2,7 +2,7 @@
 
 ## Français
 
-L’APK de la bêta 3 contient le ZIP manuel **inchangé** de Cars Done 1.7.2-beta, dans `assets/NBT-Evo-ID4-1.7.2-beta-manual.zip`. Le catalogue n’utilise aucun service externe, même au premier démarrage. Il contrôle l’archive intégrée et les 26 empreintes avant d’afficher les fichiers retenus. Aucun programme tiers n’est exécuté sur le téléphone. Les fichiers de la voiture restent inchangés.
+L’APK de la bêta 4 contient le ZIP manuel **inchangé** de Cars Done 1.7.2-beta, dans `assets/NBT-Evo-ID4-1.7.2-beta-manual.zip`. Le catalogue n’utilise aucun service externe, même au premier démarrage. Il contrôle l’archive intégrée et les 26 empreintes avant d’afficher les fichiers retenus. Aucun programme tiers n’est exécuté sur le téléphone. Les fichiers de la voiture restent inchangés.
 
 **Usage et diffusion non commerciaux uniquement pour l’ensemble distribué.** Copyright (C) 2026 Kordoff @ Cars Done et auteurs cités dans les notices. Android Auto et les menus relèvent de PolyForm Noncommercial 1.0.0. Le client Android, CarPlay et les autres éléments GPL conservent leurs droits respectifs. Les fichiers des adaptateurs sont inchangés et conservent leurs propres licences. Le logo de l’installateur Windows n’est pas repris. Dans l’application, ouvrez **Modules → Licences et crédits**. Les cinq textes complets sont disponibles hors ligne. Aucune garantie.
 
@@ -29,7 +29,7 @@ sha256sum -c SHA256SUMS
 tar -xzf id4-studio.tar.gz
 cd id4-studio
 sh checks/embed.sh "$PWD/../NBT-Evo-ID4-1.7.2-beta-manual.zip"
-gradle --no-daemon -Pid4Name=0.1.0-beta.3 -Pid4Code=100003 :app:testLabUnitTest :app:assembleLab
+gradle --no-daemon -Pid4Name=0.1.0-beta.4 -Pid4Code=100004 :app:testLabUnitTest :app:assembleLab
 ```
 
 This produces an unsigned APK. Gradle requires downloaded or cached dependencies. Keep the corresponding sources available alongside any further permitted distribution. Keep all notices and the individual licenses intact.
