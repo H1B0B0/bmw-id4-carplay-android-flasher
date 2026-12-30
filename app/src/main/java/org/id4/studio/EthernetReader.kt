@@ -14,7 +14,9 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.MessageDigest
 
+internal class LinkIssue(val reason: Int) : IOException()
 internal interface Diagnostics {
+    fun identify(gateway: String): EnetIdentity
     fun checkLocalLink()
     fun available()
     fun inspect(pin: String, password: ByteArray)
@@ -24,15 +26,42 @@ internal class EthernetReader(private val cm: ConnectivityManager) : Diagnostics
     private val address = InetAddress.getByAddress(byteArrayOf(169.toByte(), 254.toByte(), 199.toByte(), 99))
 
     @Suppress("DEPRECATION")
-    private fun ethernet() = cm.allNetworks.single { network ->
-        val caps = cm.getNetworkCapabilities(network) ?: return@single false
-        val link = cm.getLinkProperties(network) ?: return@single false
+    private fun ethernet(target: InetAddress = address): android.net.Network {
+        val wired = cm.allNetworks.filter { cm.getNetworkCapabilities(it)?.hasTransport(TRANSPORT_ETHERNET) == true }
+        if (wired.isEmpty()) throw LinkIssue(R.string.no_adapter)
+        if (wired.none { n -> cm.getLinkProperties(n)?.linkAddresses?.any { it.address is Inet4Address && it.address.isLinkLocalAddress && it.prefixLength == 16 } == true }) throw LinkIssue(R.string.no_ip)
+        return wired.singleOrNull { network ->
+        val caps = cm.getNetworkCapabilities(network) ?: return@singleOrNull false
+        val link = cm.getLinkProperties(network) ?: return@singleOrNull false
         caps.hasTransport(TRANSPORT_ETHERNET) && caps.hasCapability(NET_CAPABILITY_NOT_VPN) &&
             !caps.hasTransport(TRANSPORT_WIFI) && !caps.hasTransport(TRANSPORT_CELLULAR) &&
             link.linkAddresses.any { it.address is Inet4Address && it.address.isLinkLocalAddress &&
-                it.prefixLength == 16 && it.address != address } &&
+                it.prefixLength == 16 } && link.linkAddresses.none { it.address == target } &&
             link.routes.none { it.isDefaultRoute } &&
-            link.routes.any { !it.hasGateway() && it.destination.contains(address) }
+            link.routes.any { !it.hasGateway() && it.destination.contains(target) }
+        } ?: throw LinkIssue(R.string.bad_link)
+    }
+
+    override fun identify(gateway: String): EnetIdentity {
+        val target = EnetIdentity.gateway(gateway)
+        val network = ethernet(target)
+        return network.socketFactory.createSocket().use { socket ->
+            check(network == ethernet(target))
+            socket.connect(InetSocketAddress(target, 6801), 3000)
+            socket.soTimeout = 2000
+            val deadline = SystemClock.elapsedRealtime() + 6500
+            val input = object : java.io.FilterInputStream(socket.getInputStream()) {
+                private fun limit() {
+                    if (SystemClock.elapsedRealtime() >= deadline) throw IOException()
+                }
+                override fun read(): Int { limit(); return super.read() }
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    limit()
+                    return super.read(b, off, len)
+                }
+            }
+            EnetIdentity.identify(input, socket.getOutputStream())
+        }
     }
 
     override fun checkLocalLink() { ethernet() }

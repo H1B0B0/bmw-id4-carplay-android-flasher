@@ -64,4 +64,17 @@
     <string name="read_failed">Identification impossible. Connexion fermée. Faites vérifier séparément les accès et l’empreinte avant de réessayer.</string>
     <string name="finished">Diagnostic terminé</string>
     <string name="closed">Session fermée. Aucun changement. Débranchez le câble dès que possible en sécurité. La fermeture de cette session ne désactive pas un accès externe.</string>
+    <string name="enet">Identifier sans SSH</string>
+    <string name="enet_help">À l’arrêt, alimentation stable, reliez le téléphone à votre voiture par USB-C Ethernet et ENET. Vérifiez d’abord l’adaptateur. Android peut ne pas attribuer d’adresse. Aucun réglage automatique.</string>
+    <string name="no_adapter">Interface Ethernet absente. Vérifiez le mode hôte USB et l’alimentation de l’adaptateur.</string>
+    <string name="no_ip">Ethernet détecté, adresse 169.254.x.x/16 absente. Vérifiez les réglages Ethernet Android sur la liaison dédiée. Aucun partage ni réglage automatique.</string>
+    <string name="gateway">IPv4 confirmée de la passerelle</string>
+    <string name="enet_consent">Utilisez l’adresse de passerelle d’un rapport fiable. Ne la devinez pas. Seuls le nom du poste et, pour Evo, sa version logicielle sont demandés. Aucun VIN ni identifiant.</string>
+    <string name="enet_start">J’autorise cette lecture ENET</string>
+    <string name="no_gateway">Adresse locale de passerelle confirmée requise. Si elle est inconnue, arrêtez-vous.</string>
+    <string name="unknown">Poste inconnu ou réponse non reconnue. Aucune installation.</string>
+    <string name="classic">HU_NBT · NBT classique déclaré. Non pris en charge.</string>
+    <string name="evo">NBT Evo déclaré · Firmware %1$s</string>
+    <string name="unread">inconnu</string>
+    <string name="family_only">Données de diagnostic non authentifiées. ID4, HWEL, RAM et intégrité logicielle non confirmés. Installation bloquée.</string>
 </resources>

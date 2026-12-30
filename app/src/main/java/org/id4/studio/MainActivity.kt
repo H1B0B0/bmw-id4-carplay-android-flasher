@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
         body.removeAllViews()
         label(R.string.title, 30f)
         label(R.string.locked)
+        button(R.string.enet) { enet() }
         button(R.string.read) { guide() }
         button(R.string.demo) { simulation() }
         label(R.string.lab, 14f)
@@ -156,6 +157,35 @@ class MainActivity : AppCompatActivity() {
         result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
 
+    private fun enet() {
+        page(R.string.enet, R.string.enet_help)
+        button(R.string.link) {
+            step(R.string.bad_link, { reader().checkLocalLink() }) { result.setText(R.string.route) }
+        }
+        val ip = field(R.string.gateway)
+        label(R.string.enet_consent)
+        button(R.string.enet_start) {
+            val target = ip.text.toString().trim()
+            if (runCatching { EnetIdentity.gateway(target) }.isFailure) {
+                result.setText(R.string.no_gateway)
+            } else {
+                var identity: EnetIdentity? = null
+                step(R.string.unknown, { identity = reader().identify(target) }) {
+                    val id = requireNotNull(identity)
+                    page(R.string.enet, R.string.family_only)
+                    result.text = when (id.family) {
+                        EnetIdentity.Family.CLASSIC -> getString(R.string.classic)
+                        EnetIdentity.Family.EVO -> getString(R.string.evo, id.firmware ?: getString(R.string.unread))
+                        else -> getString(R.string.unknown)
+                    }
+                    if (id.family == EnetIdentity.Family.EVO) button(R.string.read) { guide() }
+                    button(R.string.home) { home() }
+                }
+            }
+        }
+        button(R.string.home) { home() }
+    }
+
     private fun guide() {
         page(R.string.prepare, R.string.check_model)
         button(R.string.confirm_model) {
@@ -226,6 +256,7 @@ class MainActivity : AppCompatActivity() {
                 if (isDestroyed || isFinishing) return@runOnUiThread
                 val error = outcome.exceptionOrNull()
                 when {
+                    error is LinkIssue -> result.setText(error.reason)
                     error is Probe.Unapproved -> finishGuide(getString(R.string.unsupported, error.firmware))
                     error != null -> result.setText(failure)
                     else -> next()

@@ -64,4 +64,17 @@
     <string name="read_failed">Identification failed. Connection closed. Verify access and the fingerprint independently before retrying.</string>
     <string name="finished">Diagnostic complete</string>
     <string name="closed">Session closed. No changes made. Disconnect the cable when safe. Closing this session does not disable external access.</string>
+    <string name="enet">Identify without SSH</string>
+    <string name="enet_help">Park safely with stable power. Connect USB-C Ethernet and ENET to your own car. Check the adapter first. Android may not assign an address. No automatic network changes.</string>
+    <string name="no_adapter">No Ethernet interface. Check USB host support and adapter power.</string>
+    <string name="no_ip">Ethernet present. Missing 169.254.x.x/16 address. Check Android Ethernet settings on a dedicated link. No tethering or automatic configuration.</string>
+    <string name="gateway">Confirmed gateway IPv4</string>
+    <string name="enet_consent">Use the gateway address from a trusted service report. No guessing or discovery. Read the radio system name and, for Evo, its software version only. No VIN or login.</string>
+    <string name="enet_start">I authorize this ENET read</string>
+    <string name="no_gateway">Confirmed local gateway required. Stop if unknown.</string>
+    <string name="unknown">Unknown unit or unsupported response. No installation.</string>
+    <string name="classic">HU_NBT · Classic NBT reported. Unsupported.</string>
+    <string name="evo">NBT Evo reported · Firmware %1$s</string>
+    <string name="unread">unknown</string>
+    <string name="family_only">Unauthenticated diagnostic data. ID4, HWEL, RAM and software integrity remain unverified. Installation locked.</string>
 </resources>

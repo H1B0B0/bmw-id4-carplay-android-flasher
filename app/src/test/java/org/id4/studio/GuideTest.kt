@@ -28,6 +28,7 @@ class GuideTest {
         var deny = true
         var secret: ByteArray? = null
         screen.diagnostics = object : Diagnostics {
+            override fun identify(gateway: String): EnetIdentity = throw IOException()
             override fun checkLocalLink() { calls.add("local") }
             override fun available() {
                 calls.add("greeting")
@@ -51,6 +52,11 @@ class GuideTest {
             }
             fail(screen.getString(id))
         }
+        tap(R.string.enet)
+        tap(R.string.enet_start)
+        awaitText(R.string.no_gateway)
+        assertTrue(calls.isEmpty())
+        tap(R.string.home)
         tap(R.string.read)
         assertNull(find(R.string.authorized))
         tap(R.string.confirm_model)
