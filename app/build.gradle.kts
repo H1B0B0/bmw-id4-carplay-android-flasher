@@ -9,6 +9,8 @@ android {
     namespace = "org.id4.studio"
     compileSdk = 35
     sourceSets.getByName("main").assets.srcDir(rootProject.file("upstream"))
+    // Host-only fault tests. No server, lab or SFTP transaction code in the APK.
+    sourceSets.getByName("test").java.srcDir(rootProject.file("checks"))
     defaultConfig {
         applicationId = "org.id4.studio"
         minSdk = 30
@@ -39,6 +41,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {
+        it.systemProperty("id4.inventory",rootProject.file("upstream/manual.sha256").absolutePath)
         it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         it.testLogging.showStandardStreams = System.getenv("ID4_RENDER") == "1"
         it.testLogging { events("passed", "failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
@@ -49,6 +52,7 @@ android {
 dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("com.github.mwiede:jsch:0.2.24")
+    testImplementation("org.apache.sshd:sshd-sftp:2.16.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }

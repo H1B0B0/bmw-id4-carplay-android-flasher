@@ -29,8 +29,12 @@ final class Payload {
     }
 
     Payload(String archive) throws IOException {
+        this(archive,Path.of("upstream/manual.sha256"));
+    }
+
+    Payload(String archive, Path inventory) throws IOException {
         boolean fixture = archive.equals("-");
-        var pins = Files.readAllLines(Path.of("upstream/manual.sha256"));
+        var pins = Files.readAllLines(inventory);
         require(pins.size() == 26);
         identity = (fixture ? "fixture-" : Catalog.AACP.digest) +
             sha(String.join("\n", pins).getBytes(UTF_8));
