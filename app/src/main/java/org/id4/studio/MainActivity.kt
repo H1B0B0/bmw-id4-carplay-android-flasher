@@ -42,13 +42,15 @@ class MainActivity : AppCompatActivity() {
     private fun reader() = diagnostics ?: EthernetReader(getSystemService(ConnectivityManager::class.java), evidence)
     private val worker = Executors.newSingleThreadExecutor()
     private val demo = Demo()
+    private val lab by lazy { PhoneLab(applicationContext) }
+    private fun recoveryPending() = demo.pending() || lab.blocked()
     private lateinit var body: LinearLayout
     private lateinit var result: TextView
     private val busy get() = active.get()
     companion object { private val active = java.util.concurrent.atomic.AtomicBoolean(false) }
     private val choose = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) perform(R.string.valid) {
-            check(contentResolver.openInputStream(uri)?.use { Catalog.AACP.matches(it) } == true)
+        if (uri != null) labTask {
+            requireNotNull(contentResolver.openInputStream(uri)).use { lab.prepare(it) }
         }
     }
 
@@ -99,14 +101,14 @@ class MainActivity : AppCompatActivity() {
         label(R.string.lab, 14f)
         label(R.string.archive, 21f)
         label(R.string.source)
-        button(R.string.choose) { choose.launch(arrayOf("*/*")) }
+        labMenu()
         result = label(R.string.idle)
         result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
         label(R.string.updates, 21f)
         label(R.string.privacy, 14f)
         val status = label(R.string.optional)
         button(R.string.check) {
-            if (demo.pending()) status.setText(R.string.pending_update)
+            if (recoveryPending()) status.setText(R.string.pending_update)
             else updateTask(status, { Updates.query(this) }) { offer ->
                 if (offer == null) status.setText(R.string.current)
                 else {
@@ -119,7 +121,7 @@ class MainActivity : AppCompatActivity() {
                                 MaterialAlertDialogBuilder(this).setMessage(R.string.install_update)
                                     .setNegativeButton(android.R.string.cancel, null)
                                     .setPositiveButton(android.R.string.ok) { _, _ ->
-                                        if (!busy && !demo.pending()) try {
+                                        if (!busy && !recoveryPending()) try {
                                             val uri = androidx.core.content.FileProvider.getUriForFile(
                                                 this, packageName + ".updates", file)
                                             startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
@@ -141,7 +143,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun <T> updateTask(status: TextView, work: () -> T, display: (T) -> Unit) {
-        if (demo.pending() || !active.compareAndSet(false, true)) return
+        if (recoveryPending() || !active.compareAndSet(false, true)) return
         status.setText(R.string.waiting)
         worker.execute {
             val answer = runCatching(work)
@@ -330,6 +332,53 @@ class MainActivity : AppCompatActivity() {
         page(R.string.finished, R.string.closed)
         result.text = message
         button(R.string.report) { export() }
+        label(R.string.source)
+        labMenu()
+        button(R.string.home) { home() }
+    }
+
+    private fun labMenu() {
+        button(R.string.choose) { choose.launch(arrayOf("*/*")) }
+        if (lab.exists()) button(R.string.resume_lab) { labTask { lab.open() } }
+    }
+
+    private fun labTask(task: () -> PhoneLab.State) {
+        if (!active.compareAndSet(false, true)) return
+        result.setText(R.string.waiting)
+        worker.execute {
+            val state = runCatching(task).getOrNull()
+            runOnUiThread {
+                active.set(false)
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                if (state == null) result.setText(R.string.package_error) else plan(state)
+            }
+        }
+    }
+
+    private fun plan(state: PhoneLab.State) {
+        page(R.string.plan, R.string.plan_detail)
+        result.setText(when {
+            state.pending -> R.string.interrupted
+            state.active == 3 -> R.string.installed
+            else -> R.string.empty
+        })
+        fun action(label: Int, operation: PhoneLab.Action) {
+            button(label) {
+                MaterialAlertDialogBuilder(this).setTitle(label).setMessage(R.string.phone_only)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        labTask { lab.apply(operation, true) }
+                    }.show()
+            }
+        }
+        if (state.pending) action(R.string.recover, PhoneLab.Action.RECOVER)
+        else {
+            if (state.active == 0) {
+                action(R.string.install, PhoneLab.Action.INSTALL)
+                action(R.string.drop, PhoneLab.Action.INTERRUPT)
+            } else action(R.string.remove, PhoneLab.Action.REMOVE)
+            if (state.backup != -1) action(R.string.restore, PhoneLab.Action.RESTORE)
+        }
         button(R.string.home) { home() }
     }
 

@@ -3,7 +3,7 @@
     <string name="locked">CarPlay + Android Auto  ·  Lecture seule\nInstallation bloquée. Matériel et récupération non vérifiés.</string>
     <string name="demo">Démo hors ligne</string>
     <string name="archive">01   Vérifier le paquet</string>
-    <string name="source">Kordoff / Cars Done · 1.7.2-beta\nChoisissez le ZIP manuel original. Seul son SHA-256 est vérifié.</string>
+    <string name="source">Cars Done 1.7.2-beta · Choisir le ZIP manuel original pour le vérifier et en conserver une copie privée sur le téléphone. Aucune exécution.</string>
     <string name="choose">Choisir le ZIP</string>
     <string name="read">Diagnostic guidé</string>
     <string name="pin">Empreinte SSH · SHA256:…</string>
@@ -30,7 +30,7 @@
     <string name="privacy">Vérification manuelle via GitHub, hors session SSH. Aucune donnée du véhicule envoyée. Un changement de clé après la bêta 1 impose une réinstallation.</string>
     <string name="optional">Aucun téléchargement automatique.</string>
     <string name="check">Rechercher une mise à jour</string>
-    <string name="pending_update">Terminez la récupération en démo.</string>
+    <string name="pending_update">Terminez la récupération en démo ou dans le plan local.</string>
     <string name="current">Aucune version compatible plus récente proposée.</string>
     <string name="available">Mise à jour disponible · %1$s</string>
     <string name="download">Télécharger et vérifier l’APK ?</string>
@@ -81,4 +81,9 @@
     <string name="warning">Les tickets GitHub sont publics. Relisez ce JSON avant partage. La valeur null signifie inconnu. Enregistrer ne crée aucun ticket.</string>
     <string name="save">Choisir la destination</string>
     <string name="saved">Rapport enregistré. Aucun envoi à GitHub.</string>
+    <string name="resume_lab">Reprendre le plan local</string>
+    <string name="plan">Plan local · Aucune écriture véhicule</string>
+    <string name="plan_detail">Cars Done 1.7.2-beta · 26 fichiers vérifiés, dont 18 fichiers des modules.\n1. Sauvegarder l’état virtuel.\n2. Préparer NbtAad4 et NbtCarPlay4 en simulation.\n3. Vérifier les deux manifestes et récupérer après interruption.\nVéhicule bloqué sans preuve matérielle, droits et récupération.</string>
+    <string name="phone_only">Modifier uniquement la simulation enregistrée sur ce téléphone ? Aucune connexion au véhicule.</string>
+    <string name="package_error">Vérifiez le ZIP original, l’espace libre et le journal local. Aucun changement sur véhicule.</string>
 </resources>

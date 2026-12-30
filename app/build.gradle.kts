@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "org.id4.studio"
     compileSdk = 35
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("upstream"))
     defaultConfig {
         applicationId = "org.id4.studio"
         minSdk = 30
@@ -20,6 +21,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {
+        System.getenv("ID4_TEST_ZIP")?.let { file -> it.systemProperty("id4.zip", file) }
         it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         it.testLogging { events("passed", "failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }

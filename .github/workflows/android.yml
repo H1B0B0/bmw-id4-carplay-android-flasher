@@ -28,6 +28,7 @@ jobs:
             https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/download/v1.7.2-beta/NBT-Evo-ID4-1.7.2-beta-manual.zip \
             -o "$RUNNER_TEMP/manual.zip"
           sh checks/run.sh "$RUNNER_TEMP/manual.zip"
+          echo "ID4_TEST_ZIP=$RUNNER_TEMP/manual.zip" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
           path: ~/.m2/repository/org/robolectric/android-all-instrumented
