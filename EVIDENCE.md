@@ -74,3 +74,15 @@ The [Android entry-point run](https://github.com/H1B0B0/bmw-id4-carplay-android-
 The real APK asset and the two lists displayed by the Android UI are checked offline. Only the two verified **lists of names** reach a separate, test-only transaction engine. Synthetic fixtures with the same paths are used for the 9-file and 16-file plans. The 18-file archive also has separate Linux disk tests. No payload program is executed. In the loopback tests the SFTP client performs the directory and manifest moves. A successful first directory rename is kept from the coordinator to model a missing acknowledgement. Backup copying, locking, durable journal storage and directory synchronization are performed locally on Linux. This does not prove remote atomicity, QNX durability, SFTP availability on a real unit, or support for restoring arbitrary existing installations. [Full scope and qualification procedure](QUALIFICATION.md).
 
 The [loopback move and offline replay run](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52778985882) tests disconnection during the transfer and after the first directory move. The coordinator reopens a pending transaction after reconnecting. The same tests run again with Gradle offline once dependencies are cached. This is a host test, without a physical Ethernet adapter.
+
+## Lab beta 4 release record
+
+[Release lab-v0.1.0-beta.4](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.4) at [7fbc4e6](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/commit/7fbc4e64f52555f21f80992bb6129c309562cb86). The [publication run](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52779682670) passed 183 checks and 153 expected refusals or faults on the full disk suite. Eighteen Android and integration tests passed on both debug and standalone Lab builds. Seven network and recovery tests passed a second time with Gradle offline. The runner verified the signed artifact and compared anonymous downloads of the APK and source archive byte for byte.
+
+- Android 11+, `org.id4.studio.lab`, version `0.1.0-beta.4-lab`, code `100004`
+- [APK](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.4/ID4-Studio-Lab-0.1.0-beta.4.apk) · 13,652,651 bytes · [checksum](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.4/ID4-Studio-Lab-0.1.0-beta.4.apk.sha256)
+- APK SHA-256 `0c951bf4e1cd3ef3751749a3fb64a87d487d4641bf3d2d17dfaecb75128c52a4`
+- Certificate SHA-256 `2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0`
+- [Accompanying source bundle](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.4/ID4-Studio-Sources.tar) · SHA-256 `e2d46bbde7d03166fc7b2036fa015c80fbc6c14d1bfe9e6f1bcaf751dceabef7`
+
+No real Ethernet adapter, vehicle, OEM software or QNX hardware was involved in these tests. A real installer, backup and recovery workflow is absent from the APK. See [qualification criteria](QUALIFICATION.md).
