@@ -39,9 +39,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-35 build-tools;35.0.0"
-      - run: ID4_RENDER=1 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
-      - run: gradle --no-daemon -Pid4Name=0.1.0-beta.2 -Pid4Code=100002 :app:testLabUnitTest :app:assembleLab
-        if: github.ref == 'refs/heads/main'
+      - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Check isolated lab APK
         run: |
           set -euo pipefail
@@ -57,6 +55,16 @@ jobs:
           archive: false
           path: ID4-Studio-Lab.apk
           if-no-files-found: error
+      - name: Test and assemble the standalone diagnostic
+        if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish ID4 Studio Lab 0.1.0 beta 2'
+        run: gradle --no-daemon -Pid4Name=0.1.0-beta.2 -Pid4Code=100002 :app:testLabUnitTest :app:assembleLab
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish ID4 Studio Lab 0.1.0 beta 2'
+        with:
+          name: isolated-diagnostic
+          path: app/build/outputs/apk/lab/app-lab-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
       - name: Resolve requested version
         id: version
         if: github.ref_type == 'tag' && github.event_name == 'push'
@@ -163,3 +171,81 @@ jobs:
           } > notes
           gh release create "$TAG" "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
             --title "ID4 Studio $TAG · Diagnostic" --notes-file notes "${flags[@]}"
+
+  publish-lab:
+    needs: debug
+    if: github.repository == 'H1B0B0/bmw-id4-carplay-android-flasher' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish ID4 Studio Lab 0.1.0 beta 2'
+    permissions:
+      contents: write
+    concurrency: id4-android-publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: lab-v0.1.0-beta.2
+      APK: ID4-Studio-Lab-0.1.0-beta.2.apk
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-diagnostic
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "build-tools;35.0.0"
+      - name: Verify non-debuggable Lab identity and sign with one-time test certificate
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          unsigned=app-lab-unsigned.apk
+          "$tools/aapt" dump badging "$unsigned" > badging
+          grep -F "package: name='org.id4.studio.lab' versionCode='100002' versionName='0.1.0-beta.2-lab'" badging
+          if grep -Eq 'application-debuggable|REQUEST_INSTALL_PACKAGES' badging; then exit 1; fi
+          ks="$RUNNER_TEMP/lab.p12"
+          trap 'rm -f "$ks"' EXIT
+          export ONETIME="$(openssl rand -hex 32)"
+          keytool -genkeypair -keystore "$ks" -storetype PKCS12 -storepass:env ONETIME -alias lab \
+            -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=ID4 Studio Lab Diagnostic Beta 2'
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias lab --ks-pass env:ONETIME \
+            --v2-signing-enabled true --v3-signing-enabled true --out "$APK" "$unsigned"
+          "$tools/apksigner" verify --verbose --print-certs "$APK" > verified
+          grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' verified
+          sha256sum "$APK" > "$APK.sha256"
+      - name: Publish only this diagnostic tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fp=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' verified)
+          [[ "$fp" =~ ^[a-f0-9]{64}$ ]]
+          sha256sum -c "$APK.sha256"
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha | grep -Fx "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq length | grep -x 0
+          {
+            echo "## [Télécharger l’APK Android 11+](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK)"
+            echo
+            echo "Diagnostic en lecture seule. Détection ENET sur câble dédié, diagnostic SSH déjà autorisé, rapport JSON manuel et contrôle du ZIP Cars Done. Aucun accès activé, aucune écriture véhicule. Tests logiciels uniquement."
+            echo
+            echo "Application séparée de la bêta 1. Signature de test à usage unique. Si une ancienne version Lab de test est déjà installée, exportez vos rapports puis désinstallez uniquement Lab avant de changer de signature."
+            echo
+            echo "Read-only diagnostic client. No automatic SSH activation, no installation on a vehicle and no hardware validation. Separate one-time Lab signer, no in-place upgrade."
+            echo
+            echo "APK SHA-256 $(cut -d' ' -f1 "$APK.sha256")"
+            echo
+            echo "Certificate SHA-256 $fp"
+            echo
+            echo "Source $GITHUB_SHA · [Guide FR](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/README.fr.md) · [Kordoff / Cars Done](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/upstream)"
+          } > notes
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"
+          gh release create "$TAG" "$APK" "$APK.sha256" --verify-tag --prerelease --latest=false \
+            --repo "$GITHUB_REPOSITORY" --title "ID4 Studio Lab · 0.1.0 bêta 2 · Diagnostic" --notes-file notes
+      - name: Re-download publicly without credentials and verify the exact bytes
+        run: |
+          set -euo pipefail
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK"
+          mkdir public
+          curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url" -o "public/$APK"
+          curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url.sha256" -o "public/$APK.sha256"
+          cmp "$APK.sha256" "public/$APK.sha256"
+          cmp "$APK" "public/$APK"
+          cd public
+          sha256sum -c "$APK.sha256"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"

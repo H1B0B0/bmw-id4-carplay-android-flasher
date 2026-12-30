@@ -13,7 +13,6 @@ Reviewed reference [v1.7.2-beta, 55ecde6](https://github.com/cars-done/NBT-EVO-I
 3. Validate a durable backup and recovery journal bound to the same unit and key. Stage and read back bytes on the same filesystem. Test rename semantics and publish manifests last. Two separate directory renames are not a single atomic transaction.
 4. Exercise every interruption point, including lost acknowledgements and phone process death, with explicit consent and verified restoration after reconnect. Verify removal preserves unrelated data. Until these tests pass, the Android SSH interface exposes only the fixed queries in Probe.java.
 
-The in-memory simulator models two directory switches and a recovery snapshot. It does not emulate QNX, SSH, flash durability, free space, plugin execution or the actual ZIP.
 
 ## Linux disk lab
 
@@ -25,12 +24,8 @@ A file lock serializes transactions. A read-back verified backup precedes a chec
 
 The checks include insufficient simulated capacity, tampering, real missing source at second rename, mid-switch disconnects, interruption during undo and a killed child JVM. The lab retains transaction directories until test teardown. It cannot model sudden loss of device power, QNX storage guarantees, untrusted concurrent hardware writers or actual SSH reconnection. The journal checksum detects accidental corruption and is not a signature.
 
-## Android lab delivery
+## Android diagnostic
 
-[Build f454161](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52768046270) tested the 26-entry archive, 18 plugin files, synthetic ENET and SSH data, report redaction and both UI locales. The Android lab persisted a simulated partial operation and recovered in a fresh object using the same private storage. The abrupt JVM termination test is specific to the Linux lab. Neither is proof of QNX durability.
+Lab beta 2 uses the separate package `org.id4.studio.lab`. The installation and failure-injection tests reside in checks/ only. Real Android operations are Ethernet inspection, a single opt-in HSFZ request with user-confirmed follow-up, pinned SSH diagnostics, report export and local ZIP verification. No phone, USB adapter or head unit was used for these tests.
 
-- Application ID `org.id4.studio.lab`, separate from beta 1
-- APK SHA-256 `8360d2211b55a23fa21fe9d38c050b78a0ae3a5c0a7b831564f0d592952b35e7`
-- Lab certificate SHA-256 `0b7946853ffacea6e739b85951cf857b73e92bb38b27f3dab5049e7a1eb7871f`
-
-The manual ENET address is mandatory. The radio may not implement these diagnostic fields, or it may reply in a different representation. The client will not guess, scan the network, or infer the iDrive generation from a family label. A missing field in the JSON report means unknown. No private raw output is exported.
+The discovery parser requires one valid response within 1.6 seconds. It may return no suggestion on some gateways. An address or firmware string is not a trusted hardware profile. Compare the reported family against independent service documentation and never assume another car has the same hardware.

@@ -1,5 +1,11 @@
 # Publication Android · Android releases
 
+## ID4 Studio Lab
+
+Le tag `lab-v0.1.0-beta.2` est une prépublication de diagnostic autonome. Le paquet `org.id4.studio.lab` utilise sa propre clé à usage unique, sans autorisation de demander l’installation d’autres applications. Il est séparé du canal `org.id4.studio`, qui continue d’exiger les secrets du propriétaire pour les futurs tags. Le client de mise à jour de ce canal ignore les tags Lab.
+
+The standalone Lab APK does not self-update. To reproduce the unsigned binary and run its tests, set ID4_TEST_ZIP to the absolute path of the original upstream manual archive, then run `gradle --no-daemon -Pid4Name=0.1.0-beta.2 -Pid4Code=100002 :app:testLabUnitTest :app:assembleLab`. Only the binary with the published SHA-256 and signing certificate is the distributed APK.
+
 ## Pour le propriétaire
 
 La bêta de diagnostic initiale porte une signature jetable. Vérifiez la note de sa publication. Avec cette signature, aucune mise à jour sur place ne sera possible après la bêta 1. Après vérification de la provenance et du certificat de la nouvelle version, il faudra désinstaller la première application puis installer la nouvelle. La désinstallation efface les données locales. Les versions suivantes doivent conserver la même clé propriétaire.
