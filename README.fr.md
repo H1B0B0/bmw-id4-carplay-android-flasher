@@ -8,13 +8,29 @@
 
 Cette première bêta a une signature à usage unique. Pour passer à la version signée par le propriétaire, il faudra une réinstallation manuelle après vérification de la nouvelle signature.
 
+## ID4 Studio Lab · Essai en cinq minutes
+
+**[Télécharger ID4 Studio Lab pour Android](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52768046270/artifacts/18248477040)** · Artefact temporaire GitHub, connexion requise.
+
+Lab est une application de test distincte de la bêta 1. Téléchargez **ID4-Studio-Lab.apk** dans les artefacts de la [CI Android](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) avec un compte GitHub. Sa signature de test peut changer. Les deux applications peuvent cohabiter. Lab ne propose aucune mise à jour automatique.
+
+- **Avant le départ** · Si possible, relevez dans un rapport fiable l’IPv4 locale de la passerelle ENET de votre propre véhicule. Ce n’est pas l’adresse SSH du poste. Ne la devinez pas. Sans cette adresse, la lecture ENET est indisponible.
+- **0–2 min** · Véhicule à l’arrêt et sous alimentation stable, sur une liaison dédiée autorisée, branchez USB-C Ethernet puis ENET–OBD. Dans **Identifier sans SSH**, touchez **Vérifier l’adaptateur sans SSH**. Android peut ne pas obtenir d’IPv4 169.254.x.x/16. Aucun changement réseau automatique. Si la route manque, arrêtez-vous.
+- **2–3 min** · Confirmez la passerelle et autorisez la lecture. Le nom du poste et éventuellement la version Evo sont les seules données demandées. Les réponses peuvent être absentes. Une indication Evo ne valide ni ID4 ni le HWEL. Le NBT classique est exclu.
+- **3–4 min** · Uniquement si Evo ID4 est confirmé indépendamment et SSH root déjà autorisé avec empreinte fiable, ouvrez le diagnostic guidé. Sinon arrêtez-vous au résultat ENET.
+- **4–5 min** · Touchez **Exporter le rapport de compatibilité**, vérifiez l’aperçu et choisissez la destination. Le JSON contient un résumé et des champs limités. null signifie inconnu. Les deux méthodes produisent des rapports distincts. Aucun envoi ni ticket automatique. Vérifiez le contenu avant tout partage public. Débranchez après la fin de la session.
+
+**Installation réelle refusée** sur toutes les configurations actuelles. Il manque une identification matérielle probante (variante, HWEL, mémoire), la validation du logiciel et des droits sur les deux dossiers, ainsi qu’une preuve de sauvegarde et récupération sur banc physique. Même une version connue n’autorise pas l’installation.
+
+**Plan local facultatif** · Depuis l’accueil ou le résultat SSH, sélectionnez le ZIP manuel d’origine. Lab en vérifie les 26 fichiers, dont les 18 des modules. Le ZIP est conservé dans le stockage privé. Le journal persistant représente les deux dossiers virtuels et leur état précédent. Une coupure simulée peut être récupérée après réouverture via **Reprendre le plan local**. Aucun binaire exécuté et aucune sauvegarde réelle de la voiture. Les tests Linux vérifient séparément les renommages sur disque. [Sources et limites](SOURCES.md).
+
 ## Diagnostic guidé sur la branche main
 
 Ce parcours est en développement, absent de la bêta 1 publiée. Touchez **Diagnostic guidé**, confirmez le modèle puis vérifiez la liaison locale. À l’étape 3, **Comprendre l’accès temporaire** propose d’ouvrir uniquement la page officielle dans le navigateur. Ce choix est facultatif. Revenez avec Retour. Aucune action automatique au retour.
 
 Avec autorisation et empreinte indépendante, **Accès autorisé · Vérifier SSH** lit uniquement le début du message SSH sur la destination fixe. Une réponse ne prouve pas l’identité. **Lire via Ethernet** contrôle la clé avant authentification, lit les informations du poste puis ferme la session. La fermeture ne révoque pas un accès tiers. Aucune activation automatique, installation ni écriture. Une intégration externe demanderait une interface officiellement documentée et autorisée par son auteur.
 
-## Premier essai sur Nothing Phone en cinq minutes
+## Bêta 1 publiée · Premier essai sur Nothing Phone
 
 **Avant tout branchement**, vérifiez sur le dossier d’entretien ou un rapport d’identification existant si votre propre unité est un NBT classique ou un NBT Evo avec iDrive 4. En cas de doute, faites confirmer la référence matérielle par un professionnel et restez en démo. Un NBT classique est exclu.
 
@@ -42,7 +58,7 @@ Le [banc de test Linux](EVIDENCE.md) utilise des fichiers temporaires. Il simule
 
 Ouvrez **Démo hors ligne**. Annulez une installation, simulez une coupure réseau puis annulez l’opération interrompue. Essayez ensuite une installation, une désinstallation et une restauration. Chaque changement demande confirmation. Le disque et les sauvegardes sont fictifs, en mémoire, et disparaissent à la recréation de l’activité. La démo ne se connecte à aucun appareil.
 
-Sur l’accueil, choisissez le fichier original `NBT-Evo-ID4-1.7.2-beta-manual.zip` de la [publication de Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). Le sélecteur de documents Android donne accès au fichier choisi. L’application compare son SHA-256 à celui de l’auteur, sans extraction ni exécution, avec une limite de 128 Mio.
+Sur l’accueil, choisissez le fichier original `NBT-Evo-ID4-1.7.2-beta-manual.zip` de la [publication de Cars Done](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). Le sélecteur de documents Android donne accès au fichier choisi. La bêta 1 compare son SHA-256 à celui de l’auteur, sans extraction ni exécution, avec une limite de 128 Mio.
 
 ```
 48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5
@@ -69,7 +85,7 @@ sh checks/run.sh
 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-Les contrôles JVM couvrent les refus et la récupération simulée. Robolectric ouvre l’application et teste la démo. Si la CI réussit, elle dépose l’APK de débogage dans **id4-read-only-debug**. Aucun essai physique sur téléphone, adaptateur ou unité. Voir les [limites techniques](EVIDENCE.md).
+Les contrôles JVM couvrent les refus et la récupération simulée. Robolectric ouvre l’application et teste la démo. Si la CI réussit, elle dépose l’APK de débogage dans **ID4-Studio-Lab.apk**. Aucun essai physique sur téléphone, adaptateur ou unité. Voir les [limites techniques](EVIDENCE.md).
 
 ## Crédits et licences
 

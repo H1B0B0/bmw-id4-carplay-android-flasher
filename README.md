@@ -8,13 +8,29 @@
 
 This diagnostic beta has a one-time signing key. Moving to an owner-signed build requires a manual reinstall after verifying its new certificate.
 
+## ID4 Studio Lab · Five-minute check
+
+**[Download ID4 Studio Lab for Android](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52768046270/artifacts/18248477040)** · Temporary GitHub artifact, sign-in required.
+
+Lab installs alongside beta 1. Download **ID4-Studio-Lab.apk** in [Android Actions](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/workflows/android.yml) while signed into GitHub. Test signatures can change. Lab does not self-update.
+
+- **Before leaving** · Obtain the authorized vehicle gateway IPv4 from a trusted report. This is distinct from the head unit SSH address. Do not guess. Without this address ENET identification is unavailable.
+- **0–2 min** · Park with stable power. Use dedicated USB-C Ethernet and ENET–OBD. In **Identify without SSH**, check the adapter. Android may lack a link-local 169.254.x.x/16 address. Stop if no route is available. No automatic network changes.
+- **2–3 min** · Confirm the gateway and consent to the targeted read. Only the radio system name and, for Evo, software version are requested. Replies may be unavailable. Evo alone cannot establish ID4 or HWEL. Classic NBT is excluded.
+- **3–4 min** · Only follow the SSH guide with independent confirmation of Evo ID4, existing root authorization and a trusted fingerprint.
+- **4–5 min** · Choose **Export compatibility report**, review and save the JSON. Null means unknown. Each diagnostic produces a separate report. No automatic submission. Review before public sharing. Disconnect after the session ends.
+
+**All current configurations block installation.** Hardware variant, HWEL, memory, software behavior, folder permissions and physical backup and recovery still require evidence. A known software string is insufficient.
+
+**Optional local plan** · Select the manual ZIP from home or after SSH. Lab checks all 26 entries including 18 plugin files. It keeps the ZIP privately and journals two virtual plugin states with a previous snapshot. Simulate a drop and choose **Open saved plan** after reopening. No binary execution or vehicle backup. Linux separately tests real directory moves. [Sources and limits](SOURCES.md).
+
 ## Guided diagnostic on main
 
 This development flow is absent from the published beta 1. Tap **Guided diagnostic**, confirm the model and check the local route. At step 3, **About temporary access** optionally opens the official information page in the browser after confirmation. Use Back to return. No action runs on return.
 
 With authorization and an independent fingerprint, **Authorized · Check SSH** reads only the start of the greeting at the fixed endpoint. A response does not prove identity. **Read via Ethernet** checks the host key before authentication, reads identification data and closes the session. Disconnecting does not revoke third-party access. No automatic activation, installation or vehicle writes. Any external integration would require an officially documented interface and authorization from its author.
 
-## Five-minute check on a Nothing Phone
+## Published beta 1 · Nothing Phone check
 
 **Before connecting anything**, check an existing service or identification report for your own head unit. Confirm NBT Evo with iDrive 4. Classic NBT is excluded. If uncertain, have a qualified technician confirm the part number and stay in the offline demo.
 
@@ -42,7 +58,7 @@ The [Linux lab](EVIDENCE.md) uses temporary files and tests recovery after simul
 
 Open **Offline demo**. Cancel an installation, simulate a network loss, then undo the interrupted operation. Try installing, removing and restoring. Each change needs confirmation. The disk, files and backup are fictional and disappear when the activity is recreated. The demo never opens a socket.
 
-On the main screen, select the unmodified `NBT-Evo-ID4-1.7.2-beta-manual.zip` from the [upstream release](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). The app reads up to 128 MiB using the Android document picker. It compares all bytes against the publisher’s SHA-256, without extracting or running anything.
+On the main screen, select the unmodified `NBT-Evo-ID4-1.7.2-beta-manual.zip` from the [upstream release](https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta). Beta 1 reads up to 128 MiB using the Android document picker. It compares all bytes against the publisher’s SHA-256, without extracting or running anything.
 
 ```
 48e5e56c31e22937bc0c421a8cbdf399b0e7732d78e187a47f5b5f64e947fdf5
@@ -69,7 +85,7 @@ sh checks/run.sh
 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The JVM checks cover rejection and simulated recovery. Robolectric launches the activity and tests the demo. Successful CI uploads a debug APK under **id4-read-only-debug**. No phone, Ethernet adapter or physical head unit has been validated. See [engineering notes](EVIDENCE.md) for what remains.
+The JVM checks cover rejection and simulated recovery. Robolectric launches the activity and tests the demo. Successful CI uploads a debug APK under **ID4-Studio-Lab.apk**. No phone, Ethernet adapter or physical head unit has been validated. See [engineering notes](EVIDENCE.md) for what remains.
 
 ## Credits and terms
 
