@@ -51,13 +51,35 @@ internal object Updates {
         return best
     }
 
+    class NoInternet : IOException()
+
+    internal fun allowed(caps: android.net.NetworkCapabilities): Boolean =
+        caps.hasCapability(NET_CAPABILITY_VALIDATED) && caps.hasCapability(NET_CAPABILITY_INTERNET) &&
+        caps.hasCapability(NET_CAPABILITY_NOT_VPN) && !caps.hasTransport(TRANSPORT_VPN) &&
+        !caps.hasTransport(TRANSPORT_ETHERNET) &&
+        (caps.hasTransport(TRANSPORT_WIFI) || caps.hasTransport(TRANSPORT_CELLULAR))
+
+    internal fun redirect(origin: String, location: String): URL {
+        val url = URL(location)
+        check(origin != API && url.protocol == "https" && url.port == -1 && url.userInfo == null &&
+            url.host == "release-assets.githubusercontent.com" && url.ref == null)
+        return url
+    }
+
+    fun module(context: Context, read: (InputStream) -> Unit) =
+        request(context, ModuleAudit.URL, read)
+
     private fun request(context: Context, url: String, read: (InputStream) -> Unit) {
         val cm = context.getSystemService(ConnectivityManager::class.java)
-        val net = cm.activeNetwork ?: throw IOException()
-        val caps = cm.getNetworkCapabilities(net) ?: throw IOException()
-        check(caps.hasCapability(NET_CAPABILITY_VALIDATED) && !caps.hasTransport(TRANSPORT_ETHERNET))
+        val net = cm.activeNetwork ?: throw NoInternet()
+        fun guard() {
+            if (net != cm.activeNetwork || cm.getNetworkCapabilities(net)?.let(::allowed) != true)
+                throw NoInternet()
+        }
+        guard()
         var destination = URL(url)
         repeat(3) {
+            guard()
             check(destination.protocol == "https" && destination.userInfo == null && destination.port == -1)
             val connection = net.openConnection(destination) as HttpsURLConnection
             try {
@@ -67,10 +89,16 @@ internal object Updates {
                 connection.useCaches = false
                 connection.setRequestProperty("User-Agent", "ID4-Studio")
                 when (connection.responseCode) {
-                    200 -> { connection.inputStream.use(read); return }
+                    200 -> {
+                        guard()
+                        if (url == ModuleAudit.URL)
+                            check(connection.contentLengthLong in listOf(-1L, ModuleAudit.SIZE))
+                        connection.inputStream.use(read)
+                        guard()
+                        return
+                    }
                     301, 302, 307, 308 -> {
-                        destination = URL(connection.getHeaderField("Location"))
-                        check(url != API && destination.host == "release-assets.githubusercontent.com")
+                        destination = redirect(url, connection.getHeaderField("Location") ?: throw IOException())
                     }
                     else -> throw IOException()
                 }

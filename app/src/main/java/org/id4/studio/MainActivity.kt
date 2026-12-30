@@ -37,23 +37,10 @@ class MainActivity : StudioSurface() {
 
     private fun reader() = diagnostics ?: EthernetReader(getSystemService(ConnectivityManager::class.java), evidence)
     private val worker = Executors.newSingleThreadExecutor()
-    private var audited: ModuleAudit.Report? = null
     private var latest: Evidence? = null
     override val busy get() = active.get()
     companion object { private val active = java.util.concurrent.atomic.AtomicBoolean(false) }
-    private val choose = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            audited = null
-            modules()
-            var report: ModuleAudit.Report? = null
-            step(R.string.package_error, {
-                report = requireNotNull(contentResolver.openInputStream(uri)).use { ModuleAudit(this).inspect(it) }
-            }) {
-                audited = report
-                modules()
-            }
-        }
-    }
+    internal var moduleSource: (((java.io.InputStream) -> Unit) -> Unit)? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -77,31 +64,106 @@ class MainActivity : StudioSurface() {
         result.visibility = View.GONE
     }
 
-    override fun modules() {
+    private enum class Action { OPEN, PREPARE, REMOVE }
+
+    override fun modules() { packageAction(Action.OPEN) }
+
+    private fun packageAction(action: Action) {
+        if (!active.compareAndSet(false,true)) return
         start(2)
         label(R.string.modules,28f)
         group {
-            label(R.string.pair,21f)
-            label(R.string.source,15f)
+            label(R.string.aa_name,21f)
             status()
-            val report = audited
-            result.text = if (report == null) getString(R.string.unchecked)
-                else getString(R.string.audit_ok,report.files,report.pluginBytes)
-            button(R.string.choose) { choose.launch(arrayOf("*/*")) }
-            button(R.string.cars_done) {
-                try {
-                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta")))
-                } catch (_: Exception) { result.setText(R.string.no_browser) }
+            result.setText(if (action == Action.PREPARE) R.string.fetching else R.string.waiting)
+            val bar = com.google.android.material.progressindicator.LinearProgressIndicator(this)
+            bar.isIndeterminate = true
+            (result.parent as android.view.ViewGroup).addView(bar)
+        }
+        worker.execute {
+            val answer = runCatching {
+                val store = ModuleAudit(applicationContext)
+                when (action) {
+                    Action.OPEN -> store.cached()
+                    Action.PREPARE -> store.prepare(moduleSource ?: { consume ->
+                        Updates.module(applicationContext,consume)
+                    })
+                    Action.REMOVE -> { store.forget(); null }
+                }
+            }
+            runOnUiThread {
+                active.set(false)
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                val message = when {
+                    answer.exceptionOrNull() is Updates.NoInternet -> R.string.no_internet
+                    answer.isFailure && action == Action.OPEN -> R.string.invalid_saved
+                    answer.isFailure && action == Action.REMOVE -> R.string.remove_failed
+                    answer.isFailure -> R.string.package_error
+                    action == Action.REMOVE -> R.string.removed
+                    else -> R.string.unchecked
+                }
+                catalog(answer.getOrNull(),message)
+            }
+        }
+    }
+
+    private fun catalog(report: ModuleAudit.Report?, message: Int) {
+        start(2)
+        label(R.string.modules,28f)
+        val prefs = getSharedPreferences("projection",MODE_PRIVATE)
+        val carPlay = prefs.getBoolean("carPlay",false)
+        group {
+            label(R.string.aa_name,22f)
+            label(R.string.source,14f)
+            status()
+            if (report == null) {
+                result.setText(message)
+                button(R.string.prepare_phone) { packageAction(Action.PREPARE) }
+                label(R.string.download_info,14f)
+            } else {
+                result.text = getString(R.string.audit_ok,report.files)
+                val summary = label(R.string.selection,16f)
+                fun refresh(selected: Boolean) {
+                    val plan = report.plan(selected)
+                    summary.text = getString(R.string.selection,
+                        getString(if (selected) R.string.pair else R.string.aa_name), plan.size,
+                        plan.sumOf { it.size })
+                }
+                refresh(carPlay)
+                toggle(R.string.add_carplay,carPlay) { selected ->
+                    prefs.edit().putBoolean("carPlay",selected).apply()
+                    refresh(selected)
+                }
+                label(R.string.plan_help,14f)
+                button(R.string.plan_detail) {
+                    val entries = report.plan(prefs.getBoolean("carPlay",false))
+                    val text = entries.joinToString("\n") { it.path } + "\n\nSHA-256 · ZIP\n" + report.sha
+                    MaterialAlertDialogBuilder(this).setTitle(R.string.plan_detail).setMessage(text)
+                        .setPositiveButton(android.R.string.ok,null).show()
+                }
             }
         }
         group {
             label(R.string.required,20f)
             label(R.string.hold,15f)
-            audited?.let { label(R.string.digest,13f).apply {
-                text = "SHA-256\n" + it.sha
-                setTextIsSelectable(true)
-            } }
+            button(R.string.enet) { enet() }
+        }
+        group {
+            label(R.string.credit_line,14f)
+            button(R.string.terms) {
+                val names = arrayOf("NOTICE.md","LICENSE.md","LICENSE-GPL-3.0.txt",
+                    "GPL-PERMISSIONS.md","THIRD-PARTY-LICENSES.txt")
+                MaterialAlertDialogBuilder(this).setTitle(R.string.terms).setItems(names) { _, i ->
+                    val text = assets.open(names[i]).bufferedReader().use { it.readText() }
+                    MaterialAlertDialogBuilder(this).setTitle(names[i]).setMessage(text)
+                        .setPositiveButton(android.R.string.ok,null).show()
+                }.show()
+            }
+            if (report != null) button(R.string.forget) {
+                MaterialAlertDialogBuilder(this).setMessage(R.string.forget_detail)
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.forget) { _, _ -> packageAction(Action.REMOVE) }.show()
+            }
         }
     }
 
@@ -317,10 +379,6 @@ class MainActivity : StudioSurface() {
                 active.set(false)
                 if (isDestroyed || isFinishing) return@runOnUiThread
                 val error = outcome.exceptionOrNull()
-                if (failure == R.string.package_error) {
-                    if (error == null) next() else result.setText(failure)
-                    return@runOnUiThread
-                }
                 if (error is LinkIssue) {
                     evidence.route = false
                     evidence.ethernet = error.reason != R.string.no_adapter
@@ -337,10 +395,8 @@ class MainActivity : StudioSurface() {
                         else -> Evidence.Reason.SSH_INCOMPLETE
                     }
                 } else {
-                    if (failure != R.string.package_error) {
-                        evidence.ethernet = true
-                        evidence.route = true
-                    }
+                    evidence.ethernet = true
+                    evidence.route = true
                     if (failure == R.string.no_ssh) evidence.greeting = true
                     if (failure == R.string.read_failed) evidence.reason = Evidence.Reason.HARDWARE_UNPROVEN
                 }

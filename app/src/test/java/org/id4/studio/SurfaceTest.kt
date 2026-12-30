@@ -18,9 +18,26 @@ import org.robolectric.annotation.GraphicsMode
 class SurfaceTest {
     @Test @Config(qualifiers = "fr-w390dp-h844dp-mdpi") fun frenchLaunch() = render(390,844)
     @Test @Config(qualifiers = "en-w320dp-h640dp-night-mdpi") fun smallDarkLaunch() = render(320,640)
+    @Test @Config(qualifiers = "fr-w392dp-h860dp-mdpi") fun androidAutoCatalog() = render(392,860)
     private fun render(w: Int,h: Int) {
         val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val view = screen.findViewById<View>(android.R.id.content)
+        if (w == 392) {
+            fun texts(v: View): List<android.widget.TextView> = when(v) {
+                is android.view.ViewGroup -> (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
+                is android.widget.TextView -> listOf(v)
+                else -> emptyList()
+            }
+            fun find(id: Int) = texts(view).firstOrNull { it.text.toString() == screen.getString(id) }
+            requireNotNull(find(R.string.archive)).performClick()
+            for (i in 0 until 200) {
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                if (find(R.string.prepare_phone) != null) break
+                Thread.sleep(10)
+            }
+            assertNotNull(find(R.string.prepare_phone))
+            assertNotNull(find(R.string.required))
+        }
         view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY))
         view.layout(0,0,w,h)

@@ -132,7 +132,42 @@ class GuideTest {
         assertEquals("identity",calls.last())
         tap(R.string.home)
         tap(R.string.archive)
-        assertNotNull(find(R.string.unchecked))
+        awaitText(R.string.unchecked)
         assertNotNull(find(R.string.required))
+        assertNull(shadowOf(screen).nextStartedActivity)
+        var requests = 0
+        screen.moduleSource = { requests++; throw Updates.NoInternet() }
+        tap(R.string.prepare_phone)
+        awaitText(R.string.no_internet)
+        assertEquals(1,requests)
+        assertNull(shadowOf(screen).nextStartedActivity)
+        System.getProperty("id4.zip")?.let { path ->
+            screen.moduleSource = { consume ->
+                requests++
+                java.io.File(path).inputStream().use(consume)
+            }
+            tap(R.string.prepare_phone)
+            awaitText(R.string.add_carplay)
+            assertEquals(2,requests)
+            assertTrue(labels().any { it.text.startsWith("Android Auto\n9 ") })
+            tap(R.string.add_carplay)
+            assertTrue(labels().any { it.text.startsWith("Android Auto + CarPlay\n16 ") })
+            tap(R.string.plan_detail)
+            dialog(DialogInterface.BUTTON_POSITIVE)
+            screen.onBackPressedDispatcher.onBackPressed()
+            tap(R.string.archive)
+            awaitText(R.string.add_carplay)
+            assertEquals(2,requests)
+            assertTrue(labels().any { it.text.startsWith("Android Auto + CarPlay\n16 ") })
+            tap(R.string.forget)
+            dialog(DialogInterface.BUTTON_NEGATIVE)
+            assertNotNull(find(R.string.forget))
+            tap(R.string.forget)
+            dialog(DialogInterface.BUTTON_POSITIVE)
+            awaitText(R.string.removed)
+            assertTrue(find(R.string.add_carplay) == null)
+            assertEquals(2,requests)
+            assertNull(shadowOf(screen).nextStartedActivity)
+        }
     }
 }

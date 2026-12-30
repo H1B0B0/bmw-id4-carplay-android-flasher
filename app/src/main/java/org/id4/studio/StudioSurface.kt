@@ -203,9 +203,22 @@ abstract class StudioSurface : AppCompatActivity() {
         return view
     }
 
+    protected fun toggle(id: Int, checked: Boolean, change: (Boolean) -> Unit) {
+        val toggle = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
+            setText(id)
+            setTextColor(getColor(R.color.ink))
+            textSize = 16f
+            minHeight = 48.dp
+            switchPadding = 12.dp
+            isChecked = checked
+            setOnCheckedChangeListener { _, value -> change(value) }
+        }
+        (container ?: body).addView(toggle,cell(4))
+    }
+
     protected fun button(id: Int, click: () -> Unit): MaterialButton {
         val secondary = id in setOf(R.string.home,R.string.learn,R.string.releases,
-            R.string.cars_done,R.string.link)
+            R.string.plan_detail,R.string.forget,R.string.terms,R.string.link)
         val view = MaterialButton(this).apply {
             setText(id)
             isAllCaps = false
