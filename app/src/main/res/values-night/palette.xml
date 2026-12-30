@@ -1,0 +1,11 @@
+<resources>
+    <bool name="light_system">false</bool>
+    <color name="background">#0A1219</color>
+    <color name="paper">#14212D</color>
+    <color name="ink">#E7F2FB</color>
+    <color name="muted">#ABC1CF</color>
+    <color name="accent">#6FE0CA</color>
+    <color name="on_accent">#002F2C</color>
+    <color name="soft">#164A48</color>
+    <color name="edge">#2A404D</color>
+</resources>

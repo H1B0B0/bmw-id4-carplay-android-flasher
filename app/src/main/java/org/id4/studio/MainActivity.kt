@@ -2,18 +2,14 @@ package org.id4.studio
 
 import android.net.ConnectivityManager
 import android.os.Bundle
-import android.text.InputType
-import android.view.WindowManager
 import android.view.View
-import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputEditText
 import java.util.concurrent.Executors
 
-class MainActivity : AppCompatActivity() {
+import android.widget.TextView
+
+class MainActivity : StudioSurface() {
     internal var diagnostics: Diagnostics? = null
     private var evidence = Evidence()
     private var pendingReport: String? = null
@@ -41,79 +37,98 @@ class MainActivity : AppCompatActivity() {
 
     private fun reader() = diagnostics ?: EthernetReader(getSystemService(ConnectivityManager::class.java), evidence)
     private val worker = Executors.newSingleThreadExecutor()
-    private val demo = Demo()
-    private val lab by lazy { PhoneLab(applicationContext) }
-    private fun recoveryPending() = demo.pending() || lab.blocked()
-    private lateinit var body: LinearLayout
-    private lateinit var result: TextView
-    private val busy get() = active.get()
+    private var audited: ModuleAudit.Report? = null
+    private var latest: Evidence? = null
+    override val busy get() = active.get()
     companion object { private val active = java.util.concurrent.atomic.AtomicBoolean(false) }
     private val choose = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) labTask {
-            requireNotNull(contentResolver.openInputStream(uri)).use { lab.prepare(it) }
+        if (uri != null) {
+            audited = null
+            modules()
+            var report: ModuleAudit.Report? = null
+            step(R.string.package_error, {
+                report = requireNotNull(contentResolver.openInputStream(uri)).use { ModuleAudit(this).inspect(it) }
+            }) {
+                audited = report
+                modules()
+            }
         }
     }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (resources.displayMetrics.density * 22).toInt()
-            setPadding(pad, pad, pad, pad)
-        }
-        setContentView(ScrollView(this).apply {
-            fitsSystemWindows = true
-            addView(body)
-        })
         home()
     }
 
-    private fun label(id: Int, size: Float = 16f) = TextView(this).apply {
-        setText(id)
-        textSize = size
-        setPadding(0, 20, 0, 20)
-        body.addView(this)
-    }
-
-    private fun button(id: Int, click: () -> Unit) = MaterialButton(this).apply {
-        setText(id)
-        setOnClickListener { if (!busy) click() }
-        body.addView(this)
-    }
-
-    private fun field(title: Int, secret: Boolean = false) = TextInputEditText(this).apply {
-        setHint(title)
-        isSaveEnabled = false
-        importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO
-        inputType = InputType.TYPE_CLASS_TEXT or
-            (if (secret) InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
-        body.addView(this)
-    }
-
-    private fun home() {
-        body.removeAllViews()
-        label(R.string.title, 30f)
-        label(R.string.locked)
-        button(R.string.enet) { enet() }
-        button(R.string.read) { guide() }
-        button(R.string.demo) { simulation() }
-        label(R.string.lab, 14f)
-        label(R.string.archive, 21f)
-        label(R.string.source)
-        labMenu()
-        result = label(R.string.idle)
-        result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
-        label(R.string.updates, 21f)
-        if (packageName.endsWith(".lab")) {
-            label(R.string.lab_channel)
-            return
+    override fun home() {
+        start(1)
+        hero { enet() }
+        label(R.string.locked,15f)
+        choice(R.string.read,R.string.guide_detail,R.drawable.ic_shield) { guide() }
+        choice(R.string.archive,R.string.module_detail,R.drawable.ic_archive) { modules() }
+        val record = latest
+        if (record != null) {
+            choice(R.string.report,R.string.last_read,R.drawable.ic_save) {
+                evidence = record
+                export()
+            }
         }
+        status()
+        result.visibility = View.GONE
+    }
+
+    override fun modules() {
+        start(2)
+        label(R.string.modules,28f)
+        group {
+            label(R.string.pair,21f)
+            label(R.string.source,15f)
+            status()
+            val report = audited
+            result.text = if (report == null) getString(R.string.unchecked)
+                else getString(R.string.audit_ok,report.files,report.pluginBytes)
+            button(R.string.choose) { choose.launch(arrayOf("*/*")) }
+            button(R.string.cars_done) {
+                try {
+                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/cars-done/NBT-EVO-ID4-AACP/releases/tag/v1.7.2-beta")))
+                } catch (_: Exception) { result.setText(R.string.no_browser) }
+            }
+        }
+        group {
+            label(R.string.required,20f)
+            label(R.string.hold,15f)
+            audited?.let { label(R.string.digest,13f).apply {
+                text = "SHA-256\n" + it.sha
+                setTextIsSelectable(true)
+            } }
+        }
+    }
+
+    override fun about() {
+        start(3)
+        label(R.string.info,28f)
+        group {
+            label(R.string.title,21f)
+            label(R.string.lab_channel,15f).apply {
+                val name = packageManager.getPackageInfo(packageName,0).versionName.orEmpty()
+                text = name + if (packageName.endsWith(".lab")) "\n" + text else ""
+            }
+            label(R.string.credits,15f)
+            button(R.string.releases) {
+                try {
+                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(Updates.SITE)))
+                } catch (_: Exception) { result.setText(R.string.no_browser) }
+            }
+        }
+        status()
+        if (packageName.endsWith(".lab")) return
+        label(R.string.updates,21f)
         label(R.string.privacy, 14f)
         val status = label(R.string.optional)
         button(R.string.check) {
-            if (recoveryPending()) status.setText(R.string.pending_update)
-            else updateTask(status, { Updates.query(this) }) { offer ->
+            updateTask(status, { Updates.query(this) }) { offer ->
                 if (offer == null) status.setText(R.string.current)
                 else {
                     status.text = getString(R.string.available, offer.tag)
@@ -125,7 +140,7 @@ class MainActivity : AppCompatActivity() {
                                 MaterialAlertDialogBuilder(this).setMessage(R.string.install_update)
                                     .setNegativeButton(android.R.string.cancel, null)
                                     .setPositiveButton(android.R.string.ok) { _, _ ->
-                                        if (!busy && !recoveryPending()) try {
+                                        if (!busy) try {
                                             val uri = androidx.core.content.FileProvider.getUriForFile(
                                                 this, packageName + ".updates", file)
                                             startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
@@ -138,16 +153,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-        button(R.string.releases) {
-            try {
-                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(Updates.SITE)))
-            } catch (_: Exception) { status.setText(R.string.offline) }
-        }
     }
 
     private fun <T> updateTask(status: TextView, work: () -> T, display: (T) -> Unit) {
-        if (recoveryPending() || !active.compareAndSet(false, true)) return
+        if (!active.compareAndSet(false, true)) return
         status.setText(R.string.waiting)
         worker.execute {
             val answer = runCatching(work)
@@ -164,6 +173,7 @@ class MainActivity : AppCompatActivity() {
     private fun perform(success: Int, task: () -> Unit) {
         if (busy) return
         if (!active.compareAndSet(false, true)) return
+        result.visibility = View.VISIBLE
         result.setText(R.string.waiting)
         worker.execute {
             val status = try { task(); getString(success) }
@@ -179,27 +189,36 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun page(title: Int, text: Int) {
-        body.removeAllViews()
-        (body.parent as ScrollView).scrollTo(0, 0)
-        label(title, 25f)
-        label(text)
-        result = label(R.string.idle)
-        result.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
-    }
-
     private fun enet() {
         evidence = Evidence()
         page(R.string.enet, R.string.enet_help)
         button(R.string.link) {
             step(R.string.bad_link, { reader().checkLocalLink() }) { result.setText(R.string.route) }
         }
+        val discover = button(R.string.find_gateway) {}
         val ip = field(R.string.gateway)
+        discover.setOnClickListener {
+            if (busy) return@setOnClickListener
+            MaterialAlertDialogBuilder(this).setTitle(R.string.find_gateway)
+                .setMessage(R.string.discovery_consent)
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.ask_once) { _, _ ->
+                    ip.text?.clear()
+                    evidence = Evidence()
+                    var suggested = ""
+                    step(R.string.no_answer, { suggested = reader().discover() }) {
+                        ip.setText(suggested)
+                        result.setText(R.string.suggested)
+                    }
+                }.show()
+        }
         label(R.string.enet_consent)
         button(R.string.enet_start) {
             val target = ip.text.toString().trim()
             if (runCatching { EnetIdentity.gateway(target) }.isFailure) {
                 result.setText(R.string.no_gateway)
+                evidence.reason = Evidence.Reason.ENET_UNKNOWN
+                offerExport()
             } else {
                 evidence = Evidence()
                 var identity: EnetIdentity? = null
@@ -213,7 +232,7 @@ class MainActivity : AppCompatActivity() {
                         else -> Evidence.Reason.ENET_UNKNOWN
                     }
                     page(R.string.enet, R.string.family_only)
-                    button(R.string.report) { export() }
+                    offerExport()
                     result.text = when (id.family) {
                         EnetIdentity.Family.CLASSIC -> getString(R.string.classic)
                         EnetIdentity.Family.EVO -> getString(R.string.evo, id.firmware ?: getString(R.string.unread))
@@ -298,6 +317,10 @@ class MainActivity : AppCompatActivity() {
                 active.set(false)
                 if (isDestroyed || isFinishing) return@runOnUiThread
                 val error = outcome.exceptionOrNull()
+                if (failure == R.string.package_error) {
+                    if (error == null) next() else result.setText(failure)
+                    return@runOnUiThread
+                }
                 if (error is LinkIssue) {
                     evidence.route = false
                     evidence.ethernet = error.reason != R.string.no_adapter
@@ -310,18 +333,18 @@ class MainActivity : AppCompatActivity() {
                     evidence.reason = when {
                         error is Probe.Unapproved -> Evidence.Reason.FIRMWARE_UNAPPROVED
                         failure == R.string.no_ssh -> Evidence.Reason.SSH_UNAVAILABLE
-                        failure == R.string.unknown -> Evidence.Reason.ENET_UNKNOWN
+                        failure == R.string.unknown || failure == R.string.no_answer -> Evidence.Reason.ENET_UNKNOWN
                         else -> Evidence.Reason.SSH_INCOMPLETE
                     }
                 } else {
-                    evidence.ethernet = true
-                    evidence.route = true
+                    if (failure != R.string.package_error) {
+                        evidence.ethernet = true
+                        evidence.route = true
+                    }
                     if (failure == R.string.no_ssh) evidence.greeting = true
                     if (failure == R.string.read_failed) evidence.reason = Evidence.Reason.HARDWARE_UNPROVEN
                 }
-                if (error != null && error !is Probe.Unapproved &&
-                    body.findViewWithTag<View>("export") == null)
-                    button(R.string.report) { export() }.tag = "export"
+                if (error != null && error !is Probe.Unapproved) offerExport()
                 when {
                     error is LinkIssue -> result.setText(error.reason)
                     error is Probe.Unapproved -> finishGuide(getString(R.string.unsupported, error.firmware))
@@ -335,87 +358,15 @@ class MainActivity : AppCompatActivity() {
     private fun finishGuide(message: String) {
         page(R.string.finished, R.string.closed)
         result.text = message
-        button(R.string.report) { export() }
-        label(R.string.source)
-        labMenu()
+        offerExport()
+        button(R.string.archive) { modules() }
         button(R.string.home) { home() }
     }
 
-    private fun labMenu() {
-        button(R.string.choose) { choose.launch(arrayOf("*/*")) }
-        if (lab.exists()) button(R.string.resume_lab) { labTask { lab.open() } }
-    }
-
-    private fun labTask(task: () -> PhoneLab.State) {
-        if (!active.compareAndSet(false, true)) return
-        result.setText(R.string.waiting)
-        worker.execute {
-            val state = runCatching(task).getOrNull()
-            runOnUiThread {
-                active.set(false)
-                if (isDestroyed || isFinishing) return@runOnUiThread
-                if (state == null) result.setText(R.string.package_error) else plan(state)
-            }
-        }
-    }
-
-    private fun plan(state: PhoneLab.State) {
-        page(R.string.plan, R.string.plan_detail)
-        result.setText(when {
-            state.pending -> R.string.interrupted
-            state.active == 3 -> R.string.installed
-            else -> R.string.empty
-        })
-        fun action(label: Int, operation: PhoneLab.Action) {
-            button(label) {
-                MaterialAlertDialogBuilder(this).setTitle(label).setMessage(R.string.phone_only)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok) { _, _ ->
-                        labTask { lab.apply(operation, true) }
-                    }.show()
-            }
-        }
-        if (state.pending) action(R.string.recover, PhoneLab.Action.RECOVER)
-        else {
-            if (state.active == 0) {
-                action(R.string.install, PhoneLab.Action.INSTALL)
-                action(R.string.drop, PhoneLab.Action.INTERRUPT)
-            } else action(R.string.remove, PhoneLab.Action.REMOVE)
-            if (state.backup != -1) action(R.string.restore, PhoneLab.Action.RESTORE)
-        }
-        button(R.string.home) { home() }
-    }
-
-    private fun simulation() {
-        body.removeAllViews()
-        label(R.string.demo, 28f)
-        label(R.string.synthetic)
-        label(when {
-            demo.pending() -> R.string.interrupted
-            demo.installed() -> R.string.installed
-            else -> R.string.empty
-        }, 20f)
-        fun action(id: Int, op: Demo.Action, fault: Demo.Fault = Demo.Fault.NONE) {
-            button(id) {
-                MaterialAlertDialogBuilder(this).setTitle(id).setMessage(R.string.confirm)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok) { _, _ ->
-                        try { demo.apply(op, true, fault) }
-                        catch (_: java.io.IOException) { /* render current disk state */ }
-                        simulation()
-                    }.show()
-            }
-        }
-        if (demo.pending()) action(R.string.recover, Demo.Action.RECOVER)
-        else {
-            if (demo.installed()) action(R.string.remove, Demo.Action.REMOVE)
-            else {
-                action(R.string.install, Demo.Action.INSTALL)
-                action(R.string.drop, Demo.Action.INSTALL, Demo.Fault.DROP_FIRST)
-            }
-            if (demo.hasBackup()) action(R.string.restore, Demo.Action.RESTORE)
-        }
-        button(R.string.home) { home() }
+    private fun offerExport() {
+        latest = evidence
+        if (body.findViewWithTag<View>("export") == null)
+            button(R.string.report) { export() }.tag = "export"
     }
 
     override fun onDestroy() {

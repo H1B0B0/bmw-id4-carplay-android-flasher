@@ -8,6 +8,8 @@ import android.util.Base64
 import com.jcraft.jsch.*
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -16,6 +18,7 @@ import java.security.MessageDigest
 
 internal class LinkIssue(val reason: Int) : IOException()
 internal interface Diagnostics {
+    fun discover(): String = throw IOException()
     fun identify(gateway: String): EnetIdentity
     fun checkLocalLink()
     fun available()
@@ -40,6 +43,51 @@ internal class EthernetReader(private val cm: ConnectivityManager, private val e
             link.routes.none { it.isDefaultRoute } &&
             link.routes.any { !it.hasGateway() && it.destination.contains(target) }
         } ?: throw LinkIssue(R.string.bad_link)
+    }
+
+    // Discovery is more restrictive than a manually selected endpoint.
+    // Reject shared, routed or ambiguous networks and any second wired adapter.
+    @Suppress("DEPRECATION")
+    private fun isolatedLink(): Pair<android.net.Network, Inet4Address> {
+        val network = ethernet()
+        if (cm.allNetworks.count {
+                cm.getNetworkCapabilities(it)?.hasTransport(TRANSPORT_ETHERNET) == true
+            } != 1) throw LinkIssue(R.string.bad_link)
+        val caps = cm.getNetworkCapabilities(network) ?: throw LinkIssue(R.string.bad_link)
+        val link = cm.getLinkProperties(network) ?: throw LinkIssue(R.string.bad_link)
+        val only = link.linkAddresses.singleOrNull { it.address is Inet4Address }
+            ?: throw LinkIssue(R.string.bad_link)
+        val ip = only.address as Inet4Address
+        if (!ip.isLinkLocalAddress || only.prefixLength != 16 ||
+            caps.hasCapability(NET_CAPABILITY_INTERNET) || caps.hasTransport(TRANSPORT_VPN) ||
+            link.routes.any { it.hasGateway() || it.isDefaultRoute } ||
+            link.routes.none { it.destination.prefixLength == 16 && it.destination.contains(ip) })
+            throw LinkIssue(R.string.bad_link)
+        return network to ip
+    }
+
+    override fun discover(): String {
+        val expected = isolatedLink()
+        val (network, local) = expected
+        return DatagramSocket(null).use { socket ->
+            network.bindSocket(socket)
+            socket.bind(InetSocketAddress(local, 0))
+            socket.broadcast = true
+            val candidate = GatewayDiscovery.discover(local, object : GatewayDiscovery.Link {
+                override fun send(request: DatagramPacket) {
+                    if (isolatedLink() != expected) throw LinkIssue(R.string.bad_link)
+                    socket.send(request)
+                }
+
+                override fun receive(reply: DatagramPacket, timeoutMs: Int) {
+                    socket.soTimeout = timeoutMs
+                    socket.receive(reply)
+                }
+            })
+            if (isolatedLink() != expected || ethernet(EnetIdentity.gateway(candidate)) != network)
+                throw LinkIssue(R.string.bad_link)
+            candidate
+        }
     }
 
     override fun identify(gateway: String): EnetIdentity {

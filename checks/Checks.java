@@ -1,8 +1,6 @@
 package org.id4.studio;
 
 import java.io.*;
-import static org.id4.studio.Demo.Action.*;
-import static org.id4.studio.Demo.Fault.*;
 
 public class Checks {
     interface Attempt { void run() throws IOException; }
@@ -57,31 +55,7 @@ public class Checks {
         expect(!Catalog.AACP.matches(new ByteArrayInputStream(new byte[]{1,2})));
         expect(Catalog.hash(new ByteArrayInputStream(new byte[0])).equals(
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"));
-        Demo d = new Demo();
-        for (Demo.Action a : Demo.Action.values()) refused(() -> d.apply(a,false,NONE));
-        expect(d.empty() && !d.hasBackup() && !d.pending());
-        for (Demo.Fault f : Demo.Fault.values()) {
-            if (f == NONE) continue;
-            refused(() -> d.apply(INSTALL,true,f));
-            if (f.name().startsWith("DROP")) {
-                expect(d.pending());
-                refused(() -> d.apply(INSTALL,true,NONE));
-                refused(() -> d.apply(RECOVER,false,NONE));
-                d.apply(RECOVER,true,NONE);
-            }
-            expect(d.empty() && !d.pending() && !d.hasBackup());
-        }
-        d.apply(INSTALL,true,NONE);
-        expect(d.installed());
-        refused(() -> d.apply(REMOVE,true,DROP_FIRST));
-        d.apply(RECOVER,true,NONE);
-        expect(d.installed());
-        d.apply(REMOVE,true,NONE);
-        expect(d.empty());
-        d.apply(RESTORE,true,NONE);
-        expect(d.installed());
-        d.apply(RESTORE,true,NONE);
-        expect(d.empty());
+        GatewayChecks.run();
         System.out.println(checks + " checks passed");
     }
 }

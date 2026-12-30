@@ -28,7 +28,17 @@ class GuideTest {
         var deny = true
         var secret: ByteArray? = null
         screen.diagnostics = object : Diagnostics {
-            override fun identify(gateway: String): EnetIdentity = throw IOException()
+            override fun discover(): String {
+                calls.add("discover")
+                return "169.254.2.7"
+            }
+            override fun identify(gateway: String): EnetIdentity {
+                assertEquals("169.254.2.7",gateway)
+                calls.add("identity")
+                val reply = byteArrayOf(0,0,0,11,0,1,99,244.toByte(),98,241.toByte(),151.toByte()) +
+                    "HU_NBT".toByteArray()
+                return EnetIdentity.identify(reply.inputStream(),java.io.ByteArrayOutputStream())
+            }
             override fun checkLocalLink() { calls.add("local") }
             override fun available() {
                 calls.add("greeting")
@@ -106,6 +116,23 @@ class GuideTest {
         assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, save.action)
         assertEquals("application/json",save.type)
         tap(R.string.home)
-        assertNotNull(find(R.string.demo))
+        assertNotNull(find(R.string.enet))
+        tap(R.string.enet)
+        tap(R.string.find_gateway)
+        dialog(DialogInterface.BUTTON_NEGATIVE)
+        assertFalse(calls.contains("discover"))
+        tap(R.string.find_gateway)
+        dialog(DialogInterface.BUTTON_POSITIVE)
+        awaitText(R.string.suggested)
+        assertEquals("discover",calls.last())
+        assertFalse(calls.contains("identity"))
+        tap(R.string.enet_start)
+        awaitText(R.string.classic)
+        assertNull(find(R.string.read))
+        assertEquals("identity",calls.last())
+        tap(R.string.home)
+        tap(R.string.archive)
+        assertNotNull(find(R.string.unchecked))
+        assertNotNull(find(R.string.required))
     }
 }

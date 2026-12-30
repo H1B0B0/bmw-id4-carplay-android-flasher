@@ -31,6 +31,7 @@ android {
     testOptions.unitTests.all {
         System.getenv("ID4_TEST_ZIP")?.let { file -> it.systemProperty("id4.zip", file) }
         it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        it.testLogging.showStandardStreams = System.getenv("ID4_RENDER") == "1"
         it.testLogging { events("passed", "failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }
     packaging.resources.merges += setOf("META-INF/LICENSE*", "META-INF/NOTICE*")

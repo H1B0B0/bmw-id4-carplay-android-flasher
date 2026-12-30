@@ -39,7 +39,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-35 build-tools;35.0.0"
-      - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - run: ID4_RENDER=1 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Check isolated lab APK
         run: |
           set -euo pipefail
@@ -148,9 +148,9 @@ jobs:
           flags=(--verify-tag)
           if [[ "$TAG" == *-beta.* ]]; then flags+=(--prerelease --latest=false); fi
           {
-            echo 'Android 11+ · Diagnostic en lecture seule et démo hors ligne. Aucune installation sur véhicule. Aucun essai matériel.'
+            echo 'Android 11+ · Diagnostic en lecture seule et vérification de paquet. Aucune installation sur véhicule. Aucun essai matériel.'
             echo
-            echo 'Read-only diagnostics and offline demo. No vehicle writes or physical validation. Download the APK below.'
+            echo 'Read-only diagnostics and package verification. No vehicle writes or physical validation. Download the APK below.'
             echo
             cat signing
             echo
