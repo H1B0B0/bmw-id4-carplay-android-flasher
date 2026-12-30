@@ -97,6 +97,14 @@ class GuideTest {
         assertEquals(listOf("local", "greeting", "greeting", "read"), calls)
         assertNull(find(R.string.inspect))
         assertNotNull(find(R.string.closed))
+        tap(R.string.report)
+        dialog(DialogInterface.BUTTON_NEGATIVE)
+        assertNull(shadowOf(screen).nextStartedActivity)
+        tap(R.string.report)
+        dialog(DialogInterface.BUTTON_POSITIVE)
+        val save = shadowOf(screen).nextStartedActivity
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, save.action)
+        assertEquals("application/json",save.type)
         tap(R.string.home)
         assertNotNull(find(R.string.demo))
     }

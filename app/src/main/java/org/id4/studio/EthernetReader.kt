@@ -22,7 +22,7 @@ internal interface Diagnostics {
     fun inspect(pin: String, password: ByteArray)
 }
 
-internal class EthernetReader(private val cm: ConnectivityManager) : Diagnostics {
+internal class EthernetReader(private val cm: ConnectivityManager, private val evidence: Evidence) : Diagnostics {
     private val address = InetAddress.getByAddress(byteArrayOf(169.toByte(), 254.toByte(), 199.toByte(), 99))
 
     @Suppress("DEPRECATION")
@@ -79,12 +79,15 @@ internal class EthernetReader(private val cm: ConnectivityManager) : Diagnostics
     override fun inspect(pin: String, password: ByteArray) {
         require(Probe.accepts(pin, pin) && password.isNotEmpty())
         val network = ethernet()
+        evidence.route = true
+        evidence.ethernet = true
         val library = JSch()
         library.setHostKeyRepository(object : HostKeyRepository {
             override fun check(host: String, key: ByteArray): Int {
                 val hash = MessageDigest.getInstance("SHA-256").digest(key)
                 val seen = "SHA256:" + Base64.encodeToString(hash, Base64.NO_WRAP or Base64.NO_PADDING)
-                return if (host == Probe.HOST && Probe.accepts(pin, seen)) HostKeyRepository.OK
+                evidence.key = host == Probe.HOST && Probe.accepts(pin, seen)
+                return if (evidence.key == true) HostKeyRepository.OK
                 else HostKeyRepository.CHANGED
             }
             override fun add(key: HostKey?, ui: UserInfo?) = throw IOException()
@@ -116,6 +119,7 @@ internal class EthernetReader(private val cm: ConnectivityManager) : Diagnostics
             session.setConfig("MaxAuthTries", "1")
             session.setPassword(password)
             session.connect(8000)
+            evidence.authenticated = true
             session.timeout = 8000
             Probe.inspect { query ->
                 check(ethernet() == network)
@@ -137,7 +141,7 @@ internal class EthernetReader(private val cm: ConnectivityManager) : Diagnostics
                         else Thread.sleep(25)
                     }
                     if (channel.exitStatus != 0) throw IOException()
-                    output.toString("UTF-8")
+                    output.toString("UTF-8").also { evidence.record(query, it) }
                 } finally { channel.disconnect() }
             }
         } finally { session.disconnect() }

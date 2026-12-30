@@ -4,6 +4,7 @@ import android.net.ConnectivityManager
 import android.os.Bundle
 import android.text.InputType
 import android.view.WindowManager
+import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -14,7 +15,31 @@ import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
     internal var diagnostics: Diagnostics? = null
-    private fun reader() = diagnostics ?: EthernetReader(getSystemService(ConnectivityManager::class.java))
+    private var evidence = Evidence()
+    private var pendingReport: String? = null
+    private val saveReport = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val text = pendingReport
+        pendingReport = null
+        if (uri != null && text != null) perform(R.string.saved) {
+            requireNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(text.toByteArray()) }
+        }
+    }
+
+    private fun export() {
+        if (evidence.reason == null) return
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        val data = evidence.json(version, android.os.Build.VERSION.SDK_INT,
+            resources.configuration.locales[0].language == "fr")
+        MaterialAlertDialogBuilder(this).setTitle(R.string.report)
+            .setMessage(getString(R.string.warning) + "\n\n" + data)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                pendingReport = data
+                saveReport.launch("id4-compatibility.json")
+            }.show()
+    }
+
+    private fun reader() = diagnostics ?: EthernetReader(getSystemService(ConnectivityManager::class.java), evidence)
     private val worker = Executors.newSingleThreadExecutor()
     private val demo = Demo()
     private lateinit var body: LinearLayout
@@ -158,6 +183,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun enet() {
+        evidence = Evidence()
         page(R.string.enet, R.string.enet_help)
         button(R.string.link) {
             step(R.string.bad_link, { reader().checkLocalLink() }) { result.setText(R.string.route) }
@@ -169,10 +195,19 @@ class MainActivity : AppCompatActivity() {
             if (runCatching { EnetIdentity.gateway(target) }.isFailure) {
                 result.setText(R.string.no_gateway)
             } else {
+                evidence = Evidence()
                 var identity: EnetIdentity? = null
                 step(R.string.unknown, { identity = reader().identify(target) }) {
                     val id = requireNotNull(identity)
+                    evidence.family = id.family
+                    evidence.version = id.firmware
+                    evidence.reason = when (id.family) {
+                        EnetIdentity.Family.CLASSIC -> Evidence.Reason.CLASSIC
+                        EnetIdentity.Family.EVO -> Evidence.Reason.EVO_UNCONFIRMED
+                        else -> Evidence.Reason.ENET_UNKNOWN
+                    }
                     page(R.string.enet, R.string.family_only)
+                    button(R.string.report) { export() }
                     result.text = when (id.family) {
                         EnetIdentity.Family.CLASSIC -> getString(R.string.classic)
                         EnetIdentity.Family.EVO -> getString(R.string.evo, id.firmware ?: getString(R.string.unread))
@@ -187,6 +222,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun guide() {
+        evidence = Evidence()
         page(R.string.prepare, R.string.check_model)
         button(R.string.confirm_model) {
             page(R.string.cable, R.string.plug)
@@ -235,6 +271,7 @@ class MainActivity : AppCompatActivity() {
                 password.text?.clear()
                 result.setText(R.string.missing)
             } else {
+                evidence = Evidence().apply { greeting = true }
                 val bytes = password.text.toString().toByteArray()
                 password.text?.clear()
                 step(R.string.read_failed, {
@@ -255,6 +292,30 @@ class MainActivity : AppCompatActivity() {
                 active.set(false)
                 if (isDestroyed || isFinishing) return@runOnUiThread
                 val error = outcome.exceptionOrNull()
+                if (error is LinkIssue) {
+                    evidence.route = false
+                    evidence.ethernet = error.reason != R.string.no_adapter
+                    evidence.reason = when (error.reason) {
+                        R.string.no_ip -> Evidence.Reason.NO_IPV4
+                        R.string.no_adapter -> Evidence.Reason.NO_ADAPTER
+                        else -> Evidence.Reason.ROUTE
+                    }
+                } else if (error != null) {
+                    evidence.reason = when {
+                        error is Probe.Unapproved -> Evidence.Reason.FIRMWARE_UNAPPROVED
+                        failure == R.string.no_ssh -> Evidence.Reason.SSH_UNAVAILABLE
+                        failure == R.string.unknown -> Evidence.Reason.ENET_UNKNOWN
+                        else -> Evidence.Reason.SSH_INCOMPLETE
+                    }
+                } else {
+                    evidence.ethernet = true
+                    evidence.route = true
+                    if (failure == R.string.no_ssh) evidence.greeting = true
+                    if (failure == R.string.read_failed) evidence.reason = Evidence.Reason.HARDWARE_UNPROVEN
+                }
+                if (error != null && error !is Probe.Unapproved &&
+                    body.findViewWithTag<View>("export") == null)
+                    button(R.string.report) { export() }.tag = "export"
                 when {
                     error is LinkIssue -> result.setText(error.reason)
                     error is Probe.Unapproved -> finishGuide(getString(R.string.unsupported, error.firmware))
@@ -268,6 +329,7 @@ class MainActivity : AppCompatActivity() {
     private fun finishGuide(message: String) {
         page(R.string.finished, R.string.closed)
         result.text = message
+        button(R.string.report) { export() }
         button(R.string.home) { home() }
     }
 

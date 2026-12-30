@@ -77,4 +77,8 @@
     <string name="evo">NBT Evo reported · Firmware %1$s</string>
     <string name="unread">unknown</string>
     <string name="family_only">Unauthenticated diagnostic data. ID4, HWEL, RAM and software integrity remain unverified. Installation locked.</string>
+    <string name="report">Export compatibility report</string>
+    <string name="warning">GitHub issues are public. Review this JSON before sharing. Null means unknown. Saving does not create an issue.</string>
+    <string name="save">Choose destination</string>
+    <string name="saved">Report saved. Nothing sent to GitHub.</string>
 </resources>

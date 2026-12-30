@@ -18,6 +18,8 @@ public final class Probe {
         USER_DATA("test -d " + DATA),
         VIDEO("test -e " + OMAP + "/fs/sda0/lib/libdce.so.1"),
         ACP("on -f /net/hu-omap ls /dev/i2c/i2c_1/acp"),
+        AA_DIR("test -d " + PLUGINS + "NbtAad4"), CP_DIR("test -d " + PLUGINS + "NbtCarPlay4"),
+        SPACE("on -f /net/hu-omap df -k /fs/sda1"),
         VERSION("cat " + OMAP + "/fs/sda0/opt/sys/etc/nbt_version.txt");
         public final String command;
         Query(String command) { this.command = command; }
@@ -33,9 +35,14 @@ public final class Probe {
     public static void inspect(Reader unit) throws IOException {
         if (!"0".equals(unit.read(Query.ROOT).trim()) ||
             !unit.read(Query.OS).startsWith("QNX ")) throw new IOException();
-        for (Query q : new Query[]{Query.EVO, Query.ID4, Query.USER_DATA, Query.VIDEO, Query.ACP})
+        for (Query q : new Query[]{Query.EVO, Query.ID4, Query.USER_DATA})
             unit.read(q); // Non-zero command status must throw.
         Matcher versions = Pattern.compile("\\bNBT\\w+\\b").matcher(unit.read(Query.VERSION));
+        for (Query q : new Query[]{Query.AA_DIR, Query.CP_DIR, Query.SPACE}) {
+            try { unit.read(q); } catch (IOException optional) { /* unknown */ }
+        }
+        unit.read(Query.VIDEO);
+        unit.read(Query.ACP);
         if (!versions.find()) throw new IOException();
         String version = versions.group();
         if (versions.find() || !version.matches("NBTevo_[A-Z][0-9]{5}[A-Z]")) throw new IOException();

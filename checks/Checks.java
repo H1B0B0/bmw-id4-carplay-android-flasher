@@ -37,6 +37,9 @@ public class Checks {
         Probe.inspect(unit);
         for (Probe.Query q : Probe.Query.values()) {
             unit.missing = q;
+            if (q == Probe.Query.AA_DIR || q == Probe.Query.CP_DIR || q == Probe.Query.SPACE) {
+                Probe.inspect(unit); continue;
+            }
             refused(() -> Probe.inspect(unit));
         }
         unit.missing = null;
