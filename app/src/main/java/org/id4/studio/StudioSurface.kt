@@ -72,7 +72,7 @@ abstract class StudioSurface : AppCompatActivity() {
         body = column().apply { setPadding(18.dp,8.dp,18.dp,32.dp) }
         scroller = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
-            addView(body,ScrollView.LayoutParams(full, wrap))
+            addView(body,FrameLayout.LayoutParams(full, wrap))
         }
         root.addView(scroller,LinearLayout.LayoutParams(full,0,1f))
         nav = BottomNavigationView(this).apply {
@@ -257,12 +257,12 @@ abstract class StudioSurface : AppCompatActivity() {
 
     protected fun page(title: Int, message: Int) {
         start()
-        val progress = listOf(R.string.prepare,R.string.cable,R.string.access,R.string.identity).indexOf(title)
-        if (progress >= 0) body.addView(LinearProgressIndicator(this).apply {
+        val currentStep = listOf(R.string.prepare,R.string.cable,R.string.access,R.string.identity).indexOf(title)
+        if (currentStep >= 0) body.addView(LinearProgressIndicator(this).apply {
             max = 4
             trackThickness = 6.dp
             trackCornerRadius = 3.dp
-            setProgressCompat(progress + 1,false)
+            setProgressCompat(currentStep + 1,false)
         },cell(12))
         label(title,25f)
         label(message)

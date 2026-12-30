@@ -21,6 +21,14 @@ android {
             resValue("string", "app_name", "ID4 Studio Lab")
         }
         getByName("release") { resValue("string", "app_name", "ID4 Studio") }
+        create("lab") {
+            initWith(getByName("release"))
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".lab"
+            versionNameSuffix = "-lab"
+            isDebuggable = false
+            resValue("string", "app_name", "ID4 Studio Lab")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

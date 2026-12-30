@@ -40,6 +40,8 @@ jobs:
         with:
           packages: "platforms;android-35 build-tools;35.0.0"
       - run: ID4_RENDER=1 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - run: gradle --no-daemon -Pid4Name=0.1.0-beta.2 -Pid4Code=100002 :app:testLabUnitTest :app:assembleLab
+        if: github.ref == 'refs/heads/main'
       - name: Check isolated lab APK
         run: |
           set -euo pipefail
@@ -100,6 +102,7 @@ jobs:
           python3 - <<'PY'
           import os,re
           for tag in open('prior').read().splitlines():
+              if tag == 'lab-v0.1.0-beta.2': continue
               m = re.fullmatch(r'v(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?',tag)
               if not m: raise SystemExit("Unrecognized release, review manually")
               a,b,c,d = map(int,m.groups('99'))
