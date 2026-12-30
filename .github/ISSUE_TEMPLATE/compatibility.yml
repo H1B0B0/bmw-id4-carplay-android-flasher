@@ -1,0 +1,36 @@
+name: Compatibilité iDrive / iDrive compatibility
+description: Rapport JSON relu et anonymisé / Reviewed, anonymized JSON report
+title: "[iDrive] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Ce ticket sera public.** Gardez le titre générique. N’ajoutez aucun VIN, nom, adresse réseau, mot de passe, clé, empreinte SSH, journal, photo ou fichier BMW. Un rapport sans SSH est utile même si la version est inconnue.
+
+        **This issue will be public.** Use a generic title. Never include a VIN, name, network address, password, key, SSH fingerprint, logs, photos or BMW files. A report without SSH is useful even if the firmware is unknown.
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Dernière étape / Last step
+      options:
+        - Adaptateur Ethernet / Ethernet adapter
+        - Passerelle / Gateway
+        - Identification ENET / ENET identification
+        - Diagnostic SSH autorisé / Authorized SSH diagnostic
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Rapport de compatibilité / Compatibility report
+      description: Copiez uniquement le JSON exporté et relu. Conservez les valeurs null. / Paste only the reviewed JSON export. Keep null fields.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Confidentialité / Privacy
+      options:
+        - label: J’ai vérifié le titre et le rapport. Ils ne contiennent ni données personnelles ni secrets. / I checked the title and report for personal data and secrets.
+          required: true

@@ -18,6 +18,15 @@ Lab has its own package, `org.id4.studio.lab`. [Beta 1](https://github.com/H1B0B
 
 ENET identification does not require SSH or a ZIP. It requests the system name and, for recognized Evo, software version only. The data is unauthenticated and may be unavailable. Transport tests use synthetic responses.
 
+[Optional issue template](.github/ISSUE_TEMPLATE/compatibility.yml) for a reviewed, anonymized report.
+
+<p>
+  <img src="docs/vehicle-en-night.png" height="402" alt="Material 3 home screen on a small display in dark mode">
+  <img src="docs/vehicle-fr.png" height="402" alt="French home screen in light mode">
+</p>
+
+*App screens from the [Robolectric Android tests](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52770112775) with no vehicle connected.*
+
 ## If SSH is already authorized
 
 Confirm your unit is NBT Evo with iDrive 4. In **Guided diagnostic**, check prerequisites. Stop without existing root authorization and an independently trusted OpenSSH SHA256 fingerprint. The greeting check contacts 169.254.199.99 port 22 only and sends no credentials. A reply does not establish identity.

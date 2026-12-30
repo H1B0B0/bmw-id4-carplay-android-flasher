@@ -29,3 +29,14 @@ The checks include insufficient simulated capacity, tampering, real missing sour
 Lab beta 2 uses the separate package `org.id4.studio.lab`. The installation and failure-injection tests reside in checks/ only. Real Android operations are Ethernet inspection, a single opt-in HSFZ request with user-confirmed follow-up, pinned SSH diagnostics, report export and local ZIP verification. No phone, USB adapter or head unit was used for these tests.
 
 The discovery parser requires one valid response within 1.6 seconds. It may return no suggestion on some gateways. An address or firmware string is not a trusted hardware profile. Compare the reported family against independent service documentation and never assume another car has the same hardware.
+
+## Lab beta 2 release record
+
+[Publication and tests](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52770944367) for [lab-v0.1.0-beta.2](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/tag/lab-v0.1.0-beta.2) at [c9e6af7](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/commit/c9e6af7214b52fd76fbe00b57e7db3183d1d5c07). This build passed 175 JVM checks, exercised 51 expected faults or refusals on disk and passed nine Android tests on each of the debug and standalone Lab variants. The Android tests use Robolectric. The physical Nothing Phone, USB-C adapter, cable and vehicle remain untested.
+
+The publication job fetched the APK without authentication, compared it byte for byte with the signed output and verified the Android v3 signature. [Repeat the public checks](.github/workflows/verify-beta.yml) on either diagnostic release with read-only permissions. The one-time signing job has been retired from main.
+
+- Android 11+, `org.id4.studio.lab`, version `0.1.0-beta.2-lab`, code `100002`
+- [APK](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.2/ID4-Studio-Lab-0.1.0-beta.2.apk) · 10,510,933 bytes · [checksum](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/releases/download/lab-v0.1.0-beta.2/ID4-Studio-Lab-0.1.0-beta.2.apk.sha256)
+- APK SHA-256 `c445ab056d0eea38e31e5a7dd3f3fc286d20f0e6d83b53e953844330d26974ac`
+- Certificate SHA-256 `de6f229883480a98676df46c10227c2dc9e6df0fbf9d5a8333269f2988abd904`

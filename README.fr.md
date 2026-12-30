@@ -18,6 +18,15 @@ Lab porte le nom de paquet `org.id4.studio.lab`. La [bêta 1](https://github.com
 
 Le diagnostic ENET ne demande ni accès SSH ni archive. Il interroge le nom du poste et, si Evo est reconnu, sa version logicielle. La réponse n’est pas authentifiée. Une unité peut ne pas fournir ces informations. Les tests de transport ont utilisé des réponses synthétiques.
 
+[Modèle de ticket facultatif](.github/ISSUE_TEMPLATE/compatibility.yml) pour un rapport relu et anonymisé.
+
+<p>
+  <img src="docs/vehicle-fr.png" height="402" alt="Accueil Material 3 en français, thème clair">
+  <img src="docs/vehicle-en-night.png" height="402" alt="Accueil en anglais sur petit écran, thème sombre">
+</p>
+
+*Écrans de l’application rendus par les [tests Android](https://github.com/H1B0B0/bmw-id4-carplay-android-flasher/actions/runs/52770112775) sous Robolectric, sans connexion au véhicule.*
+
 ## Si SSH est déjà autorisé
 
 Confirmez d’abord que **votre** poste est bien un NBT Evo avec iDrive 4. Dans **Diagnostic guidé**, lisez les prérequis. Sans autorisation root existante et empreinte OpenSSH SHA256 obtenue par une source indépendante de confiance, arrêtez-vous. Le bouton de vérification cible uniquement 169.254.199.99 sur le port 22, sans mot de passe. Une réponse ne suffit pas à prouver l’identité.
