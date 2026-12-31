@@ -146,12 +146,25 @@ class CableInterfaceTest {
         override fun getActiveNetwork(): Network = ShadowNetwork.newInstance(83)
     }
 
-    @Test fun rejectsEthernetWithValidationCaptivePortalOrSharedTransports() {
-        for (capability in listOf(NET_CAPABILITY_VALIDATED, NET_CAPABILITY_CAPTIVE_PORTAL)) {
+    @Test fun distinguishesValidationAndCaptivePortalOnPrivateEthernet() {
+        val ethernet = interfaceWith("eth3", 4, "10.44.23.7", 24)
+        val link = properties(ip = ipv4("10.44.23.7"), routes = listOf(route("10.44.23.0", 24)))
+        for ((capabilities, detail) in listOf(
+            intArrayOf(NET_CAPABILITY_INTERNET, NET_CAPABILITY_VALIDATED) to Detail.NET_ETH_VALIDATED,
+            intArrayOf(NET_CAPABILITY_VALIDATED) to Detail.NET_ETH_LOCAL_VALIDATED,
+            intArrayOf(NET_CAPABILITY_CAPTIVE_PORTAL) to Detail.NET_ETH_CAPTIVE_PORTAL,
+            intArrayOf(NET_CAPABILITY_INTERNET, NET_CAPABILITY_CAPTIVE_PORTAL) to Detail.NET_ETH_CAPTIVE_PORTAL,
+            intArrayOf(NET_CAPABILITY_VALIDATED, NET_CAPABILITY_CAPTIVE_PORTAL) to Detail.NET_ETH_BOTH,
+            intArrayOf(NET_CAPABILITY_INTERNET, NET_CAPABILITY_VALIDATED, NET_CAPABILITY_CAPTIVE_PORTAL)
+                to Detail.NET_ETH_BOTH,
+        )) {
             manager.clearAllNetworks()
-            addEthernet(capabilities = intArrayOf(capability))
-            assertRefused(Detail.NET_ETH_INTERNET) { listOf(cable) }
+            addEthernet(capabilities = capabilities, link = link)
+            assertRefused(detail) { listOf(ethernet) }
         }
+    }
+
+    @Test fun rejectsEthernetWithSharedTransports() {
         for (transport in listOf(TRANSPORT_WIFI, TRANSPORT_CELLULAR, TRANSPORT_VPN, TRANSPORT_BLUETOOTH)) {
             manager.clearAllNetworks()
             addEthernet(sharedTransport = transport)
@@ -204,6 +217,9 @@ class CableInterfaceTest {
         manager.setActiveNetworkInfo(info(ConnectivityManager.TYPE_MOBILE))
         val cellular = addCellular()
         assertEquals(cellular, cm.activeNetwork)
+        val mobileCaps = requireNotNull(cm.getNetworkCapabilities(cellular))
+        assertTrue(mobileCaps.hasCapability(NET_CAPABILITY_INTERNET))
+        assertTrue(mobileCaps.hasCapability(NET_CAPABILITY_VALIDATED))
         val devices = sharedDevices()
         val tether = devices.first()
         val selected = requireNotNull(CableInterface.inspect(cm) { devices })
@@ -217,6 +233,9 @@ class CableInterfaceTest {
 
         val ethernet = addEthernet(link = properties(name = tether.name, ip = selected.local,
             routes = listOf(route("10.91.42.0", 24, name = tether.name))))
+        val ethernetCaps = requireNotNull(cm.getNetworkCapabilities(ethernet))
+        assertFalse(ethernetCaps.hasCapability(NET_CAPABILITY_VALIDATED))
+        assertFalse(ethernetCaps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL))
         val exposed = requireNotNull(CableInterface.inspect(cm) { devices })
         assertEquals(ethernet, exposed.network)
         assertTrue(exposed.pinRequired)

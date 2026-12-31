@@ -164,8 +164,17 @@ internal data class CableInterface(
                 when (transports.single()) {
                     TRANSPORT_ETHERNET -> {
                         if (ethernetNetwork != null || name != device.name) return reject(Detail.CABLE_AMBIGUOUS)
-                        if (caps.hasCapability(NET_CAPABILITY_VALIDATED) || caps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL)) {
-                            return reject(Detail.NET_ETH_INTERNET)
+                        // Keep both refusals. VALIDATED alone doesn't tell us whether this
+                        // Ethernet network even advertises the INTERNET capability.
+                        val validated = caps.hasCapability(NET_CAPABILITY_VALIDATED)
+                        val portal = caps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL)
+                        if (validated || portal) {
+                            return reject(when {
+                                validated && portal -> Detail.NET_ETH_BOTH
+                                portal -> Detail.NET_ETH_CAPTIVE_PORTAL
+                                caps.hasCapability(NET_CAPABILITY_INTERNET) -> Detail.NET_ETH_VALIDATED
+                                else -> Detail.NET_ETH_LOCAL_VALIDATED
+                            })
                         }
                         val linkAddress = link.linkAddresses.singleOrNull { it.address is Inet4Address }
                         if (linkAddress?.address != local || linkAddress.prefixLength != PREFIX_LENGTH) {

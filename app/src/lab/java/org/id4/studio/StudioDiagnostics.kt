@@ -29,6 +29,10 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         Detail.NET_TRANSPORT -> R.string.cable_net_transport
         Detail.NET_DUPLICATE -> R.string.cable_net_duplicate
         Detail.NET_ETH_INTERNET -> R.string.cable_net_internet
+        Detail.NET_ETH_VALIDATED -> R.string.cable_eth_validated
+        Detail.NET_ETH_LOCAL_VALIDATED -> R.string.cable_eth_local_validated
+        Detail.NET_ETH_CAPTIVE_PORTAL -> R.string.cable_eth_captive_portal
+        Detail.NET_ETH_BOTH -> R.string.cable_eth_both
         Detail.NET_MODEM -> R.string.cable_net_modem
         Detail.NET_MOBILE_ADDRESS -> R.string.cable_mobile_address
         Detail.NET_MOBILE_MISMATCH -> R.string.cable_mobile_mismatch

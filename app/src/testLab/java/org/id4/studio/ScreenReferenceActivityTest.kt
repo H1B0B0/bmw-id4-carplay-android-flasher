@@ -46,6 +46,30 @@ class ScreenReferenceActivityTest {
         assertReference(preview, "NBT_L15325B", "UNKNOWN", "ROUTE")
     }
 
+    @Test fun legacyEthernetInternetReportStillDisplaysItsOriginalReason() = withScreen {
+        val link = LinkSummary(LinkSummary.Transport.TETHER_CANDIDATE, LinkSummary.Iface.ETH,
+            LinkSummary.Range.PRIVATE_10, 24, LinkSummary.Detail.NET_ETH_INTERNET)
+        val json = Evidence().apply {
+            reason = Evidence.Reason.ROUTE
+            ethernet = true
+            route = false
+            linkSummary = link
+        }.json("0.1.0-beta.13-lab", 36, true)
+        importReport(JSONObject(json), R.string.cable_net_internet)
+        assertNull(find(R.string.find_gateway))
+        assertNull(find(R.string.enet_start))
+        assertTrue(version().text.isNullOrEmpty())
+        version().setText("NBT_A12345Z")
+        tap(R.string.review_profile)
+        val preview = export().substringAfterLast("\n\n")
+        assertReference(preview, "NBT_A12345Z", "UNKNOWN", "ROUTE")
+        val report = ProfileReport.read(preview.byteInputStream())
+        assertEquals(link, report.link)
+        assertEquals(true, report.ethernet)
+        assertEquals(false, report.route)
+        assertNull(report.firmware)
+    }
+
     @Test fun beta12TetheredRouteReportShowsTheCorrectDetailAndPreservesItOnExport() {
         val cases = listOf(
             LinkSummary.Detail.OTHER_NETWORK to R.string.cable_other,

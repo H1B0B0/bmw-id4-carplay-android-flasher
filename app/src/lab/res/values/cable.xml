@@ -17,7 +17,11 @@
     <string name="cable_net_vpn">Android cannot confirm that the connection is independent of a VPN. Studio stopped discovery.</string>
     <string name="cable_net_transport">A network uses an unsupported connection type or several connections at once. Check that Wi-Fi is off.</string>
     <string name="cable_net_duplicate">Android listed the same network or interface twice. Studio cannot isolate the cable.</string>
-    <string name="cable_net_internet">Android reports Internet access or a captive portal on Ethernet. Check that the cable connects only to the vehicle.</string>
+    <string name="cable_net_internet">This report groups Ethernet validation and captive portal detection together. It cannot confirm Internet access. Studio stopped before gateway discovery.</string>
+    <string name="cable_eth_validated">Android reports validated Internet access on Ethernet. Studio stopped before gateway discovery.</string>
+    <string name="cable_eth_local_validated">Android validated Ethernet without advertising Internet access. Studio stops on this status before gateway discovery.</string>
+    <string name="cable_eth_captive_portal">Android reported a captive portal on Ethernet. Studio stopped before gateway discovery.</string>
+    <string name="cable_eth_both">Android reports both a validated Ethernet network and a captive portal. Studio stopped before gateway discovery.</string>
     <string name="cable_net_modem">Studio does not recognize the mobile interface name on this phone. The cable is present. Export the report.</string>
     <string name="cable_mobile_address">Android reports multiple mobile IPv4 addresses or an invalid mobile prefix. Studio cannot isolate the cable.</string>
     <string name="cable_mobile_mismatch">Mobile IPv4 details disagree between the network and its interface. Studio stopped before contacting the gateway.</string>

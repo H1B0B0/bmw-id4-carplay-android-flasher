@@ -56,6 +56,15 @@ class CableRouteRegressionTest {
         )) checkLink("10.44.23.7", detail, message, "ROUTE", "PRIVATE_10")
     }
 
+    @Test fun ethernetCapabilityRefusalsDisplayAndExportDistinctReasons() {
+        for ((detail, message) in listOf(
+            Detail.NET_ETH_VALIDATED to R.string.cable_eth_validated,
+            Detail.NET_ETH_LOCAL_VALIDATED to R.string.cable_eth_local_validated,
+            Detail.NET_ETH_CAPTIVE_PORTAL to R.string.cable_eth_captive_portal,
+            Detail.NET_ETH_BOTH to R.string.cable_eth_both,
+        )) checkLink("10.44.23.7", detail, message, "ROUTE", "PRIVATE_10")
+    }
+
     @Test fun wrongRangeWithoutAnEligibleSharedCableRetainsDirectModeHelp() {
         checkLink("192.0.2.7", Detail.DIRECT_ONLY, R.string.direct_only, "IPV4_WRONG_RANGE", "OTHER")
     }
@@ -126,6 +135,11 @@ class CableRouteRegressionTest {
             assertTrue(report.getBoolean("ethernet"))
             assertFalse(report.getBoolean("route"))
             assertFalse(report.getBoolean("installAllowed"))
+            assertEquals("UNKNOWN", report.getString("type"))
+            assertEquals("INSUFFICIENT", report.getString("evidence"))
+            assertTrue(report.isNull("firmware"))
+            assertTrue(report.isNull("sshGreeting"))
+            assertTrue(report.isNull("authenticated"))
             assertFalse(body.contains(ip))
             assertFalse(body.contains("eth41"))
         } finally {
