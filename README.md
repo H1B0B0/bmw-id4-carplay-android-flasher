@@ -6,7 +6,7 @@ From Lab beta 5 onwards, install updates over your previous version. If you have
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
-Lab beta 13 distinguishes successful classic NBT identification from Ethernet tethering route failures. Preparation and copy tests stay on the phone. Vehicle writes and activation remain disabled.
+Lab beta 14 distinguishes four conditions previously grouped under `NET_ETH_INTERNET`. Validation without advertised Internet (`NET_ETH_LOCAL_VALIDATED`), validation with Internet (`NET_ETH_VALIDATED`), a captive portal (`NET_ETH_CAPTIVE_PORTAL`) and both signals (`NET_ETH_BOTH`) all stop the check before gateway discovery. Older reports cannot distinguish these conditions. `CELLULAR_INTERFACE` identifies an interface used by mobile data. Use beta 14 to reopen reports with the new codes. ENET diagnostics do not test SSH. Vehicle writes and activation remain disabled.
 
 ## Identify your head unit
 

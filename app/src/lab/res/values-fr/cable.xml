@@ -1,6 +1,6 @@
 <resources>
     <string name="connect_cable">Me connecter</string>
-    <string name="cable_hint">À l’arrêt, branche le câble ENET, coupe le Wi-Fi et active le partage Ethernet. Les données mobiles peuvent rester actives si Android permet de réserver le câble à ce diagnostic.</string>
+    <string name="cable_hint">À l’arrêt, branche le câble ENET, coupe le Wi-Fi et active le partage Ethernet. Les données mobiles peuvent rester actives si Android permet de réserver le câble à ce diagnostic. Ce parcours vérifie Ethernet et l’identification ENET. Il ne teste pas SSH.</string>
     <string name="cable_ready">Adresse privée détectée sur Ethernet. Le téléphone peut utiliser le câble. La passerelle reste à vérifier.</string>
     <string name="cable_isolate">Studio ne peut pas isoler le câble. Vérifie le partage Ethernet et exporte le rapport si le problème persiste.</string>
     <string name="cable_bind">Android ne permet pas à Studio d’utiliser cette adresse sur le câble. La recherche n’a pas démarré.</string>
