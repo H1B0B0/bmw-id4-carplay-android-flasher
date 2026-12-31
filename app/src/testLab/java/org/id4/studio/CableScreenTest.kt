@@ -3,6 +3,12 @@ package org.id4.studio
 
 import android.content.DialogInterface
 import android.net.ConnectivityManager
+import android.net.IpPrefix
+import android.net.LinkAddress
+import android.net.LinkProperties
+import android.net.NetworkCapabilities.*
+import android.net.NetworkInfo
+import android.net.RouteInfo
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +25,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowNetwork
+import org.robolectric.shadows.ShadowNetworkCapabilities
+import org.robolectric.shadows.ShadowNetworkInfo
 
 /** Exercise both protocol parsers through the real launcher without ever sending a packet. */
 @RunWith(RobolectricTestRunner::class)
@@ -40,6 +49,91 @@ class CableScreenTest {
     private var routeLookups = 0
     private val transport = mutableListOf<String>()
     private val sent = ByteArrayOutputStream()
+
+    // Exercise the real capability classifier, bind/pin sequence and report from the launcher.
+    // Android network metadata and kernel/socket operations are synthetic.
+    @Suppress("DEPRECATION")
+    private fun Screen.validatedEthernet() {
+        subnet = byteArrayOf(10, 77, 42)
+        val cm = activity.getSystemService(ConnectivityManager::class.java)
+        val manager = shadowOf(cm)
+        manager.clearAllNetworks()
+        manager.setActiveNetworkInfo(null)
+        val network = ShadowNetwork.newInstance(41)
+        manager.addNetwork(network, ShadowNetworkInfo.newInstance(
+            NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_ETHERNET, 0, true, true))
+        val caps = ShadowNetworkCapabilities.newInstance()
+        shadowOf(caps).apply {
+            addTransportType(TRANSPORT_ETHERNET)
+            addCapability(NET_CAPABILITY_NOT_VPN)
+            addCapability(NET_CAPABILITY_VALIDATED)
+        }
+        manager.setNetworkCapabilities(network, caps)
+        manager.setLinkProperties(network, LinkProperties().apply {
+            interfaceName = cable.name
+            setLinkAddresses(listOf(LinkAddress::class.java.getConstructor(InetAddress::class.java, Integer.TYPE)
+                .newInstance(phone, 24)))
+            addRoute(RouteInfo::class.java.getConstructor(IpPrefix::class.java, InetAddress::class.java, String::class.java)
+                .newInstance(IpPrefix(phone, 24), null, cable.name))
+        })
+        val state = CableInterface.InterfaceState(cable.name, cable.index, true, false, false,
+            listOf(CableInterface.Address(phone, 24, cable.broadcast)))
+        current = cable.copy(network = network, pinRequired = true, localOnly = true)
+        activity.cablePort = CableSession(cm, { CableInterface.inspect(cm) { listOf(state) } },
+            { Datagram() }, { Stream() }, ::pin)
+    }
+
+    @Test fun validatedLocalNetworkChecksRouteWithoutOfferingTrafficAndRoundTripsReport() = screen {
+        validatedEthernet()
+        tap(R.string.connect_cable)
+        await(R.string.cable_local_verified)
+        assertEquals(1, routeLookups)
+        assertEquals(listOf("udp bind", "udp pin"), transport)
+        assertNull(find(R.string.find_gateway))
+        assertNull(find(R.string.enet_start))
+        assertFalse(ShadowDialog.getLatestDialog()?.isShowing == true)
+        assertEquals(0, sends + connects)
+        tap(R.string.report)
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val body = dialog.findViewById<TextView>(android.R.id.message)!!.text.toString()
+        val json = org.json.JSONObject(body.substring(body.indexOf('{')))
+        assertEquals("LOCAL_ROUTE_VERIFIED", json.getString("networkDetail"))
+        assertEquals("ENET_UNKNOWN", json.getString("reason"))
+        assertEquals("UNKNOWN", json.getString("type"))
+        assertTrue(json.getBoolean("route"))
+        assertFalse(json.getBoolean("installAllowed"))
+        assertTrue(json.isNull("sshGreeting") && json.isNull("authenticated") && json.isNull("firmware"))
+        assertFalse(body.contains(phone.hostAddress!!) || body.contains(cable.name))
+        val report = ProfileReport.read(json.toString().byteInputStream())
+        assertEquals(LinkSummary.Detail.LOCAL_ROUTE_VERIFIED, report.link?.detail)
+        for ((key, value) in listOf("route" to false, "sshGreeting" to true, "ipv4Prefix" to 16,
+            "networkTransport" to "CELLULAR", "reason" to "CLASSIC")) {
+            val invalid = org.json.JSONObject(json.toString()).put(key, value)
+            assertThrows(IllegalArgumentException::class.java) { ProfileReport.read(invalid.toString().byteInputStream()) }
+        }
+    }
+
+    @Test fun validatedEthernetStillRequiresKernelPinning() = screen {
+        validatedEthernet()
+        failPinAt = 1
+        tap(R.string.connect_cable)
+        assertPinFailure()
+        assertEquals(0, routeLookups + sends + connects)
+    }
+
+    @Test fun validatedEthernetCannotStartEitherRemoteOperation() = screen {
+        validatedEthernet()
+        val port = requireNotNull(activity.cablePort)
+        val local = requireNotNull(current)
+        val call = EthernetCall()
+        try {
+            assertThrows(LinkIssue::class.java) { port.discover(call, local) }
+            assertThrows(LinkIssue::class.java) { port.identify(call, local, peer) }
+            assertEquals(0, binds + sends + connects)
+        } finally {
+            call.close()
+        }
+    }
 
     @Test fun classicOverPrivateTenWithExplicitConsentAtBothSteps() = screen {
         subnet = byteArrayOf(10, 77, 42)
@@ -363,7 +457,7 @@ class CableScreenTest {
         }.toByteArray().inputStream()
     }
 
-    private class Screen(private val activity: ProfileActivity) {
+    private class Screen(val activity: ProfileActivity) {
         private fun texts(view: View = activity.window.decorView): Sequence<TextView> = when {
             view.visibility != View.VISIBLE -> emptySequence()
             view is ViewGroup -> (0 until view.childCount).asSequence().flatMap { texts(view.getChildAt(it)) }

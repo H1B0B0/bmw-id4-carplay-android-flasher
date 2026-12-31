@@ -6,7 +6,9 @@ Depuis la bêta 5, installez la mise à jour par-dessus la version précédente.
 
 L’application s’affiche sous le nom **NBT Studio**. Son identifiant Android reste `org.id4.studio.lab`. Les fichiers publiés conservent les noms `ID4-Studio-Lab-<version>.apk` et `ID4-Studio-Sources.tar`.
 
-La bêta 14 Lab distingue quatre motifs auparavant regroupés sous `NET_ETH_INTERNET`. Une validation Android sans Internet déclaré (`NET_ETH_LOCAL_VALIDATED`), la validation avec Internet (`NET_ETH_VALIDATED`), un portail captif (`NET_ETH_CAPTIVE_PORTAL`) ou les deux signaux (`NET_ETH_BOTH`) arrêtent le diagnostic avant la recherche de la passerelle. Un ancien rapport ne permet pas de trancher entre ces cas. Le code `CELLULAR_INTERFACE` signale une interface utilisée par le réseau mobile. Les nouveaux motifs nécessitent la bêta 14 pour la relecture. Le diagnostic ENET ne teste pas SSH. Aucune écriture ni activation sur le véhicule.
+Si votre rapport bêta 14 indique `NET_ETH_LOCAL_VALIDATED`, touchez **Me connecter** dans la bêta 15. Android a validé Ethernet sans déclarer d’accès Internet sur cette interface. Studio vérifie maintenant la concordance de l’adresse privée, la route directe /24 et la liaison de la socket au câble, même quand les données mobiles restent actives sur un réseau distinct. Le contrôle local n’envoie aucun paquet.
+
+Dans le rapport, `LOCAL_ROUTE_VERIFIED` avec `route=true` confirme la route sur le téléphone. `ENET_UNKNOWN` indique que le poste reste inconnu. La recherche de passerelle reste désactivée sur ce réseau. `CABLE_ROUTE` signale une route absente ou non conforme et `PIN_FAILED` un échec de la liaison à l’interface. Les refus en présence d’un portail captif ou d’Internet validé sur le câble restent en place. Le diagnostic ne teste pas SSH. Aucune écriture ni activation sur le véhicule.
 
 ## Identifier votre poste
 

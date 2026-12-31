@@ -17,6 +17,7 @@ b11 = "lab-v0.1.0-beta.11"
 b12 = "lab-v0.1.0-beta.12"
 b13 = "lab-v0.1.0-beta.13"
 b14 = "lab-v0.1.0-beta.14"
+b15 = "lab-v0.1.0-beta.15"
 prod = "v0.1.0-beta.1"
 baseline = [prod, b4]
 assert code(prod) == 100001 and code(b5) == 100005
@@ -31,9 +32,10 @@ assert plan(b11, history + [b9, b10]) == dict(tag=b11, code=100011, previous=b10
 assert plan(b12, history + [b9, b11, b10]) == dict(tag=b12, code=100012, previous=b11, previous_code=100011, migration="no")
 assert plan(b13, history + [b9, b10, b11, b12]) == dict(tag=b13, code=100013, previous=b12, previous_code=100012, migration="no")
 assert plan(b14, history + [b9, b10, b11, b12, b13]) == dict(tag=b14, code=100014, previous=b13, previous_code=100013, migration="no")
-for previous in (b7, b8, b9, b10, b11, b12, b13, b14):
+assert plan(b15, history + [b9, b10, b11, b12, b13, b14]) == dict(tag=b15, code=100015, previous=b14, previous_code=100014, migration="no")
+for previous in (b7, b8, b9, b10, b11, b12, b13, b14, b15):
     try:
-        plan(previous, history + [b9, b10, b11, b12, b13, b14])
+        plan(previous, history + [b9, b10, b11, b12, b13, b14, b15])
     except ValueError:
         continue
     raise AssertionError("Published tag accepted")
@@ -81,6 +83,7 @@ check(True, PREVIOUS=b10, TAG=b11)
 check(True, PREVIOUS=b11, TAG=b12)
 check(True, PREVIOUS=b12, TAG=b13)
 check(True, PREVIOUS=b13, TAG=b14)
+check(True, PREVIOUS=b14, TAG=b15)
 check(True, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
 check(False, MIGRATION="yes", PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
 check(False, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="")

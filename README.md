@@ -6,7 +6,9 @@ From Lab beta 5 onwards, install updates over your previous version. If you have
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
-Lab beta 14 distinguishes four conditions previously grouped under `NET_ETH_INTERNET`. Validation without advertised Internet (`NET_ETH_LOCAL_VALIDATED`), validation with Internet (`NET_ETH_VALIDATED`), a captive portal (`NET_ETH_CAPTIVE_PORTAL`) and both signals (`NET_ETH_BOTH`) all stop the check before gateway discovery. Older reports cannot distinguish these conditions. `CELLULAR_INTERFACE` identifies an interface used by mobile data. Use beta 14 to reopen reports with the new codes. ENET diagnostics do not test SSH. Vehicle writes and activation remain disabled.
+If beta 14 reported `NET_ETH_LOCAL_VALIDATED`, tap **Connect** in beta 15. Android validated Ethernet without advertising Internet access on that interface. Studio now checks that the private address matches, the /24 route is direct and the socket is pinned to the cable, even with mobile data active on a separate network. This local check sends no packets.
+
+In the report, `LOCAL_ROUTE_VERIFIED` with `route=true` confirms the route on the phone. `ENET_UNKNOWN` means the head unit remains unidentified. Gateway discovery stays disabled on this network. `CABLE_ROUTE` indicates a missing or unsuitable route and `PIN_FAILED` means the interface pin failed. Captive portals and validated Internet on the cable still stop the check. Diagnostics do not test SSH. Vehicle writes and activation remain disabled.
 
 ## Identify your head unit
 

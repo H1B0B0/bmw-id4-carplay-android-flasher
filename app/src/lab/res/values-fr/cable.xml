@@ -19,7 +19,8 @@
     <string name="cable_net_duplicate">Android signale deux fois le même réseau ou la même interface. Studio ne peut pas isoler le câble.</string>
     <string name="cable_net_internet">Ce rapport regroupe la validation du réseau Ethernet par Android et la détection d’un portail captif. Il ne permet pas de confirmer un accès Internet. Studio s’est arrêté avant la recherche de la passerelle.</string>
     <string name="cable_eth_validated">Android indique un accès Internet validé sur le réseau Ethernet. Studio a arrêté le diagnostic avant de chercher la passerelle.</string>
-    <string name="cable_eth_local_validated">Android a validé le réseau Ethernet sans y déclarer d’accès Internet. Ce statut suffit à arrêter Studio avant la recherche de la passerelle.</string>
+    <string name="cable_eth_local_validated">Lors de ce test, Android a validé Ethernet sans déclarer d’accès Internet. Studio s’est arrêté avant de vérifier la route. Utilisez « Me connecter » pour la contrôler.</string>
+    <string name="cable_local_verified">Route Ethernet locale vérifiée sur le téléphone. Aucun paquet envoyé. La recherche de la passerelle reste désactivée sur ce réseau. Le poste et SSH restent à vérifier.</string>
     <string name="cable_eth_captive_portal">Android a signalé un portail captif sur le réseau Ethernet. Studio a arrêté le diagnostic avant de chercher la passerelle.</string>
     <string name="cable_eth_both">Android signale à la fois un réseau Ethernet validé et un portail captif. Studio a arrêté le diagnostic avant de chercher la passerelle.</string>
     <string name="cable_net_modem">Studio ne reconnaît pas le nom de l’interface mobile de ce téléphone. Le câble est détecté. Exporte le rapport.</string>

@@ -39,6 +39,12 @@ class CableInterfaceTest {
     private val broadcast = ipv4("192.168.9.255")
     private val assigned = CableInterface.Address(local, 24, broadcast)
     private val cable = CableInterface.InterfaceState("eth3", 4, true, false, false, listOf(assigned))
+    private val validatedAddress = ipv4("10.44.23.7")
+    private val validatedBroadcast = ipv4("10.44.23.255")
+    private val validatedCable = interfaceWith("eth0", 5, "10.44.23.7", 24).copy(
+        addresses = listOf(CableInterface.Address(validatedAddress, 24, validatedBroadcast)),
+    )
+    private val validatedRoute get() = route("10.44.23.0", 24, name = validatedCable.name)
 
     @Before fun clearNetworks() {
         cm.bindProcessToNetwork(null)
@@ -151,7 +157,6 @@ class CableInterfaceTest {
         val link = properties(ip = ipv4("10.44.23.7"), routes = listOf(route("10.44.23.0", 24)))
         for ((capabilities, detail) in listOf(
             intArrayOf(NET_CAPABILITY_INTERNET, NET_CAPABILITY_VALIDATED) to Detail.NET_ETH_VALIDATED,
-            intArrayOf(NET_CAPABILITY_VALIDATED) to Detail.NET_ETH_LOCAL_VALIDATED,
             intArrayOf(NET_CAPABILITY_CAPTIVE_PORTAL) to Detail.NET_ETH_CAPTIVE_PORTAL,
             intArrayOf(NET_CAPABILITY_INTERNET, NET_CAPABILITY_CAPTIVE_PORTAL) to Detail.NET_ETH_CAPTIVE_PORTAL,
             intArrayOf(NET_CAPABILITY_VALIDATED, NET_CAPABILITY_CAPTIVE_PORTAL) to Detail.NET_ETH_BOTH,
@@ -162,6 +167,103 @@ class CableInterfaceTest {
             addEthernet(capabilities = capabilities, link = link)
             assertRefused(detail) { listOf(ethernet) }
         }
+    }
+
+    @Test fun acceptsLocalValidatedEthernetOnlyWithMandatoryPinning() {
+        val ethernet = addLocalValidatedEthernet()
+        val caps = requireNotNull(cm.getNetworkCapabilities(ethernet))
+        assertTrue(caps.hasCapability(NET_CAPABILITY_VALIDATED))
+        assertTrue(caps.hasCapability(NET_CAPABILITY_NOT_VPN))
+        assertFalse(caps.hasCapability(NET_CAPABILITY_INTERNET))
+        assertFalse(caps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL))
+
+        assertEquals(
+            CableInterface("eth0", 5, validatedAddress, validatedBroadcast, ethernet, pinRequired = true, localOnly = true),
+            CableInterface.inspect(cm) { listOf(validatedCable) },
+        )
+    }
+
+    @Test fun keepsThePinnedLocalEthernetWhenSeparateCellularIsDefault() {
+        manager.setActiveNetworkInfo(info(ConnectivityManager.TYPE_MOBILE))
+        val cellular = addCellular()
+        assertEquals(cellular, cm.activeNetwork)
+        val ethernet = addLocalValidatedEthernet()
+        val modem = interfaceWith("rmnet_data0", 7, "172.29.4.18", 28)
+        val selected = requireNotNull(CableInterface.inspect(cm) { listOf(validatedCable, modem) })
+
+        assertEquals(ethernet, selected.network)
+        assertTrue(selected.pinRequired)
+        assertTrue(selected.localOnly)
+        assertFalse(selected.accepts(ipv4("10.44.23.6")))
+        assertFalse(selected.accepts(ipv4("172.29.4.17")))
+    }
+
+    @Test fun rejectsLocalValidatedEthernetWithUnprovenDirectRoute() {
+        val ethernet = addLocalValidatedEthernet()
+        val name = validatedCable.name
+        val invalidRoutes = listOf(
+            emptyList(),
+            listOf(route("10.44.24.0", 24, name = name)),
+            listOf(route("10.44.0.0", 16, name = name)),
+            listOf(route("10.44.23.0", 24, "10.44.23.1", name)),
+            listOf(validatedRoute, route("0.0.0.0", 0, name = name)),
+            listOf(validatedRoute, route("0.0.0.0", 0, "10.44.23.1", name)),
+            listOf(validatedRoute, route("10.44.23.8", 32, name = name)),
+        )
+        for (routes in invalidRoutes) {
+            manager.setLinkProperties(ethernet, properties(name, validatedAddress, routes = routes))
+            assertRefused(Detail.CABLE_ROUTE) { listOf(validatedCable) }
+        }
+        val foreignRoute = validatedProperties()
+        ReflectionHelpers.setField(foreignRoute.routes.single(), "mInterface", "eth1")
+        manager.setLinkProperties(ethernet, foreignRoute)
+        assertRefused(Detail.CABLE_ROUTE) { listOf(validatedCable) }
+
+        for (link in listOf(
+            properties(name, ipv4("10.44.23.8"), routes = listOf(validatedRoute)),
+            properties(name, validatedAddress, prefix = 16, routes = listOf(validatedRoute)),
+        )) {
+            manager.setLinkProperties(ethernet, link)
+            assertRefused(Detail.CABLE_ADDRESS) { listOf(validatedCable) }
+        }
+    }
+
+    @Test fun rejectsOverlappingRoutesAndAmbiguousEthernetForLocalValidation() {
+        addLocalValidatedEthernet()
+        val cellular = addCellular()
+        val modemName = "rmnet_data0"
+        val modemIp = ipv4("172.29.4.18")
+        val modem = interfaceWith(modemName, 7, "172.29.4.18", 28)
+        manager.setLinkProperties(cellular, properties(modemName, modemIp, 28,
+            listOf(route("10.44.23.8", 32, name = modemName))))
+        assertRefused(Detail.OVERLAP) { listOf(validatedCable, modem) }
+        assertRefused(Detail.CABLE_AMBIGUOUS) {
+            listOf(validatedCable, interfaceWith("eth1", 6, "10.44.24.7", 24))
+        }
+        manager.clearAllNetworks()
+        addLocalValidatedEthernet()
+        addEthernet(capabilities = intArrayOf(NET_CAPABILITY_VALIDATED), link = validatedProperties(), netId = 42)
+        assertRefused(Detail.NET_DUPLICATE) { listOf(validatedCable) }
+    }
+
+    @Test fun rejectsLocalValidatedEthernetIfNotVpnCapabilityIsMissing() {
+        val ethernet = addLocalValidatedEthernet()
+        val caps = requireNotNull(cm.getNetworkCapabilities(ethernet))
+        shadowOf(caps).removeCapability(NET_CAPABILITY_NOT_VPN)
+        manager.setNetworkCapabilities(ethernet, caps)
+        assertRefused(Detail.NET_VPN) { listOf(validatedCable) }
+    }
+
+    @Test fun rejectsLocalValidatedEthernetIfTheRouteChangesDuringInspection() {
+        val ethernet = addLocalValidatedEthernet()
+        var readings = 0
+        assertRefused(Detail.CHANGED) {
+            if (readings++ == 1) {
+                manager.setLinkProperties(ethernet, properties(validatedCable.name, validatedAddress, routes = emptyList()))
+            }
+            listOf(validatedCable)
+        }
+        assertEquals(2, readings)
     }
 
     @Test fun rejectsEthernetWithSharedTransports() {
@@ -371,7 +473,8 @@ class CableInterfaceTest {
         capabilities: IntArray = intArrayOf(),
         sharedTransport: Int? = null,
         link: LinkProperties = properties(),
-    ) = ShadowNetwork.newInstance(41).also { network ->
+        netId: Int = 41,
+    ) = ShadowNetwork.newInstance(netId).also { network ->
         manager.addNetwork(network, info(ConnectivityManager.TYPE_ETHERNET))
         val caps = ShadowNetworkCapabilities.newInstance()
         shadowOf(caps).addTransportType(TRANSPORT_ETHERNET)
@@ -381,6 +484,12 @@ class CableInterfaceTest {
         manager.setNetworkCapabilities(network, caps)
         manager.setLinkProperties(network, link)
     }
+
+    private fun addLocalValidatedEthernet() =
+        addEthernet(capabilities = intArrayOf(NET_CAPABILITY_VALIDATED), link = validatedProperties())
+
+    private fun validatedProperties() =
+        properties(validatedCable.name, validatedAddress, routes = listOf(validatedRoute))
 
     private fun properties(name: String = cable.name, ip: Inet4Address = local, prefix: Int = 24,
                            routes: List<RouteInfo> = listOf(route("192.168.9.0", 24, name = name))) =

@@ -80,8 +80,9 @@ internal class CableSession(
         verify(call, cable)
     }
 
-    override fun discover(call: EthernetCall, cable: CableInterface): Inet4Address =
-        call.withSocket(datagram()) { socket ->
+    override fun discover(call: EthernetCall, cable: CableInterface): Inet4Address {
+        if (cable.localOnly) throw LinkIssue(R.string.cable_isolate)
+        return call.withSocket(datagram()) { socket ->
             bind(call, cable, socket)
             socket.broadcast = true
             val target = GatewayDiscovery.discoverCable(cable.local, cable.broadcast, object : GatewayDiscovery.Link {
@@ -101,6 +102,7 @@ internal class CableSession(
             if (!cable.accepts(target)) throw LinkIssue(R.string.cable_changed)
             target
         }
+    }
 
     override fun identify(call: EthernetCall, cable: CableInterface, gateway: Inet4Address): EnetIdentity {
         if (!cable.accepts(gateway)) throw LinkIssue(R.string.cable_changed)

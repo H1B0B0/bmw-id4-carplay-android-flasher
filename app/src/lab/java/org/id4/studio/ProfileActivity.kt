@@ -175,6 +175,7 @@ internal class ProfileActivity : StudioPackages() {
         Evidence.Reason.NO_ADAPTER -> R.string.report_no_link
         Evidence.Reason.ROUTE -> sharedCableMessage(report.link?.detail) ?: R.string.cable_route
         Evidence.Reason.ENET_UNKNOWN -> when (report.link?.detail) {
+            LinkSummary.Detail.LOCAL_ROUTE_VERIFIED -> R.string.cable_local_verified
             LinkSummary.Detail.NO_REPLY -> R.string.cable_no_reply
             LinkSummary.Detail.UNREADABLE -> R.string.cable_unreadable
             else -> R.string.report_unknown

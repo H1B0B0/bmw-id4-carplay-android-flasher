@@ -24,13 +24,16 @@ internal data class CableInterface(
     val broadcast: Inet4Address,
     val network: Network?,
     val pinRequired: Boolean = network == null,
+    // Part of the snapshot identity: a local check is never a discovery lease.
+    val localOnly: Boolean = false,
 ) {
     init {
         require(network != null || pinRequired)
+        require(!localOnly || (network != null && pinRequired))
     }
 
     fun accepts(address: InetAddress): Boolean =
-        address is Inet4Address && isCableHost(address) && address != local &&
+        !localOnly && address is Inet4Address && isCableHost(address) && address != local &&
             address.address.take(3) == local.address.take(3)
 
     internal data class InterfaceState(
@@ -150,6 +153,7 @@ internal data class CableInterface(
             }
 
             var ethernetNetwork: Network? = null
+            var localOnly = false
             val networks = mutableMapOf<Network, NetworkState>()
             for (network in cm.allNetworks) {
                 val caps = cm.getNetworkCapabilities(network) ?: return reject(Detail.NET_METADATA)
@@ -164,18 +168,13 @@ internal data class CableInterface(
                 when (transports.single()) {
                     TRANSPORT_ETHERNET -> {
                         if (ethernetNetwork != null || name != device.name) return reject(Detail.CABLE_AMBIGUOUS)
-                        // Keep both refusals. VALIDATED alone doesn't tell us whether this
-                        // Ethernet network even advertises the INTERNET capability.
                         val validated = caps.hasCapability(NET_CAPABILITY_VALIDATED)
                         val portal = caps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL)
-                        if (validated || portal) {
-                            return reject(when {
-                                validated && portal -> Detail.NET_ETH_BOTH
-                                portal -> Detail.NET_ETH_CAPTIVE_PORTAL
-                                caps.hasCapability(NET_CAPABILITY_INTERNET) -> Detail.NET_ETH_VALIDATED
-                                else -> Detail.NET_ETH_LOCAL_VALIDATED
-                            })
-                        }
+                        if (portal) return reject(if (validated) Detail.NET_ETH_BOTH else Detail.NET_ETH_CAPTIVE_PORTAL)
+                        if (validated && caps.hasCapability(NET_CAPABILITY_INTERNET)) return reject(Detail.NET_ETH_VALIDATED)
+                        // VALIDATED without INTERNET is not a route verdict. Only allow
+                        // the pinned, zero-packet local check on this network.
+                        localOnly = validated
                         val linkAddress = link.linkAddresses.singleOrNull { it.address is Inet4Address }
                         if (linkAddress?.address != local || linkAddress.prefixLength != PREFIX_LENGTH) {
                             return reject(Detail.CABLE_ADDRESS)
@@ -215,9 +214,9 @@ internal data class CableInterface(
             if (default != null && default !in networks) return reject(Detail.NET_DEFAULT)
             // A tethering downstream often has no Network, even in airplane mode.
             // A source address alone never proves which interface the kernel will use.
-            val pinRequired = ethernetNetwork == null || other.isNotEmpty() ||
+            val pinRequired = localOnly || ethernetNetwork == null || other.isNotEmpty() ||
                 networks.keys.any { it != ethernetNetwork } || address.broadcast == null
-            val cable = CableInterface(device.name, device.index, local, broadcast, ethernetNetwork, pinRequired)
+            val cable = CableInterface(device.name, device.index, local, broadcast, ethernetNetwork, pinRequired, localOnly)
             return Snapshot(cable, observed.toSet(), networks, default, bound)
         }
 

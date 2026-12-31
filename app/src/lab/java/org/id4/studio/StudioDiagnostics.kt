@@ -176,18 +176,19 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 R.string.cable_pin -> Detail.PIN_FAILED
                 R.string.cable_route -> Detail.CABLE_ROUTE
                 R.string.cable_bind -> Detail.BIND
+                R.string.cable_local_verified -> Detail.LOCAL_ROUTE_VERIFIED
                 R.string.cable_no_reply -> Detail.NO_REPLY
                 R.string.cable_unreadable -> Detail.UNREADABLE
                 else -> return
             }
-            val failure = Evidence().apply {
+            val observation = Evidence().apply {
                 ethernet = if (detail == Detail.CELLULAR_INTERFACE) null else true
-                route = detail == Detail.NO_REPLY || detail == Detail.UNREADABLE
+                route = detail == Detail.LOCAL_ROUTE_VERIFIED || detail == Detail.NO_REPLY || detail == Detail.UNREADABLE
                 reason = if (route == true) Evidence.Reason.ENET_UNKNOWN else Evidence.Reason.ROUTE
                 linkSummary = current?.let { LinkObservation.of(it, detail) } ?: rejectedLink
             }
-            button(R.string.report) { exportReport(failure) }
-            button(R.string.enter_version) { reviewObservation(ProfileReport.observed(failure)) }
+            button(R.string.report) { exportReport(observation) }
+            button(R.string.enter_version) { reviewObservation(ProfileReport.observed(observation)) }
         }
         fun active(): Boolean {
             if (cableRead === call && !isFinishing && !isDestroyed) return true
@@ -275,7 +276,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                     expected != null && cable != expected -> stop(R.string.cable_changed)
                     cable != null -> {
                         current = cable
-                        offer(cable)
+                        if (cable.localOnly) stop(R.string.cable_local_verified) else offer(cable)
                     }
                     shared -> stop(R.string.cable_isolate)
                     else -> enet(requestEthernet = true)

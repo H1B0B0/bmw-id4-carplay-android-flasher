@@ -68,7 +68,7 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.14; CODE=100014; fi
+          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.15; CODE=100015; fi
           gradle --no-daemon "-Pid4Name=${TAG#lab-v}" "-Pid4Code=$CODE" :app:testLabUnitTest :app:assembleLab
       - name: Check isolated lab APK
         run: |
@@ -93,8 +93,9 @@ jobs:
               assert any(b'screenReference' in d and b'SCREEN_ONLY' in d for d in dex), 'Screen reference support missing'
               assert any(b'NET_MOBILE_ROUTE' in d and b'NET_METADATA' in d for d in dex), 'Network detail codes missing'
               for reason in (b'NET_ETH_INTERNET', b'NET_ETH_VALIDATED', b'NET_ETH_LOCAL_VALIDATED',
-                             b'NET_ETH_CAPTIVE_PORTAL', b'NET_ETH_BOTH', b'CELLULAR_INTERFACE'):
-                  assert any(reason in d for d in dex), 'Ethernet refusal detail missing'
+                             b'NET_ETH_CAPTIVE_PORTAL', b'NET_ETH_BOTH', b'CELLULAR_INTERFACE',
+                             b'LOCAL_ROUTE_VERIFIED'):
+                  assert any(reason in d for d in dex), 'Ethernet diagnostic detail missing'
               assert not any(b'NBT_EVO_ID4' in d for d in dex), 'Old inferred hardware label present'
               print('Report schema 2 confirmed in Android DEX')
               for name in ('NbtClassicModule', 'EvoId4Module', 'EvoId5Module', 'EvoId6Module'):
@@ -301,9 +302,9 @@ jobs:
             echo "[Télécharger / Download Android 11+](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK)"
             echo
             if [[ "$TAG" == lab-v* ]]; then
-              echo 'La bêta 14 distingue quatre causes auparavant regroupées sous NET_ETH_INTERNET. Elle signale aussi les interfaces que le modem utilise sous un nom Ethernet. Touchez **Me connecter**, puis **Exporter le rapport de compatibilité** si le diagnostic est refusé. Le champ networkDetail précise le motif. Les contrôles de route restent inchangés. Cette version ne teste pas SSH et ne permet aucune installation sur véhicule.'
+              echo 'En bêta 15, touchez **Me connecter** si la bêta 14 indiquait NET_ETH_LOCAL_VALIDATED. Studio vérifie désormais la route Ethernet directe et la liaison au câble sans envoyer de paquet. LOCAL_ROUTE_VERIFIED confirme uniquement la route locale du téléphone. Sur ce réseau, la recherche de passerelle reste bloquée. Aucun test SSH ni installation sur véhicule. Cas reproduit sur réseau Android simulé, à confirmer sur téléphone.'
               echo
-              echo 'Beta 14 distinguishes four conditions previously grouped under NET_ETH_INTERNET. It also recognizes interfaces that the modem uses under an Ethernet name. Tap **Connect**, then **Export compatibility report** if the check stops. The networkDetail field gives the reason. Route checks remain unchanged. This release does not test SSH or install software on a vehicle.'
+              echo 'In beta 15, tap **Connect** if beta 14 reported NET_ETH_LOCAL_VALIDATED. Studio now checks the direct Ethernet route and interface binding without sending a packet. LOCAL_ROUTE_VERIFIED confirms only the local route on the phone. Gateway discovery stays blocked on this network. No SSH check or vehicle installation. Tested with simulated Android network data, pending phone verification.'
               echo
               echo 'Depuis Lab bêta 4 ou une version Lab antérieure, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. À partir de Lab bêta 5, installez directement la mise à jour.'
               echo

@@ -34,6 +34,27 @@ import org.robolectric.shadows.ShadowNetworkInfo
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [EthernetLeaseConnectivity::class])
 class CableFallbackScreenTest {
+    @Test fun localValidationOnLateEthernetStopsAfterTheSecondLocalCheck() = screen {
+        startDirect()
+        candidate = { cable.copy(pinRequired = true, localOnly = true) }
+        changeToPrivate()
+        await { find(R.string.cable_local_verified) != null }
+        assertTrue(checks.indexOf(true) in 0 until checks.indexOf(false))
+        assertNull(connectivity.activeRequest)
+        assertNotNull(find(R.string.report))
+        assertNull(find(R.string.find_gateway))
+        assertNull(find(R.string.enet_start))
+        assertEquals(0, discoveries.get() + identifications.get())
+    }
+
+    @Test fun localValidationCannotTurnIntoDiscoveryAfterLeaseRelease() = screen {
+        startDirect()
+        candidate = { leased -> cable.copy(pinRequired = true, localOnly = leased) }
+        changeToPrivate()
+        await { checks.contains(false) }
+        assertRefused()
+    }
+
     @Test fun latePrivateAddressRequiresNewCableCheckAndExplicitDiscovery() = screen {
         startDirect()
         changeToPrivate()

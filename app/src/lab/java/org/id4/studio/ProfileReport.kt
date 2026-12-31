@@ -163,13 +163,20 @@ internal data class ProfileReport(
             val reason = Reason.valueOf(fields["reason"] as String)
             val firmware = fields["firmware"] as String?
             if (reason == Reason.ROUTE) require(fields["route"] != true)
+            if (link?.detail == LinkSummary.Detail.LOCAL_ROUTE_VERIFIED) {
+                require(reason == Reason.ENET_UNKNOWN && source == "INSUFFICIENT" && family == Family.UNKNOWN &&
+                    fields["ethernet"] == true && fields["route"] == true &&
+                    link.transport == LinkSummary.Transport.TETHER_CANDIDATE && link.iface == LinkSummary.Iface.ETH &&
+                    link.prefix == 24 && link.range in setOf(LinkSummary.Range.PRIVATE_10,
+                        LinkSummary.Range.PRIVATE_172, LinkSummary.Range.PRIVATE_192))
+            }
             val invalidIpv4 = reason == Reason.IPV4_WRONG_RANGE || reason == Reason.IPV4_WRONG_PREFIX
             if (family != Family.UNKNOWN) require(fields["ethernet"] == true && fields["route"] == true)
             if (invalidIpv4) {
                 require(family == Family.UNKNOWN && source == "INSUFFICIENT" &&
                     fields["ethernet"] == true && fields["route"] == false)
             }
-            if (source == "UNAUTHENTICATED_ENET" || invalidIpv4) {
+            if (source == "UNAUTHENTICATED_ENET" || invalidIpv4 || link?.detail == LinkSummary.Detail.LOCAL_ROUTE_VERIFIED) {
                 require(listOf("sshGreeting", "hostKeyMatched", "authenticated", "id4PathsObserved",
                     "id4DirectoryObserved", "osSource", "qnx", "architecture", "freeKiB", "libdceSo1",
                     "acp", "NbtAad4", "NbtCarPlay4").all { fields[it] == null })
