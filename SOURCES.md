@@ -12,7 +12,7 @@
 
 ## Design references only
 
-- [EdiabasLib](https://github.com/uholeschak/ediabaslib) and [NBTFoundry installer](https://github.com/NBTFoundry/installer) inform Android Ethernet handling. Android may lack a link-local address. The current app does not provide DHCP or configure tethering. Only an isolated 169.254/16 route without a default gateway is supported.
+- [EdiabasLib](https://github.com/uholeschak/ediabaslib) and [NBTFoundry installer](https://github.com/NBTFoundry/installer) inform Android Ethernet handling. Android may lack a link-local address. The current app does not provide DHCP or configure tethering. The direct discovery path uses an isolated 169.254/16 route without a default gateway. The experimental Android tethering path checks for a single isolated 192.168.x.x/24 Ethernet interface. The [BimmerCode Android ENET guide](https://bimmercode.app/manual/) describes the user settings for this setup.
 - [NBTFoundry manager](https://github.com/NBTFoundry/manager) describes iDrive 6 package and recovery concepts. No compatibility inferred for ID4.
 - [myNBT](https://github.com/Kammelleon/myNBT-iD4-Apps) targets original NBT. Its mixed GPL and noncommercial terms are separate. No methods or packages imported.
 - [NBTApps](https://github.com/tom-pryor/nbtapps) and [its catalog](https://github.com/tom-pryor/nbtapps-packages) describe an iDrive 6 marketplace. No source, packages or signing infrastructure reused.

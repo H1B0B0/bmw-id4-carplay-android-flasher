@@ -1,4 +1,4 @@
-# Qualification NBT Studio Lab · Bêta 9
+# Qualification NBT Studio Lab · Bêta 10
 
 **Diagnostic en lecture seule, préparation locale par profil et essais de copie sur le téléphone.** Les profils couvrent le NBT classique et les NBT Evo iDrive 4, 5 et 6. Le déploiement sur véhicule et la sauvegarde des données du poste sont indisponibles.
 
@@ -8,11 +8,15 @@
 2. Indiquer l’interface observée (**iDrive 4**, **iDrive 5**, **iDrive 6** ou **Je ne sais pas**), puis toucher **Voir le profil**. Le choix de l’interface est déclaratif. Un code Evo seul laisse l’interface inconnue.
 3. Pour utiliser un rapport **id4-compatibility/2** d’origine, choisir **Lire un rapport local** depuis l’accueil. Un rapport sans famille reconnue permet de saisir le code manuellement. Des indications contradictoires laissent le profil à clarifier avant de sélectionner un paquet.
 
-## Vérifier la liaison ENET à l’arrêt
+## Tester le partage Ethernet à l’arrêt
+
+Sur le câble dédié au véhicule autorisé, activez le mode avion, coupez le Wi-Fi et activez le partage Ethernet. Choisissez **Me connecter**. Sur un câble isolé en `192.168.x.x/24`, seule une demande explicitement confirmée peut partir. Une réponse unique sur ce sous-réseau est nécessaire avant **Confirmer et lire**. Toute modification de l’interface détectée impose de recommencer. Seuls des essais avec interfaces et réponses simulées ont été réalisés.
+
+## Vérifier la liaison ENET directe sans partage à l’arrêt
 
 1. Sur le véhicule autorisé et stationné, maintenir une alimentation stable et relier le téléphone Android 11 ou plus récent à l’adaptateur USB-C Ethernet en mode hôte et au câble ENET–OBD dédié. Laisser le partage Ethernet désactivé.
-2. Dans l’accueil, **Tester l’Ethernet du téléphone** effectue un contrôle local passif, sans trafic vers le poste. Si Android ne signale aucun réseau Ethernet ou si l’Ethernet est dépourvu d’adresse IPv4, NBT Studio lit les descripteurs des périphériques USB déjà détectés par Android pour donner un indice supplémentaire. Certains adaptateurs utilisent des interfaces propres au fabricant.
-3. Depuis l’accueil, toucher **Identifier sans SSH** sous **Identifier mon poste**. Avec un profil déjà sélectionné, passer par **À propos → Ouvrir le diagnostic ENET**. Toucher **Vérifier l’adaptateur sans SSH**. La lecture exige une adresse IPv4 Ethernet locale en `169.254.x.x/16` et une route directe.
+2. Dans l’accueil, **Tester le mode direct sans partage** effectue un contrôle local passif, sans trafic vers le poste. Si Android ne signale aucun réseau Ethernet ou si l’Ethernet est dépourvu d’adresse IPv4, NBT Studio lit les descripteurs des périphériques USB déjà détectés par Android pour donner un indice supplémentaire. Certains adaptateurs utilisent des interfaces propres au fabricant.
+3. Depuis l’accueil, toucher **Mode direct sans partage · Options**. Avec un profil déjà sélectionné, passer par **À propos → Ouvrir le diagnostic ENET**. Toucher **Vérifier l’adaptateur sans SSH**. La lecture exige une adresse IPv4 Ethernet locale en `169.254.x.x/16` et une route directe.
 4. Sur cette liaison isolée, choisir **Trouver la passerelle → Envoyer une fois**. Vérifier l’adresse proposée par une réponse unique, ou saisir une adresse déjà vérifiée indépendamment, puis choisir **Confirmer et lire**. Si aucune adresse ne peut être vérifiée, conserver le résultat d’échec et utiliser la saisie hors ligne.
 5. Si une famille a été reconnue, **Voir le profil** ouvre la vérification hors ligne. Pour conserver le résultat, choisir **Exporter le rapport de compatibilité** avant de quitter le diagnostic, relire l’aperçu JSON puis toucher **Choisir la destination**. Dans le sélecteur Android, choisir un emplacement local, par exemple **Téléchargements**. Le nom proposé est `id4-compatibility.json`. Écarter les VIN, identifiants réseau et secrets de tout fichier partagé.
 
@@ -20,8 +24,8 @@ L’ancien guide SSH n’est plus accessible depuis le lanceur Lab. Le parcours 
 
 ### Si la détection s’arrête
 
-- `NO_ADAPTER` indique qu’Android n’expose aucun réseau Ethernet à l’application lors du contrôle. Le résultat reste compatible avec un adaptateur USB présent. Pour vérifier l’adaptateur séparément, utiliser un port LAN connu et un câble Ethernet ordinaire, partage désactivé. Sur ce réseau, utiliser uniquement **Tester l’Ethernet du téléphone**.
-- Si le rapport indique `ethernet=true`, `route=false` et `NO_IPV4`, l’application a détecté une interface Ethernet. Au moment du contrôle, elle n’y a trouvé aucune IPv4 locale de liaison en `169.254.x.x/16`. Ce résultat peut aussi correspondre à une IPv4 d’une autre plage ou à un préfixe différent. Il ne prouve ni une panne de la passerelle ni une incompatibilité du poste.
+- `NO_ADAPTER` indique qu’Android n’expose aucun réseau Ethernet à l’application lors du contrôle. Le résultat reste compatible avec un adaptateur USB présent. Pour vérifier l’adaptateur séparément, utiliser un port LAN connu et un câble Ethernet ordinaire, partage désactivé. Sur ce réseau, utiliser uniquement **Tester le mode direct sans partage**.
+- Si le rapport indique `ethernet=true`, `route=false` et `NO_IPV4`, l’application a détecté une interface Ethernet. Au moment du contrôle, elle n’y a trouvé aucune IPv4 locale de liaison en `169.254.x.x/16`. Les rapports antérieurs à la bêta 10 incluent sous ce même motif les cas `IPV4_WRONG_RANGE` et `IPV4_WRONG_PREFIX`. Il ne prouve ni une panne de la passerelle ni une incompatibilité du poste.
 - Sur la liaison dédiée, vérifier que le partage Ethernet est désactivé et que le système iDrive est allumé. Rebrancher l’adaptateur côté téléphone, attendre la stabilisation du lien, puis relancer **Vérifier l’adaptateur sans SSH**. Si le refus persiste, regarder si Android affiche une IPv4 Ethernet et son préfixe, sans saisir une passerelle supposée. Noter la présence éventuelle d’un voyant de liaison. Une adresse Wi-Fi ou mobile ne renseigne pas sur l’interface Ethernet.
 - Le contrôle passif de l’accueil affiche un état temporaire. Pour conserver une cause de refus, refaire le contrôle via **Vérifier l’adaptateur sans SSH** et exporter le rapport depuis cet écran. L’application ne tient aucun historique permanent.
 - Si Android perd Ethernet, toucher **Demander Ethernet à Android** depuis le diagnostic. Lorsque le bouton **Réglages avec maintien Ethernet (2 min max.)** est proposé, il ouvre les réglages Android et maintient temporairement la demande. Studio vérifie la liaison, l’adresse IPv4 et la route locale au retour. La découverte exige toujours une action explicite.

@@ -6,19 +6,27 @@ From Lab beta 5 onwards, install updates over your previous version. If you have
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
-Lab beta 9 provides read-only ENET diagnostics, local file preparation by profile and component copy tests on the phone. Vehicle installation, activation and flashing are unavailable.
+Lab beta 10 adds experimental Android Ethernet tethering to read-only ENET diagnostics. File preparation and component copy tests run on the phone. Vehicle installation, activation and flashing are unavailable.
 
 ## Identify your head unit
 
 Without a cable, tap **Enter the iDrive version** and copy only the software code from the iDrive **Version** screen, such as `NBT_A12345Z` or `NBTevo_A12345Z`. Then select the interface displayed on the head unit, or **Unsure**. You can also use **Read a local report** to open an original v2 compatibility report. An Evo software code identifies the family. The iDrive 4, 5 or 6 choice is based on the interface you report seeing. If the information is missing or conflicts, review the result before selecting a package.
 
-### Direct ENET diagnostics
+### Diagnostics with Ethernet tethering
+
+1. While parked with the owner's permission, close other diagnostic apps and connect the dedicated ENET–OBD cable using the USB-C Ethernet adapter. Enable airplane mode, turn off Wi-Fi and enable Ethernet tethering.
+2. Tap **Connect**. Studio checks for a single isolated Ethernet interface with a private IPv4 address in `192.168.x.x/24`. If no private interface is detected, Studio tries direct Ethernet.
+3. Approve a single discovery request. If one gateway responds on this cable, confirm the read. No manual address is required. Restore your usual settings after the test.
+
+This flow was tested on simulated networks. Phone and vehicle compatibility still require confirmation.
+
+### Direct ENET diagnostics without tethering
 
 1. While parked with stable power and the owner's permission, connect the USB host phone to a USB-C Ethernet adapter and a dedicated ENET–OBD cable. Keep Ethernet tethering off.
-2. On the home screen, tap **Check Ethernet on this phone**. This optional check reads Android's network state. No messages are sent to the vehicle. Discovery requires a direct Ethernet route and a link-local IPv4 address in `169.254.x.x/16`. If Ethernet is visible without suitable IPv4, use the offline version entry. A local route alone does not confirm a gateway.
-3. On the home screen tap **Identify without SSH → Check adapter without SSH**. If a profile is already selected, use **About → Open ENET diagnostics**. If Android drops the link, tap **Request Ethernet from Android**. When offered, **Settings with Ethernet held (up to 2 min)** opens Android settings and keeps the request active temporarily. Studio checks the local link on your return.
+2. On the home screen, tap **Check direct Ethernet without tethering**. This optional check reads Android's network state. No messages are sent to the vehicle. Discovery requires a direct Ethernet route and a link-local IPv4 address in `169.254.x.x/16`. If Ethernet is visible without suitable IPv4, use the offline version entry. A local route alone does not confirm a gateway.
+3. On the home screen tap **Direct Ethernet without tethering · Options → Check adapter without SSH**. If a profile is already selected, use **About → Open ENET diagnostics**. If Android drops the link, tap **Request Ethernet from Android**. When offered, **Settings with Ethernet held (up to 2 min)** opens Android settings and keeps the request active temporarily. Studio checks the local link on your return.
 4. On a suitable link, tap **Find the gateway** and authorize one identification request. Review the suggested address from a single valid response, or enter an address you have already verified. Tap **Confirm and read**.
-5. Choose **View profile** to use the result immediately, or **Export compatibility report** to preview and save a v2 report to a location you choose. A failed IPv4 check can be recorded as `NO_IPV4`. Review the report before sharing. Keep VINs, credentials, network addresses and raw logs out of public issues.
+5. Choose **View profile** to use the result immediately, or **Export compatibility report** to preview and save a v2 report to a location you choose. Direct mode distinguishes a missing IPv4 address (`NO_IPV4`), an unexpected range (`IPV4_WRONG_RANGE`) and an incorrect prefix (`IPV4_WRONG_PREFIX`). Review the report before sharing. Keep VINs, credentials, network addresses and raw logs out of public issues.
 
 ENET reads the reported head-unit family and, for recognized Evo, the available software version. The response is unauthenticated. The report keeps the diagnostic observation separate from your interface selection. The exact HWEL, installed RAM and active interface still need confirmation.
 
@@ -73,7 +81,7 @@ The test runs offline in the phone’s cache. Vehicle backups, QNX installation,
 - **Classic NBT.** The v154 manifest verifies 43 package files individually. Keys and certificates are excluded from the individual checks. Under **Manage package**, **Test local A/B rollback** uses a synthetic ZIP in slot A and the verified v154 ZIP in slot B in the private cache. On expiry, the trial returns to A. After confirmation and reopening, B remains selected.
 - **NBT Evo ID4.** The preview calculates the space needed for the selection and lists the offline bench prerequisites. Evo family, ID4 interface, video decoder, Bluetooth, destination state, free space and an independent backup still need confirmation. The CarPlay selection also requires the Apple chip. The preview takes no hardware measurements.
 - **NBT Evo ID5 and ID6.** After verifying the reference archive, the inventory lists 92 CarPlay Advanced project files for ID5 and 5 NBT-AAD plugin files for ID6. These checks cover files in the ZIP.
-- **Passive USB diagnostics.** In **Check Ethernet on this phone**, when Android shows no Ethernet network or has not obtained IPv4, NBT Studio reads USB descriptors Android already enumerated to look for a network adapter. This check sends no messages to the head unit.
+- **Passive USB diagnostics.** In **Check direct Ethernet without tethering**, when Android shows no Ethernet network or has not obtained IPv4, NBT Studio reads USB descriptors Android already enumerated to look for a network adapter. This check sends no messages to the head unit.
 - **Optional NBT Manager panel.** NBTFoundry’s companion is offered for Classic NBT, which the companion lists as experimental, and Evo ID6. After confirmation, NBT Studio opens the installed app if its signing certificate matches the Google Play build, or opens its Play listing if the app is absent. NBT Studio sends no report or vehicle data and initiates no pairing.
 
 <p>

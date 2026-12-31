@@ -6,19 +6,27 @@ Depuis la bêta 5, installez la mise à jour par-dessus la version précédente.
 
 L’application s’affiche sous le nom **NBT Studio**. Son identifiant Android reste `org.id4.studio.lab`. Les fichiers publiés conservent les noms `ID4-Studio-Lab-<version>.apk` et `ID4-Studio-Sources.tar`.
 
-La bêta 9 Lab propose le diagnostic ENET en lecture seule, la préparation des fichiers par profil et des essais de copie des composants sur le téléphone. L’installation, l’activation et le flash sur le véhicule sont indisponibles.
+La bêta 10 Lab ajoute la prise en charge expérimentale du partage Ethernet Android au diagnostic ENET en lecture seule. La préparation des fichiers et les essais de copie restent sur le téléphone. L’installation, l’activation et le flash sur le véhicule sont indisponibles.
 
 ## Identifier votre poste
 
 Sans câble, touchez **Saisir la version iDrive** et recopiez uniquement le code logiciel affiché sur l’écran **Version** d’iDrive, par exemple `NBT_A12345Z` ou `NBTevo_A12345Z`. Sélectionnez ensuite l’interface affichée sur le poste, ou **Je ne sais pas**. Vous pouvez aussi choisir **Lire un rapport local** pour ouvrir un rapport de compatibilité v2 d’origine. Un code logiciel Evo identifie la famille. Le choix entre iDrive 4, 5 et 6 repose sur l’interface que vous déclarez voir. Si les informations manquent ou se contredisent, vérifiez le résultat avant de sélectionner un paquet.
 
-### Diagnostic ENET direct
+### Diagnostic avec partage Ethernet
+
+1. À l’arrêt, avec l’accord du propriétaire, fermez les autres applications de diagnostic et branchez le câble ENET–OBD dédié via l’adaptateur Ethernet–USB-C. Activez le mode avion, coupez le Wi-Fi et activez le partage Ethernet.
+2. Touchez **Me connecter**. Studio vérifie qu’une seule interface Ethernet isolée utilise une IPv4 privée en `192.168.x.x/24`. Si aucune interface privée n’est détectée, Studio essaie le mode direct.
+3. Choisissez **Envoyer une fois** puis **Confirmer et lire** si une passerelle unique répond sur ce câble. Aucune adresse à saisir. Rétablissez vos réglages habituels après le test.
+
+Ce parcours a été testé avec des réseaux simulés. La compatibilité avec votre téléphone et votre véhicule reste à confirmer.
+
+### Diagnostic ENET direct sans partage
 
 1. À l’arrêt, avec une alimentation stable et l’accord du propriétaire, reliez le téléphone en mode hôte USB à un adaptateur USB-C Ethernet puis à un câble ENET–OBD dédié. Laissez le partage Ethernet désactivé.
-2. Depuis l’accueil, touchez **Tester l’Ethernet du téléphone**. Ce contrôle facultatif lit l’état réseau d’Android. Aucun message n’est envoyé au véhicule. La recherche exige une route Ethernet directe et une adresse IPv4 locale dans la plage `169.254.x.x/16`. Si Android voit l’Ethernet sans IPv4 adaptée, utilisez la saisie hors ligne. Une route locale seule ne confirme pas la passerelle.
-3. Depuis l’accueil, touchez **Identifier sans SSH → Vérifier l’adaptateur sans SSH**. Si un profil est déjà sélectionné, passez par **À propos → Ouvrir le diagnostic ENET**. Si Android perd la liaison, touchez **Demander Ethernet à Android**. Lorsque le bouton **Réglages avec maintien Ethernet (2 min max.)** est proposé, il ouvre les réglages Android en gardant temporairement la demande active. Studio vérifie la liaison au retour.
+2. Depuis l’accueil, touchez **Tester le mode direct sans partage**. Ce contrôle facultatif lit l’état réseau d’Android. Aucun message n’est envoyé au véhicule. La recherche exige une route Ethernet directe et une adresse IPv4 locale dans la plage `169.254.x.x/16`. Si Android voit l’Ethernet sans IPv4 adaptée, utilisez la saisie hors ligne. Une route locale seule ne confirme pas la passerelle.
+3. Depuis l’accueil, touchez **Mode direct sans partage · Options → Vérifier l’adaptateur sans SSH**. Si un profil est déjà sélectionné, passez par **À propos → Ouvrir le diagnostic ENET**. Si Android perd la liaison, touchez **Demander Ethernet à Android**. Lorsque le bouton **Réglages avec maintien Ethernet (2 min max.)** est proposé, il ouvre les réglages Android en gardant temporairement la demande active. Studio vérifie la liaison au retour.
 4. Sur une liaison adaptée, touchez **Trouver la passerelle** et autorisez une seule demande d’identification. Vérifiez l’adresse proposée à partir d’une réponse valide unique ou saisissez une adresse déjà vérifiée. Touchez **Confirmer et lire**.
-5. Choisissez **Voir le profil** pour exploiter le résultat directement, ou **Exporter le rapport de compatibilité** pour prévisualiser puis enregistrer le rapport v2 à l’emplacement de votre choix. L’absence d’IPv4 adaptée peut être consignée sous `NO_IPV4`. Relisez le rapport avant tout partage. Évitez de publier des VIN, identifiants, adresses réseau ou journaux bruts.
+5. Choisissez **Voir le profil** pour exploiter le résultat directement, ou **Exporter le rapport de compatibilité** pour prévisualiser puis enregistrer le rapport v2 à l’emplacement de votre choix. Le mode direct distingue une IPv4 absente (`NO_IPV4`), une plage différente (`IPV4_WRONG_RANGE`) et un mauvais préfixe (`IPV4_WRONG_PREFIX`). Relisez le rapport avant tout partage. Évitez de publier des VIN, identifiants, adresses réseau ou journaux bruts.
 
 Le nouveau lanceur Lab ne propose plus l’ancien guide SSH. Le diagnostic ENET lit la famille annoncée par le poste et, si Evo est reconnu, la version logicielle disponible. La réponse n’est pas authentifiée. Le rapport distingue l’observation issue du diagnostic de l’interface que vous déclarez. Le HWEL exact, la RAM installée et l’interface active restent à confirmer.
 
@@ -71,7 +79,7 @@ L’essai s’effectue hors ligne dans le cache du téléphone. La sauvegarde du
 - **NBT classique.** Le manifeste v154 vérifie individuellement 43 fichiers du paquet. Les clés et certificats sont exclus du contrôle individuel. Depuis **Gérer le paquet**, **Tester le retour arrière A/B en local** utilise un ZIP fictif en A et le ZIP v154 vérifié en B dans le cache privé. À expiration, l’essai retrouve A. Après confirmation et réouverture, B reste sélectionné.
 - **NBT Evo ID4.** L’aperçu calcule l’espace requis pour la sélection et affiche les conditions du banc hors ligne. Restent à vérifier la famille Evo, l’interface ID4, le décodeur vidéo, le Bluetooth, l’état des emplacements, l’espace libre et une sauvegarde indépendante. La sélection avec CarPlay ajoute la puce Apple. L’aperçu ne mesure rien sur le matériel.
 - **NBT Evo ID5 et ID6.** Après contrôle de l’archive de référence, l’inventaire répertorie 92 fichiers du projet CarPlay Advanced pour ID5 et 5 fichiers du plugin NBT-AAD pour ID6. Ces vérifications portent sur les fichiers du ZIP.
-- **Diagnostic USB passif.** Dans **Tester l’Ethernet du téléphone**, si Android ne détecte pas de réseau Ethernet ou si aucune IPv4 n’est disponible, NBT Studio examine les descripteurs USB déjà recensés par Android pour signaler un éventuel adaptateur réseau. Ce contrôle n’envoie aucun message au poste.
+- **Diagnostic USB passif.** Dans **Tester le mode direct sans partage**, si Android ne détecte pas de réseau Ethernet ou si aucune IPv4 n’est disponible, NBT Studio examine les descripteurs USB déjà recensés par Android pour signaler un éventuel adaptateur réseau. Ce contrôle n’envoie aucun message au poste.
 - **NBT Manager, en option.** Le volet de l’application tierce de NBTFoundry apparaît sur les profils NBT classique, dont la prise en charge est expérimentale, et Evo ID6. Après confirmation, NBT Studio ouvre l’application si son certificat de signature correspond à celui de la version Google Play ou, si elle est absente, sa fiche Google Play. NBT Studio ne transmet aucun rapport ni donnée du véhicule et ne lance aucun appairage.
 
 <p>

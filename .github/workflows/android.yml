@@ -68,7 +68,7 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.9; CODE=100009; fi
+          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.10; CODE=100010; fi
           gradle --no-daemon "-Pid4Name=${TAG#lab-v}" "-Pid4Code=$CODE" :app:testLabUnitTest :app:assembleLab
       - name: Check isolated lab APK
         run: |
@@ -296,9 +296,9 @@ jobs:
             echo "[Télécharger / Download Android 11+](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK)"
             echo
             if [[ "$TAG" == lab-v* ]]; then
-              echo 'NBT Studio peut demander à Android de maintenir Ethernet pendant les réglages. Si le rapport indique NO_IPV4, ouvrez **Identifier sans SSH → Demander Ethernet à Android**. Les profils NBT classique et Evo ID4, ID5 et ID6 permettent de préparer et de vérifier les fichiers sur le téléphone. Aucun flash ni activation sur le véhicule.'
+              echo 'Le bouton **Me connecter** essaie aussi le partage Ethernet Android. À l’arrêt, branchez le câble ENET dédié, activez le mode avion, coupez le Wi-Fi et activez le partage Ethernet. Pour une liaison isolée en `192.168.x.x/24`, confirmez la recherche avec **Envoyer une fois** puis **Confirmer et lire** si une passerelle répond. Le mode direct sans partage reste disponible. Essais sur réseaux simulés uniquement.'
               echo
-              echo 'NBT Studio can ask Android to keep Ethernet active while you open network settings. The classic NBT and Evo ID4, ID5 and ID6 profiles support local file preparation and verification on the phone. No vehicle flashing or activation.'
+              echo 'The **Connect** button now checks for Android Ethernet tethering. While parked, connect the dedicated ENET cable, enable airplane mode, turn Wi-Fi off and enable Ethernet tethering. On an isolated `192.168.x.x/24` link, approve a single discovery request and confirm the gateway before reading. Direct Ethernet remains available. Tested with simulated networks only.'
               echo
               echo 'Depuis Lab bêta 4 ou une version Lab antérieure, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. À partir de Lab bêta 5, installez directement la mise à jour.'
               echo

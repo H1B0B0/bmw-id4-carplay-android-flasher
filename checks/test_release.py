@@ -12,6 +12,7 @@ b6 = "lab-v0.1.0-beta.6"
 b7 = "lab-v0.1.0-beta.7"
 b8 = "lab-v0.1.0-beta.8"
 b9 = "lab-v0.1.0-beta.9"
+b10 = "lab-v0.1.0-beta.10"
 prod = "v0.1.0-beta.1"
 baseline = [prod, b4]
 assert code(prod) == 100001 and code(b5) == 100005
@@ -21,6 +22,7 @@ assert plan(b6, [b5] + baseline)["migration"] == "no"
 assert plan(b6, [b5] + baseline)["previous"] == b5
 history = baseline + [b7, b5, b8, b6]
 assert plan(b9, history) == dict(tag=b9, code=100009, previous=b8, previous_code=100008, migration="no")
+assert plan(b10, history + [b9]) == dict(tag=b10, code=100010, previous=b9, previous_code=100009, migration="no")
 for previous in (b7, b8, b9):
     try:
         plan(previous, history + [b9])
@@ -66,6 +68,7 @@ def check(expected, **changes):
     assert "placeholder" not in result.stdout + result.stderr
 check(True)
 check(True, PREVIOUS=b8, TAG=b9)
+check(True, PREVIOUS=b9, TAG=b10)
 check(True, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
 check(False, MIGRATION="yes", PREVIOUS_CERT="2a85520ffd3dbf6dcd9d8e4b70e366a5ae75a3c1dcaf112fd19fbb7f38615be0")
 check(False, MIGRATION="yes", PREVIOUS=b4, PREVIOUS_CERT="")
