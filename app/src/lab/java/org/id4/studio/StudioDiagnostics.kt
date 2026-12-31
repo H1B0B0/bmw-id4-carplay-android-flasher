@@ -314,7 +314,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                     }
                     shared -> stop(R.string.cable_isolate)
                     afterTimeout -> stop(R.string.cable_changed)
-                    else -> enet(requestEthernet = true)
+                    else -> enet(requestEthernet = true, followSharing = true)
                 }
             }
         }
@@ -338,7 +338,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         EnetIdentity.Family.UNKNOWN -> getString(R.string.unknown)
     }
 
-    protected fun enet(requestEthernet: Boolean = false) {
+    protected fun enet(requestEthernet: Boolean = false, followSharing: Boolean = false) {
         releaseEthernet()
         page(R.string.enet, R.string.enet_help)
         val link = button(R.string.link) {}
@@ -754,7 +754,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 result.text = identityText(identity, value)
             }
         }
-        if (requestEthernet) beginRequest(automatic = true)
+        if (requestEthernet) beginRequest(automatic = followSharing)
     }
 
     private fun exportReport(evidence: Evidence) {
