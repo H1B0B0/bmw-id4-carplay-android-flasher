@@ -122,6 +122,14 @@ internal class EthernetReader(
             call?.requireOpen()
         }
         return withDiagnosticSocket(network.socketFactory.createSocket()) { socket ->
+            readHeadUnit(socket, target, call, ::verifyNetwork)
+        }
+    }
+
+    companion object {
+        /** The caller owns the socket and revalidates the selected cable before each write. */
+        internal fun readHeadUnit(socket: Socket, target: InetAddress, call: EthernetCall?,
+                                  verifyNetwork: () -> Unit): EnetIdentity {
             verifyNetwork()
             socket.connect(InetSocketAddress(target, 6801), 3000)
             socket.soTimeout = 2000
@@ -155,7 +163,7 @@ internal class EthernetReader(
             val identity = EnetIdentity.identify(input, output)
             // A lost connection during the optional Evo version read may be reported as a partial identity.
             verifyNetwork()
-            identity
+            return identity
         }
     }
 

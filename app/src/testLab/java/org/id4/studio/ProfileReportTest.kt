@@ -17,8 +17,11 @@ class ProfileReportTest {
         family = unit
         reason = why
         version = tag
-        ethernet = true
-        route = why != Reason.NO_IPV4
+        ethernet = why != Reason.NO_ADAPTER
+        route = when (why) {
+            Reason.NO_ADAPTER, Reason.NO_IPV4, Reason.IPV4_WRONG_RANGE, Reason.IPV4_WRONG_PREFIX -> false
+            else -> true
+        }
     }.json("0.1.0-beta.4-lab", 36, true)
 
     private fun parse(json: String) = ProfileReport.read(json.byteInputStream())
@@ -30,6 +33,46 @@ class ProfileReportTest {
         assertEquals(HeadProfile.NBT_CLASSIC, UnitProfiles.resolve(classic.family, classic.firmware))
         val evo = parse(report(Family.EVO, Reason.EVO_UNCONFIRMED, "NBTevo_Z67890A"))
         assertEquals(HeadProfile.EVO_UNRESOLVED, UnitProfiles.resolve(evo.family, evo.firmware))
+    }
+
+    @Test fun distinguishesIpv4FailuresInV2ReportsWithoutExportingNetworkAddresses() {
+        val reasons = listOf(Reason.NO_IPV4, Reason.IPV4_WRONG_RANGE, Reason.IPV4_WRONG_PREFIX)
+        val previousKeys = JSONObject(report(Family.UNKNOWN, Reason.NO_IPV4)).keys().asSequence().toSet()
+        for (reason in reasons) {
+            val exported = JSONObject(report(Family.UNKNOWN, reason))
+            assertEquals(previousKeys, exported.keys().asSequence().toSet())
+            assertEquals("id4-compatibility/2", exported.getString("schema"))
+            assertEquals(reason.name, exported.getString("reason"))
+            assertEquals("Installation refusée · UNKNOWN · inconnu · ${reason.name}",
+                exported.getString("summary"))
+            assertTrue(exported.getBoolean("ethernet"))
+            assertFalse(exported.getBoolean("route"))
+            assertFalse(exported.getBoolean("installAllowed"))
+            assertEquals(ProfileReport(Family.UNKNOWN, null, reason), parse(exported.toString()))
+        }
+        assertEquals(Reason.NO_ADAPTER, parse(report(Family.UNKNOWN, Reason.NO_ADAPTER)).reason)
+    }
+
+    @Test fun rejectsNetworkAndSshClaimsForAnInvalidIpv4Configuration() {
+        val invalidClaims = listOf(
+            "type" to "CLASSIC",
+            "evidence" to "PARTIAL_SSH",
+            "ethernet" to false,
+            "route" to true,
+            "sshGreeting" to true,
+            "hostKeyMatched" to true,
+            "authenticated" to true,
+            "firmware" to "NBTevo_Z67890A",
+            "localIpv4" to "192.0.2.1",
+            "prefixLength" to 24
+        )
+        for (reason in listOf(Reason.IPV4_WRONG_RANGE, Reason.IPV4_WRONG_PREFIX)) {
+            val good = report(Family.UNKNOWN, reason)
+            for ((field, value) in invalidClaims) {
+                val bad = JSONObject(good).put(field, value).toString()
+                assertThrows("$reason with $field", Exception::class.java) { parse(bad) }
+            }
+        }
     }
 
     @Test fun rejectsAmbiguousOrUntrustedInput() {

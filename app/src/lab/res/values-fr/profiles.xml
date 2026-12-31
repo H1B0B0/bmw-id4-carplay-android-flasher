@@ -6,7 +6,8 @@
     <string name="flash_summary">Flash véhicule bloqué · 0 profil sur 4</string>
     <string name="flash_blocked">Flash véhicule indisponible</string>
     <string name="link_shared">La liaison Ethernet ne convient pas à la découverte directe. Vérifiez le partage et la présence de plusieurs adresses.</string>
-    <string name="quick_link">Tester l’Ethernet du téléphone</string>
+    <string name="quick_link">Tester le mode direct sans partage</string>
+    <string name="enet">Mode direct sans partage · Options</string>
     <string name="link_local">Téléphone uniquement · Aucun message envoyé au véhicule. Laissez le partage Ethernet désactivé.</string>
     <string name="link_no_ip">Android voit l’Ethernet sans adresse IPv4. La recherche de passerelle ne peut pas démarrer.</string>
     <string name="link_wrong_ip">L’adresse IPv4 Ethernet ne correspond pas au réseau attendu 169.254.x.x/16. Vérifiez si le partage est activé. Aucun réglage modifié.</string>
@@ -33,7 +34,7 @@
     <string name="source">Evo ID4 uniquement · Cars Done · 1.7.2-beta</string>
     <string name="classic">HU_NBT · NBT classique. Diagnostic en lecture seule.</string>
     <string name="no_adapter">Android ne signale aucun réseau Ethernet utilisable. Vérifiez le mode hôte USB et l’alimentation de l’adaptateur.</string>
-    <string name="no_ip">Adresse Ethernet 169.254.x.x/16 absente ou inadaptée. Vérifiez la liaison du téléphone. Laissez le partage Ethernet désactivé.</string>
+    <string name="no_ip">Aucune IPv4 détectée pour le mode direct. Si ton câble fonctionne en partage Ethernet, utilise « Me connecter » à l’accueil.</string>
     <string name="locked">Effectuez le diagnostic à l’arrêt. Aucune modification du véhicule.</string>
     <string name="profile_session">Profil de la session</string>
     <string name="profile_result">Détail du profil</string>

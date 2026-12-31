@@ -160,13 +160,14 @@ class EthernetSetupFlowTest {
         }
     }
 
-    @Test fun enetLinkKeepsNoIpAndShowsPrefixHelpAndSettings() {
+    @Test fun enetLinkSeparatesWrongPrefixFromMissingIpv4AndOffersSettings() {
         wired("169.254.5.8", 24)
         withScreen { screen ->
             screen.tap(R.string.enet)
             screen.tap(R.string.link)
             screen.await(R.string.link_prefix)
-            assertNotNull(screen.find(R.string.no_ip))
+            assertNull(screen.find(R.string.no_ip))
+            assertNotNull(screen.find(R.string.direct_only))
             screen.checkSettingsAction()
         }
     }

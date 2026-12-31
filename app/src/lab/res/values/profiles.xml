@@ -6,7 +6,8 @@
     <string name="flash_summary">Vehicle flashing blocked · 0 of 4 profiles</string>
     <string name="flash_blocked">Vehicle flash unavailable</string>
     <string name="link_shared">The Ethernet route is unsuitable for dedicated discovery. Check for tethering or multiple addresses.</string>
-    <string name="quick_link">Check Ethernet on this phone</string>
+    <string name="quick_link">Check direct Ethernet without tethering</string>
+    <string name="enet">Direct Ethernet without tethering · Options</string>
     <string name="link_local">Phone only · No messages sent to the vehicle. Keep Ethernet tethering off.</string>
     <string name="link_no_ip">Ethernet is visible but Android reports no IPv4 address. Gateway discovery cannot start.</string>
     <string name="link_wrong_ip">Ethernet has an IPv4 address outside the expected 169.254.x.x/16 range. Check whether tethering is enabled. No settings have been changed.</string>
@@ -33,7 +34,7 @@
     <string name="source">Evo ID4 only · Cars Done · 1.7.2-beta</string>
     <string name="classic">HU_NBT · Classic NBT. Read-only diagnostics.</string>
     <string name="no_adapter">No usable Ethernet network reported by Android. Check USB host mode and adapter power.</string>
-    <string name="no_ip">No suitable 169.254.x.x/16 Ethernet address. Check the phone connection. Keep Ethernet tethering off.</string>
+    <string name="no_ip">No IPv4 detected for direct Ethernet. If you use Ethernet tethering, choose Connect on the home screen.</string>
     <string name="locked">Park before running diagnostics. No changes to the vehicle.</string>
     <string name="profile_session">Current profile</string>
     <string name="profile_result">Profile details</string>

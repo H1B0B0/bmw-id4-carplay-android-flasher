@@ -1,6 +1,6 @@
 <resources>
     <string name="lease_start">Demander Ethernet à Android</string>
-    <string name="lease_stop">Libérer Ethernet</string>
+    <string name="lease_stop">Arrêter la demande Ethernet</string>
     <string name="lease_help">Si l’adaptateur disparaît sans partage, demande à Android de maintenir Ethernet sur cet écran. Studio vérifie uniquement la liaison locale et ne modifie ni l’adresse IP ni les réglages du téléphone.</string>
     <string name="lease_wait">En attente du réseau Ethernet demandé à Android pendant 25 secondes au maximum…</string>
     <string name="lease_connected">Android a fourni Ethernet. Studio vérifie l’adresse IPv4 et la route locale.</string>

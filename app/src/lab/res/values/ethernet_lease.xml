@@ -1,6 +1,6 @@
 <resources>
     <string name="lease_start">Request Ethernet from Android</string>
-    <string name="lease_stop">Release Ethernet</string>
+    <string name="lease_stop">Stop the Ethernet request</string>
     <string name="lease_help">If the adapter disappears with tethering off, ask Android to keep Ethernet available on this screen. Studio checks the local link only. No IP address or phone setting is changed by Studio.</string>
     <string name="lease_wait">Waiting up to 25 seconds for Android to provide Ethernet…</string>
     <string name="lease_connected">Android provided Ethernet. Studio is checking the local IPv4 address and route.</string>

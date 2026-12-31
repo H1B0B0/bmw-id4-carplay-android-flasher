@@ -1,0 +1,12 @@
+<resources>
+    <string name="connect_cable">Me connecter</string>
+    <string name="cable_hint">À l’arrêt, branche le câble ENET de ta voiture. Si tu utilises le partage Ethernet, garde-le activé en mode avion, Wi-Fi coupé. Studio vérifie d’abord le téléphone.</string>
+    <string name="cable_ready">Adresse privée détectée sur Ethernet. Le téléphone peut utiliser le câble. La passerelle reste à vérifier.</string>
+    <string name="cable_isolate">Le câble a une adresse privée. Studio ne peut pas isoler le réseau de la voiture. Vérifie le mode avion, le Wi-Fi coupé et le partage Ethernet activé. Une seule interface Ethernet en 192.168.x.x avec le préfixe 24 est prise en charge. Aucun envoi.</string>
+    <string name="cable_bind">Android ne permet pas à Studio d’utiliser cette adresse sur le câble. La recherche n’a pas démarré.</string>
+    <string name="cable_changed">La liaison a changé ou la session a pris fin. Recommence la connexion pour vérifier le câble.</string>
+    <string name="cable_no_reply">Le câble est détecté. Aucune réponse unique de la passerelle sur ce réseau. Aucune adresse à saisir.</string>
+    <string name="cable_found">Une passerelle a répondu à l’adresse %1$s. Confirme que le câble est branché uniquement à ton véhicule pour lire le modèle du poste.</string>
+    <string name="cable_unreadable">La passerelle a répondu, mais la lecture du modèle du poste a échoué.</string>
+    <string name="direct_only">Le mode direct attend une adresse 169.254.x.x avec le préfixe 16. Pour le partage Ethernet, utilise « Me connecter » à l’accueil.</string>
+</resources>

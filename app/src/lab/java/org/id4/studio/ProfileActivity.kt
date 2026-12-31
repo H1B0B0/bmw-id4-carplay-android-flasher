@@ -110,7 +110,10 @@ internal class ProfileActivity : StudioPackages() {
                 button(R.string.profile_result) { modules() }
                 button(R.string.clear_profile) { reset(); home() }
             }
-        } ?: hero { enet() }
+            button(R.string.connect_cable) { connectCable() }
+        } ?: hero(R.string.connect_cable) { connectCable() }
+        label(R.string.cable_hint, 15f)
+        button(R.string.enet) { enet() }
         button(R.string.quick_link) { quickLink() }
         label(R.string.offline_profile, 20f)
         choice(R.string.enter_version, R.string.enter_detail, R.drawable.ic_car) {
@@ -167,12 +170,16 @@ internal class ProfileActivity : StudioPackages() {
                 EnetIdentity.Family.EVO -> R.string.report_evo
                 EnetIdentity.Family.UNKNOWN -> when (report.reason) {
                     Evidence.Reason.NO_IPV4 -> R.string.report_no_ip
+                    Evidence.Reason.IPV4_WRONG_RANGE -> R.string.link_wrong_ip
+                    Evidence.Reason.IPV4_WRONG_PREFIX -> R.string.link_prefix
                     Evidence.Reason.NO_ADAPTER -> R.string.report_no_link
                     else -> R.string.report_unknown
                 }
             })
             if (family == EnetIdentity.Family.UNKNOWN && report.reason in
-                setOf(Evidence.Reason.NO_ADAPTER, Evidence.Reason.NO_IPV4)) {
+                setOf(Evidence.Reason.NO_ADAPTER, Evidence.Reason.NO_IPV4, Evidence.Reason.IPV4_WRONG_RANGE,
+                    Evidence.Reason.IPV4_WRONG_PREFIX)) {
+                button(R.string.connect_cable) { connectCable() }
                 button(R.string.quick_link) { quickLink() }
             }
         }

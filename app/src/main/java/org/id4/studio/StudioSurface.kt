@@ -144,7 +144,7 @@ abstract class StudioSurface : AppCompatActivity() {
         container = null
     }
 
-    protected fun hero(action: () -> Unit) = group(true) {
+    protected fun hero(actionText: Int = R.string.enet, action: () -> Unit) = group(true) {
         val stack = requireNotNull(container)
         stack.addView(text(R.string.head_unit,13f,bold = true).apply {
             setTextColor(Color.rgb(130,236,215))
@@ -154,7 +154,7 @@ abstract class StudioSurface : AppCompatActivity() {
             setTextColor(Color.WHITE)
         },cell(1))
         stack.addView(CoupeArt(this),LinearLayout.LayoutParams(full,114.dp))
-        button(R.string.enet,action).apply {
+        button(actionText,action).apply {
             backgroundTintList = ColorStateList.valueOf(Color.rgb(124,239,210))
             setTextColor(Color.rgb(6,45,46))
             setIconResource(R.drawable.ic_enet)

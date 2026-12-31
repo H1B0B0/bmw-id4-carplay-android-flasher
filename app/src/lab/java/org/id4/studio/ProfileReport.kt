@@ -53,8 +53,13 @@ internal data class ProfileReport(val family: Family, val firmware: String?, val
             val reason = Reason.valueOf(fields["reason"] as String)
             val firmware = fields["firmware"] as String?
             val source = fields["evidence"]
+            val invalidIpv4 = reason == Reason.IPV4_WRONG_RANGE || reason == Reason.IPV4_WRONG_PREFIX
             if (family != Family.UNKNOWN) require(fields["ethernet"] == true && fields["route"] == true)
-            if (source == "UNAUTHENTICATED_ENET") {
+            if (invalidIpv4) {
+                require(family == Family.UNKNOWN && source == "INSUFFICIENT" &&
+                    fields["ethernet"] == true && fields["route"] == false)
+            }
+            if (source == "UNAUTHENTICATED_ENET" || invalidIpv4) {
                 require(listOf("sshGreeting", "hostKeyMatched", "authenticated", "id4PathsObserved",
                     "id4DirectoryObserved", "osSource", "qnx", "architecture", "freeKiB", "libdceSo1",
                     "acp", "NbtAad4", "NbtCarPlay4").all { fields[it] == null })

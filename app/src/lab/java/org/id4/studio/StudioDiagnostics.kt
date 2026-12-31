@@ -19,6 +19,8 @@ import java.util.concurrent.Executors
 internal abstract class StudioDiagnostics : StudioSurface() {
     protected abstract fun reviewObservation(report: ProfileReport)
     internal var diagnostics: Diagnostics? = null
+    internal var cablePort: CablePort? = null
+    private var cableRead: EthernetCall? = null
     internal var localEthernetBind: ((android.net.Network, java.net.Inet4Address) -> Unit)? = null
     private val diagnosticWorker = Executors.newSingleThreadExecutor()
     private var running = false
@@ -50,6 +52,8 @@ internal abstract class StudioDiagnostics : StudioSurface() {
     }
 
     protected fun releaseEthernet() {
+        cableRead?.close()
+        cableRead = null
         finishSettings()
         heldEthernet?.close()
         heldEthernet = null
@@ -111,6 +115,120 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 result.setText(if (outcome.isSuccess) R.string.saved else R.string.failed)
             }
         }
+    }
+
+    protected fun connectCable() {
+        if (busy) return
+        releaseEthernet()
+        page(R.string.connect_cable, R.string.cable_hint)
+        val port = cablePort ?: CableSession(getSystemService(ConnectivityManager::class.java))
+        val call = EthernetCall()
+        cableRead = call
+        val retry = button(R.string.recheck) { connectCable() }.apply { visibility = View.GONE }
+        val find = button(R.string.find_gateway) {}.apply { visibility = View.GONE }
+        val confirm = button(R.string.enet_start) {}.apply { visibility = View.GONE }
+        button(R.string.home) { home() }
+
+        fun stop(message: Int) {
+            call.close()
+            if (cableRead === call) cableRead = null
+            result.setText(message)
+            retry.visibility = View.VISIBLE
+            find.visibility = View.GONE
+            confirm.visibility = View.GONE
+        }
+        fun active(): Boolean {
+            if (cableRead === call && !isFinishing && !isDestroyed) return true
+            stop(R.string.cable_changed)
+            return false
+        }
+        fun failed(error: Throwable, fallback: Int) = stop((error as? LinkIssue)?.reason ?: fallback)
+        fun identify(cable: CableInterface, address: java.net.Inet4Address) {
+            if (busy || !active()) return
+            confirm.visibility = View.GONE
+            runTask({ port.identify(call, cable, address) }) { response ->
+                if (!active()) return@runTask
+                response.onFailure { failed(it, R.string.cable_unreadable) }.onSuccess { identity ->
+                    val observation = observationOf(identity)
+                    stop(R.string.unknown)
+                    result.text = identityText(identity, observation)
+                    if (identity.family != EnetIdentity.Family.UNKNOWN) {
+                        label(R.string.family_only)
+                        button(R.string.review_profile) {
+                            reviewObservation(ProfileReport(observation.family, observation.observedVersion,
+                                requireNotNull(observation.reason)))
+                        }
+                    }
+                    button(R.string.report) { exportReport(observation) }
+                }
+            }
+        }
+        fun discover(cable: CableInterface) {
+            if (busy || !active()) return
+            find.visibility = View.GONE
+            runTask({ port.discover(call, cable) }) { answer ->
+                if (!active()) return@runTask
+                answer.onFailure { failed(it, R.string.cable_no_reply) }.onSuccess { address ->
+                    if (!cable.accepts(address)) return@onSuccess stop(R.string.cable_changed)
+                    result.text = getString(R.string.cable_found, address.hostAddress)
+                    confirm.setOnClickListener { identify(cable, address) }
+                    confirm.visibility = View.VISIBLE
+                }
+            }
+        }
+        fun offer(cable: CableInterface) {
+            result.setText(R.string.cable_ready)
+            find.visibility = View.VISIBLE
+            fun ask() {
+                if (busy || !active()) return
+                MaterialAlertDialogBuilder(this).setTitle(R.string.find_gateway)
+                    .setMessage(R.string.discovery_consent)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.ask_once) { _, _ -> discover(cable) }.show()
+            }
+            find.setOnClickListener { ask() }
+            ask()
+        }
+        runTask({
+            // Sharing can start a moment after the adapter appears. No request or packet during settling.
+            var cable = port.check(call)
+            if (cable == null && !port.privateCablePresent()) {
+                for (attempt in 1..8) {
+                    Thread.sleep(250)
+                    call.requireOpen()
+                    cable = port.check(call)
+                    if (cable != null) break
+                }
+            }
+            cable to (cable == null && port.privateCablePresent())
+        }) { check ->
+            if (!active()) return@runTask
+            check.onFailure { failed(it, R.string.cable_bind) }.onSuccess { (cable, shared) ->
+                when {
+                    cable != null -> offer(cable)
+                    shared -> stop(R.string.cable_isolate)
+                    else -> enet(requestEthernet = true)
+                }
+            }
+        }
+    }
+
+    private fun observationOf(identity: EnetIdentity) = Evidence().apply {
+        ethernet = true
+        route = true
+        family = identity.family
+        version = identity.firmware
+        reason = when (family) {
+            EnetIdentity.Family.CLASSIC -> Evidence.Reason.CLASSIC
+            EnetIdentity.Family.EVO -> Evidence.Reason.EVO_UNCONFIRMED
+            EnetIdentity.Family.UNKNOWN -> Evidence.Reason.ENET_UNKNOWN
+        }
+    }
+
+    private fun identityText(identity: EnetIdentity, value: Evidence) = when (identity.family) {
+        EnetIdentity.Family.CLASSIC -> getString(R.string.report_classic)
+        EnetIdentity.Family.EVO -> getString(R.string.evo, value.observedVersion ?: getString(R.string.unread))
+        EnetIdentity.Family.UNKNOWN -> getString(R.string.unknown)
     }
 
     protected fun enet(requestEthernet: Boolean = false) {
@@ -283,19 +401,22 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 outcome.onSuccess { value -> if (value != null) success(value) }.onFailure { error ->
                     val linkIssue = error as? LinkIssue
                     report(Evidence().apply {
-                        reason = when (linkIssue?.reason) {
-                            R.string.no_adapter -> Evidence.Reason.NO_ADAPTER
-                            R.string.no_ip -> Evidence.Reason.NO_IPV4
-                            null -> if (failure == R.string.bad_link) Evidence.Reason.ROUTE
-                                else Evidence.Reason.ENET_UNKNOWN
-                            else -> Evidence.Reason.ROUTE
+                        reason = when {
+                            setup?.message == R.string.link_wrong_ip -> Evidence.Reason.IPV4_WRONG_RANGE
+                            setup?.message == R.string.link_prefix -> Evidence.Reason.IPV4_WRONG_PREFIX
+                            linkIssue?.reason == R.string.no_adapter -> Evidence.Reason.NO_ADAPTER
+                            linkIssue?.reason == R.string.no_ip -> Evidence.Reason.NO_IPV4
+                            linkIssue != null || failure == R.string.bad_link -> Evidence.Reason.ROUTE
+                            else -> Evidence.Reason.ENET_UNKNOWN
                         }
                         if (linkIssue != null) {
                             ethernet = linkIssue.reason != R.string.no_adapter
                             route = false
                         }
                     })
-                    result.setText(linkIssue?.reason ?: failure)
+                    result.setText(if (linkIssue?.reason == R.string.no_ip && setup?.message in
+                        setOf(R.string.link_wrong_ip, R.string.link_prefix)) R.string.direct_only
+                        else linkIssue?.reason ?: failure)
                 }
             }
         }
@@ -446,24 +567,9 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 return@setOnClickListener
             }
             step(R.string.unknown, { it.identify(target) }, explicitGateway = target) { identity ->
-                val value = Evidence().apply {
-                    ethernet = true
-                    route = true
-                    family = identity.family
-                    version = identity.firmware
-                    reason = when (family) {
-                        EnetIdentity.Family.CLASSIC -> Evidence.Reason.CLASSIC
-                        EnetIdentity.Family.EVO -> Evidence.Reason.EVO_UNCONFIRMED
-                        EnetIdentity.Family.UNKNOWN -> Evidence.Reason.ENET_UNKNOWN
-                    }
-                }
+                val value = observationOf(identity)
                 report(value)
-                result.text = when (identity.family) {
-                    EnetIdentity.Family.CLASSIC -> getString(R.string.report_classic)
-                    EnetIdentity.Family.EVO -> getString(R.string.evo,
-                        value.observedVersion ?: getString(R.string.unread))
-                    EnetIdentity.Family.UNKNOWN -> getString(R.string.unknown)
-                }
+                result.text = identityText(identity, value)
             }
         }
         if (requestEthernet) beginRequest()

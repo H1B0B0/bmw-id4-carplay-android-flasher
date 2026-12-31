@@ -4,8 +4,8 @@ import org.json.JSONObject
 
 /** Never persist command output, exception strings or connection identifiers. */
 internal class Evidence {
-    enum class Reason { NO_ADAPTER, NO_IPV4, ROUTE, ENET_UNKNOWN, SSH_UNAVAILABLE,
-        SSH_INCOMPLETE, CLASSIC, EVO_UNCONFIRMED, FIRMWARE_UNAPPROVED, HARDWARE_UNPROVEN }
+    enum class Reason { NO_ADAPTER, NO_IPV4, IPV4_WRONG_RANGE, IPV4_WRONG_PREFIX, ROUTE, ENET_UNKNOWN,
+        SSH_UNAVAILABLE, SSH_INCOMPLETE, CLASSIC, EVO_UNCONFIRMED, FIRMWARE_UNAPPROVED, HARDWARE_UNPROVEN }
     var reason: Reason? = null
     var ethernet: Boolean? = null
     var route: Boolean? = null

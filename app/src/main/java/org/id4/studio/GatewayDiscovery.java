@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 /** One HSFZ identification request, never a diagnostic login or automatic follow-up.
- * Only for a caller-confirmed isolated ENET /16 link. Returns an untrusted suggestion.
+ * Only for a caller-confirmed isolated ENET /16 or cable /24 link. Returns an untrusted suggestion.
  * Protocol references: klartext docs/protocol-reference.md §2.5 and diagwire HSFZ.
  */
 final class GatewayDiscovery {
@@ -24,6 +24,10 @@ final class GatewayDiscovery {
         void receive(DatagramPacket reply, int timeoutMs) throws IOException;
     }
 
+    private interface SourceCheck {
+        void verify(Inet4Address sender) throws IOException;
+    }
+
     private static boolean matches(byte[] data, int offset, byte[] marker) {
         for (int i = 0; i < marker.length; i++) {
             if (data[offset + i] != marker[i]) return false;
@@ -31,7 +35,7 @@ final class GatewayDiscovery {
         return true;
     }
 
-    private static String source(DatagramPacket packet, InetAddress local) throws IOException {
+    private static Inet4Address source(DatagramPacket packet, InetAddress local) throws IOException {
         byte[] data = packet.getData();
         InetAddress sender = packet.getAddress();
         if (packet.getOffset() != 0 || packet.getLength() != LENGTH || packet.getPort() != PORT ||
@@ -41,19 +45,44 @@ final class GatewayDiscovery {
             !matches(data, 33, VEHICLE_MARKER)) throw new IOException();
 
         // Neither the MAC nor the VIN is decoded, compared, logged, saved or forwarded.
-        String address = sender.getHostAddress();
-        EnetIdentity.gateway(address);
-        return address;
+        return (Inet4Address)sender;
     }
 
     static String discover(InetAddress local, Link link) throws IOException {
         if (!(local instanceof Inet4Address)) throw new IOException();
         EnetIdentity.gateway(local.getHostAddress());
         InetAddress broadcast = InetAddress.getByAddress(new byte[]{(byte)169, (byte)254, -1, -1});
+        return exchange(local, broadcast, link, sender -> EnetIdentity.gateway(sender.getHostAddress()))
+            .getHostAddress();
+    }
+
+    static Inet4Address discoverCable(Inet4Address local, Inet4Address broadcast, Link link)
+        throws IOException {
+        if (local == null || broadcast == null) throw new IOException();
+        byte[] subnet = local.getAddress();
+        byte[] destination = broadcast.getAddress();
+        if (subnet[0] != (byte)192 || subnet[1] != (byte)168 || !isHost(subnet) ||
+            !sameSubnet(subnet, destination) || destination[3] != (byte)255) throw new IOException();
+        return exchange(local, broadcast, link, sender -> {
+            byte[] address = sender.getAddress();
+            if (!sameSubnet(subnet, address) || !isHost(address)) throw new IOException();
+        });
+    }
+
+    private static boolean sameSubnet(byte[] first, byte[] second) {
+        return first[0] == second[0] && first[1] == second[1] && first[2] == second[2];
+    }
+
+    private static boolean isHost(byte[] address) {
+        return address[3] != 0 && address[3] != (byte)255;
+    }
+
+    private static Inet4Address exchange(InetAddress local, InetAddress broadcast, Link link,
+        SourceCheck check) throws IOException {
         byte[] request = {0, 0, 0, 0, 0, 0x11};
         link.send(new DatagramPacket(request, request.length, broadcast, PORT));
         long deadline = System.nanoTime() + 1_600_000_000L;
-        String candidate = null;
+        Inet4Address candidate = null;
         while (true) {
             long remaining = deadline - System.nanoTime();
             if (remaining <= 0) break;
@@ -64,6 +93,7 @@ final class GatewayDiscovery {
                 link.receive(reply, (int) ((remaining + 999_999L) / 1_000_000L));
                 if (candidate != null) throw new IOException();
                 candidate = source(reply, local);
+                check.verify(candidate);
             } catch (SocketTimeoutException done) {
                 break;
             } finally {
