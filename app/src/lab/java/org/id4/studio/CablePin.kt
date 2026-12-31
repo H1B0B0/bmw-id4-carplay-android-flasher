@@ -16,8 +16,8 @@ internal object CablePin {
     fun apply(cable: CableInterface, socket: Any) {
         fun verifyIndex() {
             // Some kernels accept even a nonexistent positive index in setsockopt.
-            check(cable.index > 0 && Os.if_nametoindex(cable.name) == cable.index &&
-                Os.if_indextoname(cable.index) == cable.name)
+            if (cable.index <= 0 || Os.if_nametoindex(cable.name) != cable.index ||
+                Os.if_indextoname(cable.index) != cable.name) throw LinkIssue(R.string.cable_pin_interface)
         }
         verifyIndex()
         val duplicate = when (socket) {
@@ -25,7 +25,8 @@ internal object CablePin {
             is Socket -> ParcelFileDescriptor.fromSocket(socket)
             else -> error("Expected an IP socket")
         }
-        checkNotNull(duplicate).use {
+        (duplicate ?: throw LinkIssue(R.string.cable_pin_descriptor)).use {
+            if (!it.fileDescriptor.valid()) throw LinkIssue(R.string.cable_pin_descriptor)
             Os.setsockoptInt(it.fileDescriptor, OsConstants.SOL_SOCKET, SO_BINDTOIFINDEX, cable.index)
         }
         verifyIndex()

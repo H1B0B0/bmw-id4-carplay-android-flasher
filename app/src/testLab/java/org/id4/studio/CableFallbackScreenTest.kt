@@ -34,6 +34,27 @@ import org.robolectric.shadows.ShadowNetworkInfo
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [EthernetLeaseConnectivity::class])
 class CableFallbackScreenTest {
+    @Test fun connectFindsLateTetherWithoutASecondNetworkRequestOrDiscovery() = screen {
+        candidate = { cable.copy(pinRequired = true, localOnly = true) }
+        simulateDelayedSharing()
+        await { find(R.string.cable_local_verified) != null }
+        assertEquals(listOf(false), checks)
+        assertEquals(1, connectivity.requests.size)
+        assertNull(connectivity.activeRequest)
+        assertNull(find(R.string.find_gateway))
+        assertNull(find(R.string.enet_start))
+        assertEquals(0, discoveries.get() + identifications.get())
+    }
+
+    @Test fun latePrivateAddressMustStillPassTheIsolationCheck() = screen {
+        candidate = { null }
+        simulateDelayedSharing()
+        await { find(R.string.cable_isolate) != null }
+        assertRefused()
+        assertEquals(1, connectivity.requests.size)
+        assertNull(connectivity.activeRequest)
+    }
+
     @Test fun localValidationOnLateEthernetStopsAfterTheSecondLocalCheck() = screen {
         startDirect()
         candidate = { cable.copy(pinRequired = true, localOnly = true) }
@@ -168,6 +189,15 @@ class CableFallbackScreenTest {
                     error("Vehicle identification requires separate consent")
                 }
             }
+        }
+
+        fun simulateDelayedSharing() {
+            tap(R.string.connect_cable)
+            await { connectivity.activeRequest != null }
+            assertEquals(25_000, request.timeout)
+            assertTrue(checks.isEmpty())
+            configured = true
+            request.deliverTimeout()
         }
 
         fun startDirect() {

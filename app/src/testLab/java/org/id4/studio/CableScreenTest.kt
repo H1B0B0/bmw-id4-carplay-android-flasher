@@ -10,6 +10,8 @@ import android.net.NetworkCapabilities.*
 import android.net.NetworkInfo
 import android.net.RouteInfo
 import android.os.Looper
+import android.system.ErrnoException
+import android.system.OsConstants
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -44,6 +46,8 @@ class CableScreenTest {
     private var model = "HU_NBT"
     private var noIdentity = false
     private var failPinAt = 0
+    private var pinError: () -> Int? = { null }
+    private var pinTime = 0L
     private var pins = 0
     private var noRoute = false
     private var routeLookups = 0
@@ -80,7 +84,7 @@ class CableScreenTest {
             listOf(CableInterface.Address(phone, 24, cable.broadcast)))
         current = cable.copy(network = network, pinRequired = true, localOnly = true)
         activity.cablePort = CableSession(cm, { CableInterface.inspect(cm) { listOf(state) } },
-            { Datagram() }, { Stream() }, ::pin)
+            { Datagram() }, { Stream() }, ::pin, now = { pinTime }, pause = { pinTime += it })
     }
 
     @Test fun validatedLocalNetworkChecksRouteWithoutOfferingTrafficAndRoundTripsReport() = screen {
@@ -119,6 +123,45 @@ class CableScreenTest {
         tap(R.string.connect_cable)
         assertPinFailure()
         assertEquals(0, routeLookups + sends + connects)
+    }
+
+    @Test fun validatedEthernetRecoversAfterTransientPinFailuresLastingOverTwoSeconds() = screen {
+        validatedEthernet()
+        pinError = {
+            when {
+                pins == 1 -> OsConstants.EINTR
+                pinTime < 2_500 -> OsConstants.EAGAIN
+                else -> null
+            }
+        }
+        tap(R.string.connect_cable)
+        await(R.string.cable_local_verified)
+        assertTrue(pinTime in 2_500L until 20_000L)
+        assertTrue(pins > 2)
+        assertEquals(1, routeLookups)
+        assertLocalPinOutcome(LinkSummary.Detail.LOCAL_ROUTE_VERIFIED, route = true)
+    }
+
+    @Test fun validatedEthernetReportsPermanentPinDenialWithoutRetrying() = screen {
+        validatedEthernet()
+        pinError = { OsConstants.EPERM }
+        tap(R.string.connect_cable)
+        await(R.string.cable_pin_denied)
+        assertEquals(1, pins)
+        assertEquals(0L, pinTime)
+        assertEquals(0, routeLookups)
+        assertLocalPinOutcome(LinkSummary.Detail.PIN_DENIED, route = false)
+    }
+
+    @Test fun validatedEthernetStopsRetryingTransientPinFailuresAfterTwentySeconds() = screen {
+        validatedEthernet()
+        pinError = { OsConstants.EAGAIN }
+        tap(R.string.connect_cable)
+        await(R.string.cable_pin_timeout)
+        assertTrue(pins > 1)
+        assertEquals(20_000L, pinTime)
+        assertEquals(0, routeLookups)
+        assertLocalPinOutcome(LinkSummary.Detail.PIN_TIMEOUT, route = false)
     }
 
     @Test fun validatedEthernetCannotStartEitherRemoteOperation() = screen {
@@ -242,6 +285,22 @@ class CableScreenTest {
     private fun sharedCable() {
         subnet = byteArrayOf(10, 77, 42)
         current = cable.copy(pinRequired = true)
+    }
+
+    private fun Screen.assertLocalPinOutcome(detail: LinkSummary.Detail, route: Boolean) {
+        assertEquals(0, sends + connects)
+        assertNull(find(R.string.find_gateway))
+        assertNull(find(R.string.enet_start))
+        assertNull(find(R.string.lease_start))
+        assertFalse(ShadowDialog.getLatestDialog()?.isShowing == true)
+        tap(R.string.report)
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val body = dialog.findViewById<TextView>(android.R.id.message)!!.text.toString()
+        val json = org.json.JSONObject(body.substring(body.indexOf('{')))
+        assertEquals(detail.name, json.getString("networkDetail"))
+        assertEquals(if (route) "ENET_UNKNOWN" else "ROUTE", json.getString("reason"))
+        assertEquals(route, json.getBoolean("route"))
+        assertFalse(json.getBoolean("installAllowed"))
     }
 
     private fun Screen.assertPinFailure(requireSubnet: Boolean = false) {
@@ -386,6 +445,7 @@ class CableScreenTest {
             else -> error("Unexpected socket")
         }
         if (++pins == failPinAt) throw SocketException("Synthetic SO_BINDTOIFINDEX failure")
+        pinError()?.let { throw ErrnoException("setsockopt", it) }
     }
 
     private inner class Datagram : DatagramSocket(null as SocketAddress?) {

@@ -41,6 +41,11 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         Detail.NET_DEFAULT -> R.string.cable_net_default
         Detail.CABLE_ROUTE, Detail.OVERLAP -> R.string.cable_route
         Detail.PIN_FAILED -> R.string.cable_pin
+        Detail.PIN_DENIED -> R.string.cable_pin_denied
+        Detail.PIN_UNSUPPORTED -> R.string.cable_pin_unsupported
+        Detail.PIN_INTERFACE -> R.string.cable_pin_interface
+        Detail.PIN_DESCRIPTOR -> R.string.cable_pin_descriptor
+        Detail.PIN_TIMEOUT -> R.string.cable_pin_timeout
         Detail.BIND -> R.string.cable_bind
         Detail.CHANGED -> R.string.cable_changed
         else -> null
@@ -148,13 +153,46 @@ internal abstract class StudioDiagnostics : StudioSurface() {
 
     protected fun connectCable() = openCable(null)
 
-    private fun openCable(expected: CableInterface?) {
+    private fun localCheckDetail(message: Int?): Detail? = when (message) {
+        R.string.cable_pin -> Detail.PIN_FAILED
+        R.string.cable_pin_denied -> Detail.PIN_DENIED
+        R.string.cable_pin_unsupported -> Detail.PIN_UNSUPPORTED
+        R.string.cable_pin_interface -> Detail.PIN_INTERFACE
+        R.string.cable_pin_descriptor -> Detail.PIN_DESCRIPTOR
+        R.string.cable_pin_timeout -> Detail.PIN_TIMEOUT
+        R.string.cable_route -> Detail.CABLE_ROUTE
+        R.string.cable_bind -> Detail.BIND
+        R.string.cable_changed -> Detail.CHANGED
+        else -> null
+    }
+
+    private fun openCable(expected: CableInterface?, afterTimeout: Boolean = false) {
         if (busy) return
         releaseEthernet()
         page(R.string.connect_cable, R.string.cable_hint)
-        val port = cablePort ?: CableSession(getSystemService(ConnectivityManager::class.java))
         val call = EthernetCall()
         cableRead = call
+        var cancelled = false
+        val cancelWait = button(android.R.string.cancel) {}.apply {
+            visibility = View.GONE
+            setOnClickListener {
+                if (cableRead === call) {
+                    cancelled = true
+                    releaseEthernet()
+                    visibility = View.GONE
+                }
+            }
+        }
+        // A second check after releasing an Android request must not restart the wait.
+        val port = cablePort ?: CableSession(getSystemService(ConnectivityManager::class.java),
+            waitForPin = expected == null, waiting = { seconds ->
+                runOnUiThread {
+                    if (cableRead === call && running && !isDestroyed && !isFinishing) {
+                        result.text = getString(R.string.cable_pin_wait, seconds)
+                        cancelWait.visibility = View.VISIBLE
+                    }
+                }
+            })
         val retry = button(R.string.recheck) { connectCable() }.apply { visibility = View.GONE }
         val find = button(R.string.find_gateway) {}.apply { visibility = View.GONE }
         val confirm = button(R.string.enet_start) {}.apply { visibility = View.GONE }
@@ -172,14 +210,13 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             find.visibility = View.GONE
             confirm.visibility = View.GONE
             val detail = when (message) {
+                // A stale or cancelled observation must never be offered for export.
+                R.string.cable_changed, R.string.cable_wait_cancelled -> return
                 R.string.cable_isolate -> rejectedLink?.detail ?: Detail.ISOLATION
-                R.string.cable_pin -> Detail.PIN_FAILED
-                R.string.cable_route -> Detail.CABLE_ROUTE
-                R.string.cable_bind -> Detail.BIND
                 R.string.cable_local_verified -> Detail.LOCAL_ROUTE_VERIFIED
                 R.string.cable_no_reply -> Detail.NO_REPLY
                 R.string.cable_unreadable -> Detail.UNREADABLE
-                else -> return
+                else -> localCheckDetail(message) ?: return
             }
             val observation = Evidence().apply {
                 ethernet = if (detail == Detail.CELLULAR_INTERFACE) null else true
@@ -192,7 +229,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         }
         fun active(): Boolean {
             if (cableRead === call && !isFinishing && !isDestroyed) return true
-            stop(R.string.cable_changed)
+            stop(if (cancelled) R.string.cable_wait_cancelled else R.string.cable_changed)
             return false
         }
         fun failed(error: Throwable, fallback: Int) = stop((error as? LinkIssue)?.reason ?: fallback)
@@ -248,16 +285,12 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             fun checkPort(): CableInterface? = try {
                 port.check(call)
             } catch (error: Exception) {
-                val detail = when ((error as? LinkIssue)?.reason) {
-                    R.string.cable_pin -> Detail.PIN_FAILED
-                    R.string.cable_route -> Detail.CABLE_ROUTE
-                    else -> Detail.BIND
-                }
+                val detail = localCheckDetail((error as? LinkIssue)?.reason) ?: Detail.BIND
                 rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), detail)
                 throw error
             }
             var cable = checkPort()
-            if (expected == null && cable == null && !port.privateCablePresent()) {
+            if (!afterTimeout && expected == null && cable == null && !port.privateCablePresent()) {
                 for (attempt in 1..8) {
                     Thread.sleep(250)
                     call.requireOpen()
@@ -270,6 +303,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 getSystemService(ConnectivityManager::class.java), CableInterface.privateCandidate(), port.isolationDetail())
             cable to shared
         }) { check ->
+            cancelWait.visibility = View.GONE
             if (!active()) return@runTask
             check.onFailure { failed(it, R.string.cable_bind) }.onSuccess { (cable, shared) ->
                 when {
@@ -279,6 +313,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                         if (cable.localOnly) stop(R.string.cable_local_verified) else offer(cable)
                     }
                     shared -> stop(R.string.cable_isolate)
+                    afterTimeout -> stop(R.string.cable_changed)
                     else -> enet(requestEthernet = true)
                 }
             }
@@ -409,7 +444,12 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                         // independently verifies isolation and a local-only bind before any consent.
                         if (local && tether && refused.prefix == 24 &&
                             (selected == null || refused.network == selected)) {
-                            val port = cablePort ?: CableSession(cm)
+                            val port = cablePort ?: CableSession(cm, waiting = { seconds ->
+                                runOnUiThread {
+                                    if (activeRead === call && running && !isDestroyed && !isFinishing)
+                                        result.text = getString(R.string.cable_pin_wait, seconds)
+                                }
+                            })
                             try {
                                 val candidate = port.check(call)
                                 if (candidate != null) {
@@ -418,12 +458,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                                 } else detail = port.isolationDetail()
                             } catch (issue: Exception) {
                                 call.requireOpen()
-                                detail = when ((issue as? LinkIssue)?.reason) {
-                                    R.string.cable_changed -> Detail.CHANGED
-                                    R.string.cable_pin -> Detail.PIN_FAILED
-                                    R.string.cable_route -> Detail.CABLE_ROUTE
-                                    else -> Detail.BIND
-                                }
+                                detail = localCheckDetail((issue as? LinkIssue)?.reason) ?: Detail.BIND
                             }
                             if (lateCable == null)
                                 sharedFailure = sharedCableMessage(detail) ?: R.string.cable_isolate
@@ -603,7 +638,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 result.setText(R.string.link_settings_missing)
             }
         }
-        fun beginRequest() {
+        fun beginRequest(automatic: Boolean = false) {
             if (busy || heldEthernet != null || isFinishing || isDestroyed) return
             report()
             help(null)
@@ -636,6 +671,8 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                         result.setText(R.string.lease_connected)
                     }
                     else -> {
+                        val checkLateAddress = automatic && state == EthernetLease.State.TIMEOUT &&
+                            settingsLease == null && !busy && !isFinishing && !isDestroyed
                         finishSettings()
                         heldEthernet = null
                         activeRead?.close()
@@ -658,6 +695,22 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                             EthernetLease.State.LOST -> R.string.lease_lost
                             else -> R.string.lease_released
                         })
+                        if (checkLateAddress) {
+                            // Tethering may create a downstream IPv4 without ever satisfying
+                            // Android's requestNetwork. Recheck once, with no second lease.
+                            val probe = EthernetCall()
+                            standaloneRead = probe
+                            runTask({
+                                probe.requireOpen()
+                                cablePort?.privateCablePresent() ?: CableInterface.privateCablePresent()
+                            }) { late ->
+                                probe.close()
+                                if (standaloneRead !== probe) return@runTask
+                                standaloneRead = null
+                                if (late.getOrDefault(false)) openCable(null, afterTimeout = true)
+                                else result.setText(R.string.lease_timeout)
+                            }
+                        }
                     }
                 }
             }
@@ -701,7 +754,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 result.text = identityText(identity, value)
             }
         }
-        if (requestEthernet) beginRequest()
+        if (requestEthernet) beginRequest(automatic = true)
     }
 
     private fun exportReport(evidence: Evidence) {

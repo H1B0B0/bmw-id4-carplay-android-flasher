@@ -30,5 +30,12 @@
     <string name="cable_net_bound">Android impose déjà un autre réseau à Studio. Ferme puis rouvre l’application après stabilisation du partage Ethernet.</string>
     <string name="cable_net_default">Le réseau par défaut ne figure pas parmi les réseaux vérifiés. Attends que le partage Ethernet soit stable puis réessaie.</string>
     <string name="cable_route">Android ne confirme pas une route distincte sur ce câble. Vérifie le partage Ethernet. La recherche est arrêtée.</string>
-    <string name="cable_pin">Android refuse de limiter cet échange au câble. Studio a arrêté le diagnostic. Exporte le rapport pour identifier le blocage.</string>
+    <string name="cable_pin">Studio n’a pas pu limiter cet échange au câble. Le motif exact est inconnu. Le contrôle s’est arrêté.</string>
+    <string name="cable_pin_wait">Android signale un problème temporaire. Nouvelle vérification locale sur le même câble. Temps restant au maximum %1$d s.</string>
+    <string name="cable_wait_cancelled">Vérification locale annulée.</string>
+    <string name="cable_pin_timeout">Après 20 secondes, Android ne peut toujours pas limiter le contrôle au câble. La route reste à vérifier.</string>
+    <string name="cable_pin_denied">Android refuse l’autorisation de limiter le contrôle au câble. Le contrôle s’arrête sans utiliser un autre réseau.</string>
+    <string name="cable_pin_unsupported">Le système ne prend pas en charge la liaison demandée à l’interface Ethernet. Le contrôle s’est arrêté.</string>
+    <string name="cable_pin_interface">Le nom et le numéro de l’interface Ethernet ne peuvent pas être confirmés ensemble. Vérifiez le branchement du câble.</string>
+    <string name="cable_pin_descriptor">Studio n’a pas pu obtenir la socket nécessaire au contrôle du câble. La route reste à vérifier.</string>
 </resources>

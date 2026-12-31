@@ -10,6 +10,10 @@ If beta 14 reported `NET_ETH_LOCAL_VALIDATED`, tap **Connect** in beta 15. Andro
 
 In the report, `LOCAL_ROUTE_VERIFIED` with `route=true` confirms the route on the phone. `ENET_UNKNOWN` means the head unit remains unidentified. Gateway discovery stays disabled on this network. `CABLE_ROUTE` indicates a missing or unsuitable route and `PIN_FAILED` means the interface pin failed. Captive portals and validated Internet on the cable still stop the check. Diagnostics do not test SSH. Vehicle writes and activation remain disabled.
 
+In beta 16, **Connect** checks for a private address again if the automatic Android Ethernet request times out after 25 seconds. This catches tethering that starts after the initial two seconds, even if Android never exposes it as an available network. Studio makes no second automatic request.
+
+If Android reports an interrupted or temporarily unavailable interface binding (`EINTR` or `EAGAIN`), Studio closes the socket and retries only the local check on the same cable for up to 20 seconds. Persistent temporary errors result in `PIN_TIMEOUT`. Permission denial (`PIN_DENIED`), unsupported options (`PIN_UNSUPPORTED`), unverifiable interface identity (`PIN_INTERFACE`) and unavailable socket descriptors (`PIN_DESCRIPTOR`) stop the check immediately. Unclassified failures remain `PIN_FAILED`. Discovery and head unit reads are never replayed.
+
 ## Identify your head unit
 
 Without a cable, tap **Enter the iDrive version** and copy only the software code from the iDrive **Version** screen, such as `NBT_A12345Z` or `NBTevo_A12345Z`. Then select the interface displayed on the head unit, or **Unsure**. You can also use **Read a local report** to open an original v2 compatibility report. An Evo software code identifies the family. The iDrive 4, 5 or 6 choice is based on the interface you report seeing. If the information is missing or conflicts, review the result before selecting a package.

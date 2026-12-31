@@ -10,6 +10,10 @@ Si votre rapport bêta 14 indique `NET_ETH_LOCAL_VALIDATED`, touchez **Me connec
 
 Dans le rapport, `LOCAL_ROUTE_VERIFIED` avec `route=true` confirme la route sur le téléphone. `ENET_UNKNOWN` indique que le poste reste inconnu. La recherche de passerelle reste désactivée sur ce réseau. `CABLE_ROUTE` signale une route absente ou non conforme et `PIN_FAILED` un échec de la liaison à l’interface. Les refus en présence d’un portail captif ou d’Internet validé sur le câble restent en place. Le diagnostic ne teste pas SSH. Aucune écriture ni activation sur le véhicule.
 
+En bêta 16, **Me connecter** revérifie la présence d’une adresse privée si la demande Ethernet automatique expire au bout de 25 secondes. Ce contrôle permet de détecter un partage apparu après les deux premières secondes, même si Android ne le présente pas comme un réseau disponible. Il n’y a pas de deuxième demande automatique.
+
+Si le système signale une interruption ou une indisponibilité temporaire (`EINTR` ou `EAGAIN`) pendant la liaison à l’interface, Studio ferme la socket puis réessaie le contrôle local sur le même câble pendant 20 secondes maximum. Le rapport indique `PIN_TIMEOUT` si le problème persiste. Un refus de permission (`PIN_DENIED`), une option non prise en charge (`PIN_UNSUPPORTED`), un nom ou un numéro d’interface non vérifiable (`PIN_INTERFACE`) ou un descripteur indisponible (`PIN_DESCRIPTOR`) arrêtent le contrôle immédiatement. Une erreur non identifiée reste `PIN_FAILED`. Ni la découverte ni la lecture du poste ne sont rejouées.
+
 ## Identifier votre poste
 
 Sans câble, touchez **Saisir la version iDrive** et recopiez uniquement le code logiciel affiché sur l’écran **Version** d’iDrive, par exemple `NBT_A12345Z` ou `NBTevo_A12345Z`. Sélectionnez ensuite l’interface affichée sur le poste, ou **Je ne sais pas**. Vous pouvez aussi choisir **Lire un rapport local** pour ouvrir un rapport de compatibilité v2 d’origine. Un code logiciel Evo identifie la famille. Le choix entre iDrive 4, 5 et 6 repose sur l’interface que vous déclarez voir. Si les informations manquent ou se contredisent, vérifiez le résultat avant de sélectionner un paquet.

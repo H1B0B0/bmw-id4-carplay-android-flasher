@@ -30,5 +30,12 @@
     <string name="cable_net_bound">Android has already bound Studio to another network. Close and reopen the app once Ethernet tethering is stable.</string>
     <string name="cable_net_default">The default network is missing from the checked networks. Wait for Ethernet tethering to settle and try again.</string>
     <string name="cable_route">Android could not confirm a separate route on the cable. Check Ethernet tethering. Discovery stopped.</string>
-    <string name="cable_pin">Android could not restrict this exchange to the cable. Studio stopped the check. Export the report to identify the problem.</string>
+    <string name="cable_pin">Studio could not restrict this exchange to the cable. The exact cause is unknown. The check stopped.</string>
+    <string name="cable_pin_wait">Android reported a temporary problem. Retrying the local check on the same cable. Up to %1$d seconds left.</string>
+    <string name="cable_wait_cancelled">Local check cancelled.</string>
+    <string name="cable_pin_timeout">After 20 seconds Android still cannot restrict the check to the cable. The route remains unverified.</string>
+    <string name="cable_pin_denied">Android denied permission to restrict this check to the cable. The check stopped without using another network.</string>
+    <string name="cable_pin_unsupported">This system does not support the requested Ethernet interface binding. The check stopped.</string>
+    <string name="cable_pin_interface">The Ethernet interface name and index could not be verified together. Check the cable connection.</string>
+    <string name="cable_pin_descriptor">Studio could not obtain the socket needed to check the cable. The route remains unverified.</string>
 </resources>
