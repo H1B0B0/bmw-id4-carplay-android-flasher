@@ -11,6 +11,7 @@ import android.net.RouteInfo
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.SocketException
+import org.id4.studio.LinkSummary.Detail
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -35,6 +36,7 @@ class CableInterfaceTest {
     private val cable = CableInterface.InterfaceState("eth3", 4, true, false, false, listOf(assigned))
 
     @Before fun clearNetworks() {
+        cm.bindProcessToNetwork(null)
         manager.clearAllNetworks()
         manager.setActiveNetworkInfo(null)
     }
@@ -55,6 +57,9 @@ class CableInterfaceTest {
 
     @Test fun acceptsOnlyOtherUnicastHostsInTheSameSubnet() {
         val selected = requireNotNull(CableInterface.inspect(cm) { listOf(cable) })
+        assertTrue(selected.pinRequired)
+        assertNull(selected.network)
+        assertThrows(IllegalArgumentException::class.java) { selected.copy(pinRequired = false) }
         for (host in listOf("192.168.9.1", "192.168.9.254")) assertTrue(host, selected.accepts(ipv4(host)))
         for (host in listOf("192.168.9.0", "192.168.9.14", "192.168.9.255", "192.168.8.15", "224.0.0.1")) {
             assertFalse(host, selected.accepts(ipv4(host)))
@@ -128,7 +133,7 @@ class CableInterfaceTest {
             addEthernet(capabilities = intArrayOf(capability))
             assertNull(CableInterface.inspect(cm) { listOf(cable) })
         }
-        for (transport in listOf(TRANSPORT_WIFI, TRANSPORT_CELLULAR, TRANSPORT_VPN)) {
+        for (transport in listOf(TRANSPORT_WIFI, TRANSPORT_CELLULAR, TRANSPORT_VPN, TRANSPORT_BLUETOOTH)) {
             manager.clearAllNetworks()
             addEthernet(sharedTransport = transport)
             assertNull(CableInterface.inspect(cm) { listOf(cable) })
@@ -147,6 +152,135 @@ class CableInterfaceTest {
             addEthernet(link = link)
             assertNull(CableInterface.inspect(cm) { listOf(cable) })
         }
+    }
+
+    @Test fun permitsDownstreamCableAlongsideSeparateMobileInternetWithMandatoryPinning() {
+        manager.setActiveNetworkInfo(info(ConnectivityManager.TYPE_MOBILE))
+        val cellular = addCellular()
+        assertEquals(cellular, cm.activeNetwork)
+        val devices = sharedDevices()
+        val tether = devices.first()
+        val selected = requireNotNull(CableInterface.inspect(cm) { devices })
+        assertEquals(tether.name, selected.name)
+        assertEquals(tether.index, selected.index)
+        assertEquals(ipv4("10.91.42.23"), selected.local)
+        assertEquals(ipv4("10.91.42.255"), selected.broadcast)
+        assertNull(selected.network)
+        assertTrue(selected.pinRequired)
+        assertFalse(selected.accepts(ipv4("172.29.4.18")))
+
+        val ethernet = addEthernet(link = properties(name = tether.name, ip = selected.local,
+            routes = listOf(route("10.91.42.0", 24, name = tether.name))))
+        val exposed = requireNotNull(CableInterface.inspect(cm) { devices })
+        assertEquals(ethernet, exposed.network)
+        assertTrue(exposed.pinRequired)
+    }
+
+    @Test fun permitsAirplaneModeWithDormantModemAndSystemInterfacesOnlyUnderPinning() {
+        val devices = sharedDevices().map { device ->
+            if (device.name.contains("rmnet")) device.copy(addresses = emptyList()) else device
+        }
+        val selected = requireNotNull(CableInterface.inspect(cm) { devices })
+        assertNull(selected.network)
+        assertTrue(selected.pinRequired)
+        assertEquals(ipv4("10.91.42.255"), selected.broadcast)
+    }
+
+    @Test fun derivesMissingBroadcastOnlyWithPinAndRejectsAnInconsistentBroadcast() {
+        val selected = requireNotNull(CableInterface.inspect(cm) {
+            listOf(cable.copy(addresses = listOf(assigned.copy(broadcast = null))))
+        })
+        assertTrue(selected.pinRequired)
+        assertEquals(broadcast, selected.broadcast)
+        assertRefused(Detail.CABLE_ADDRESS) {
+            listOf(cable.copy(addresses = listOf(assigned.copy(broadcast = ipv4("192.168.10.255")))),
+                interfaceWith("rmnet_data0", 20, "172.29.4.18", 28))
+        }
+    }
+
+    @Test fun rejectsIncompatibleInterfacesEvenWhenMobileInternetIsOtherwiseAllowed() {
+        addCellular()
+        val devices = sharedDevices()
+        for (name in listOf("wlan0", "tun0", "rmnet0", "dummy1", "v4-rmnet-dummy")) {
+            assertRefused(Detail.OTHER_INTERFACE) { devices + interfaceWith(name, 19, "172.29.7.23", 24) }
+        }
+        assertRefused(Detail.CABLE_AMBIGUOUS) {
+            devices + interfaceWith("eth4", 19, "10.44.23.7", 24).copy(addresses = emptyList())
+        }
+        assertRefused(Detail.OVERLAP) {
+            devices + interfaceWith("rmnet_data8", 19, "10.91.80.7", 16)
+        }
+    }
+
+    @Test fun rejectsForeignProcessBindingAndOverlappingOrAmbiguousCellularNetworks() {
+        val cellular = addCellular()
+        assertTrue(cm.bindProcessToNetwork(cellular))
+        assertRefused(Detail.OTHER_NETWORK, ::sharedDevices)
+        cm.bindProcessToNetwork(null)
+        manager.setLinkProperties(cellular, properties("rmnet_data0", ipv4("172.29.4.18"), 28,
+            listOf(route("10.91.42.0", 24, name = "rmnet_data0"))))
+        assertRefused(Detail.OVERLAP, ::sharedDevices)
+        manager.setLinkProperties(cellular, properties("rmnet_data0", ipv4("172.29.4.19"), 28, emptyList()))
+        assertRefused(Detail.OTHER_NETWORK, ::sharedDevices)
+        manager.setLinkProperties(cellular, properties("wlan0", ipv4("172.29.4.18"), 28, emptyList()))
+        assertRefused(Detail.OTHER_NETWORK, ::sharedDevices)
+    }
+
+    @Test fun rejectsUnstableAdjacentNetworkOrTheAppearanceOfASecondCable() {
+        val cellular = addCellular()
+        val devices = sharedDevices()
+        var readings = 0
+        assertRefused(Detail.CHANGED) {
+            if (readings++ == 1) {
+                manager.setLinkProperties(cellular, properties("rmnet_data0", ipv4("172.29.4.18"), 28, emptyList()))
+            }
+            devices
+        }
+        readings = 0
+        assertRefused(Detail.CHANGED) {
+            if (readings++ == 0) devices else devices + interfaceWith("eth4", 19, "10.44.23.7", 24)
+        }
+    }
+
+    @Test fun rejectsAnExposedDownstreamEthernetWithoutItsDirectRoute() {
+        val devices = sharedDevices()
+        val address = devices.first().addresses.single().ip as Inet4Address
+        addCellular()
+        addEthernet(link = properties(ip = address, routes = emptyList()))
+        assertRefused(Detail.CABLE_ROUTE) { devices }
+    }
+
+    private fun assertRefused(detail: Detail, read: () -> List<CableInterface.InterfaceState>) {
+        val reasons = mutableListOf<Detail>()
+        assertNull(CableInterface.inspect(cm, read) { reasons += it })
+        assertEquals(listOf(detail), reasons)
+    }
+
+    private fun sharedDevices() = listOf(
+        interfaceWith("eth3", 4, "10.91.42.23", 24).let { adapter ->
+            adapter.copy(addresses = adapter.addresses.map { it.copy(broadcast = null) })
+        },
+        interfaceWith("lo", 1, "127.0.0.1", 8).copy(loopback = true),
+        interfaceWith("rmnet_data0", 7, "172.29.4.18", 28),
+        interfaceWith("r_rmnet_data1", 8, "172.29.5.7", 32),
+        interfaceWith("v4-rmnet_data0", 17, "192.0.0.4", 32).copy(virtual = true),
+        interfaceWith("dummy0", 21, "192.0.2.1", 32),
+    )
+
+    private fun interfaceWith(name: String, index: Int, address: String, prefix: Int) =
+        CableInterface.InterfaceState(name, index, true, false, false,
+            listOf(CableInterface.Address(ipv4(address), prefix, null)))
+
+    private fun addCellular() = ShadowNetwork.newInstance(ConnectivityManager.TYPE_MOBILE).also { network ->
+        manager.addNetwork(network, info(ConnectivityManager.TYPE_MOBILE))
+        val caps = ShadowNetworkCapabilities.newInstance()
+        shadowOf(caps).addTransportType(TRANSPORT_CELLULAR)
+        shadowOf(caps).addCapability(NET_CAPABILITY_NOT_VPN)
+        shadowOf(caps).addCapability(NET_CAPABILITY_INTERNET)
+        shadowOf(caps).addCapability(NET_CAPABILITY_VALIDATED)
+        manager.setNetworkCapabilities(network, caps)
+        manager.setLinkProperties(network, properties("rmnet_data0", ipv4("172.29.4.18"), 28,
+            listOf(route("0.0.0.0", 0, "172.29.4.17", "rmnet_data0"))))
     }
 
     private fun addEthernet(

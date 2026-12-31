@@ -137,12 +137,21 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         fun stop(message: Int) {
             call.close()
             if (cableRead === call) cableRead = null
-            result.setText(message)
+            val hint = if (message == R.string.cable_isolate) when (rejectedLink?.detail) {
+                Detail.CABLE_AMBIGUOUS, Detail.CABLE_ADDRESS -> R.string.cable_address
+                Detail.OTHER_NETWORK, Detail.OTHER_INTERFACE -> R.string.cable_other
+                Detail.CABLE_ROUTE, Detail.OVERLAP -> R.string.cable_route
+                Detail.CHANGED -> R.string.cable_changed
+                else -> message
+            } else message
+            result.setText(hint)
             retry.visibility = View.VISIBLE
             find.visibility = View.GONE
             confirm.visibility = View.GONE
             val detail = when (message) {
-                R.string.cable_isolate -> Detail.ISOLATION
+                R.string.cable_isolate -> rejectedLink?.detail ?: Detail.ISOLATION
+                R.string.cable_pin -> Detail.PIN_FAILED
+                R.string.cable_route -> Detail.CABLE_ROUTE
                 R.string.cable_bind -> Detail.BIND
                 R.string.cable_no_reply -> Detail.NO_REPLY
                 R.string.cable_unreadable -> Detail.UNREADABLE
@@ -215,7 +224,12 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             fun checkPort(): CableInterface? = try {
                 port.check(call)
             } catch (error: Exception) {
-                rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), Detail.BIND)
+                val detail = when ((error as? LinkIssue)?.reason) {
+                    R.string.cable_pin -> Detail.PIN_FAILED
+                    R.string.cable_route -> Detail.CABLE_ROUTE
+                    else -> Detail.BIND
+                }
+                rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), detail)
                 throw error
             }
             var cable = checkPort()
@@ -228,7 +242,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 }
             }
             val shared = cable == null && port.privateCablePresent()
-            if (shared) rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), Detail.ISOLATION)
+            if (shared) rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), port.isolationDetail())
             cable to shared
         }) { check ->
             if (!active()) return@runTask
@@ -376,11 +390,15 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                                 if (candidate != null) {
                                     if (refused.matches(candidate)) lateCable = candidate
                                     else detail = Detail.CHANGED
-                                }
+                                } else detail = port.isolationDetail()
                             } catch (issue: Exception) {
                                 call.requireOpen()
-                                detail = if ((issue as? LinkIssue)?.reason == R.string.cable_changed)
-                                    Detail.CHANGED else Detail.BIND
+                                detail = when ((issue as? LinkIssue)?.reason) {
+                                    R.string.cable_changed -> Detail.CHANGED
+                                    R.string.cable_pin -> Detail.PIN_FAILED
+                                    R.string.cable_route -> Detail.CABLE_ROUTE
+                                    else -> Detail.BIND
+                                }
                             }
                         }
                         summary = LinkObservation.of(cm, selected ?: refused?.network, detail)

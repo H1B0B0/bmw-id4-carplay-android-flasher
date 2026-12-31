@@ -6,7 +6,7 @@ From Lab beta 5 onwards, install updates over your previous version. If you have
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
-Lab beta 11 fixes detection of Android Ethernet tethering for read-only diagnostics. Preparation and copy tests stay on the phone. Vehicle writes and activation remain disabled.
+Lab beta 12 supports read-only Ethernet diagnostics alongside mobile data when Android can restrict each exchange to the cable. Preparation and copy tests stay on the phone. Vehicle writes and activation remain disabled.
 
 ## Identify your head unit
 
@@ -14,11 +14,11 @@ Without a cable, tap **Enter the iDrive version** and copy only the software cod
 
 ### Diagnostics with Ethernet tethering
 
-1. While parked with the owner's permission, close other diagnostic apps and connect the dedicated ENET–OBD cable using the USB-C Ethernet adapter. Enable airplane mode, turn off Wi-Fi and enable Ethernet tethering.
-2. Tap **Connect**. Studio checks that one isolated Ethernet cable uses a private `/24` within `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`. If the private address appears while checking the direct link locally, Studio rechecks that same cable before offering discovery.
+1. While parked with the owner's permission, close other diagnostic apps and connect the dedicated ENET–OBD cable using the USB-C Ethernet adapter. Turn Wi-Fi off and enable Ethernet tethering. Airplane mode is optional.
+2. Tap **Connect**. Studio checks for a single cable on a private `/24` within `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`. When mobile data is also active or Android does not expose a network for the tethered interface, Studio requires the system to pin each socket to the cable. The check stops on refusal or ambiguity. Export the compatibility report to see the reason.
 3. Approve a single discovery request. If one gateway responds on this cable, confirm the read. No manual address is required. Restore your usual settings after the test.
 
-This flow was tested on simulated networks. Phone and vehicle compatibility still require confirmation.
+The local destination check cannot confirm vehicle presence. ENET model identification works without SSH. Tests used Android emulator loopback and simulated networks. Phone and vehicle compatibility still require confirmation.
 
 ### Direct ENET diagnostics without tethering
 

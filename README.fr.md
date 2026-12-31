@@ -6,7 +6,7 @@ Depuis la bêta 5, installez la mise à jour par-dessus la version précédente.
 
 L’application s’affiche sous le nom **NBT Studio**. Son identifiant Android reste `org.id4.studio.lab`. Les fichiers publiés conservent les noms `ID4-Studio-Lab-<version>.apk` et `ID4-Studio-Sources.tar`.
 
-La bêta 11 Lab corrige la détection du partage Ethernet Android. Le diagnostic reste en lecture seule. La préparation des fichiers et les essais de copie restent sur le téléphone. Aucune écriture ni activation sur le véhicule.
+La bêta 12 Lab permet le diagnostic Ethernet avec les données mobiles actives quand Android peut limiter chaque échange au câble. La préparation des fichiers et les essais de copie restent sur le téléphone. Aucune écriture ni activation sur le véhicule.
 
 ## Identifier votre poste
 
@@ -14,11 +14,11 @@ Sans câble, touchez **Saisir la version iDrive** et recopiez uniquement le code
 
 ### Diagnostic avec partage Ethernet
 
-1. À l’arrêt, avec l’accord du propriétaire, fermez les autres applications de diagnostic et branchez le câble ENET–OBD dédié via l’adaptateur Ethernet–USB-C. Activez le mode avion, coupez le Wi-Fi et activez le partage Ethernet.
-2. Touchez **Me connecter**. Studio vérifie qu’un seul câble isolé utilise un sous-réseau privé `/24` de `10.0.0.0/8`, `172.16.0.0/12` ou `192.168.0.0/16`. Si l’adresse privée arrive pendant la vérification locale du mode direct, Studio revérifie le même câble avant de proposer une recherche.
+1. À l’arrêt, avec l’accord du propriétaire, fermez les autres applications de diagnostic et branchez le câble ENET–OBD dédié via l’adaptateur Ethernet–USB-C. Coupez le Wi-Fi et activez le partage Ethernet. Le mode avion est facultatif.
+2. Touchez **Me connecter**. Studio vérifie qu’un seul câble utilise un sous-réseau privé `/24` de `10.0.0.0/8`, `172.16.0.0/12` ou `192.168.0.0/16`. Quand le réseau mobile est aussi actif ou que le partage n’apparaît pas comme réseau Android, Studio exige que le système associe chaque socket au câble. En cas de refus ou d’ambiguïté, le diagnostic s’arrête. Utilisez **Exporter le rapport de compatibilité** pour connaître le motif.
 3. Choisissez **Envoyer une fois** puis **Confirmer et lire** si une passerelle unique répond sur ce câble. Aucune adresse à saisir. Rétablissez vos réglages habituels après le test.
 
-Ce parcours a été testé avec des réseaux simulés. La compatibilité avec votre téléphone et votre véhicule reste à confirmer.
+La vérification locale de la destination ne confirme pas la présence du véhicule. La lecture ENET du modèle fonctionne sans SSH. Essais sur émulateur Android en boucle locale et sur réseaux simulés. La compatibilité avec votre téléphone et votre véhicule reste à confirmer.
 
 ### Diagnostic ENET direct sans partage
 

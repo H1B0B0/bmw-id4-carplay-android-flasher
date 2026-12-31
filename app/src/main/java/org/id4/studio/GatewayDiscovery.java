@@ -14,7 +14,7 @@ import java.util.Arrays;
  * Protocol references: klartext docs/protocol-reference.md §2.5 and diagwire HSFZ.
  */
 final class GatewayDiscovery {
-    private static final int PORT = 6811;
+    static final int PORT = 6811;
     private static final int LENGTH = 56;
     private static final byte[] ADDRESS_MARKER = "DIAGADR10BMWMAC".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] VEHICLE_MARKER = "BMWVIN".getBytes(StandardCharsets.US_ASCII);

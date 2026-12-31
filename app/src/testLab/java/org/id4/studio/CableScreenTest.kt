@@ -34,6 +34,11 @@ class CableScreenTest {
     private var binds = 0
     private var model = "HU_NBT"
     private var noIdentity = false
+    private var failPinAt = 0
+    private var pins = 0
+    private var noRoute = false
+    private var routeLookups = 0
+    private val transport = mutableListOf<String>()
     private val sent = ByteArrayOutputStream()
 
     @Test fun classicOverPrivateTenWithExplicitConsentAtBothSteps() = screen {
@@ -51,6 +56,121 @@ class CableScreenTest {
         assertEquals(1, connects)
         assertEquals(11, sent.size())
         assertNotNull(find(R.string.review_profile))
+    }
+
+    @Test fun sharedPrivateTenPinsEachSocketAfterLocalBindAndHonorsBothConsents() = screen {
+        sharedCable()
+        tap(R.string.connect_cable)
+        await(R.string.cable_ready)
+        assertEquals(1, routeLookups)
+        assertEquals(listOf("udp bind", "udp pin"), transport)
+        authorize(false)
+        assertEquals(listOf("udp bind", "udp pin"), transport)
+        tap(R.string.find_gateway)
+        authorize(true)
+        await(R.string.enet_start)
+        val discovery = listOf("udp bind", "udp pin", "udp bind", "udp pin", "udp send")
+        assertEquals(discovery, transport)
+        assertEquals(0, sent.size())
+        tap(R.string.enet_start)
+        await(R.string.report_classic)
+        assertEquals(discovery + listOf("tcp bind", "tcp pin", "tcp connect"), transport)
+        assertEquals(11, sent.size())
+        assertNotNull(find(R.string.review_profile))
+    }
+
+    @Test fun failedPinDuringCheckStopsWithoutTrafficOrFallback() = screen {
+        sharedCable()
+        failPinAt = 1
+        tap(R.string.connect_cable)
+        assertPinFailure()
+        assertEquals(0, routeLookups)
+        assertEquals(listOf("udp bind", "udp pin"), transport)
+    }
+
+    @Test fun missingRouteAfterSuccessfulPinSendsNothing() = screen {
+        sharedCable()
+        noRoute = true
+        tap(R.string.connect_cable)
+        await(R.string.cable_route)
+        assertEquals(1, routeLookups)
+        assertEquals(listOf("udp bind", "udp pin"), transport)
+        assertEquals(0, sends + connects)
+        assertNull(find(R.string.find_gateway))
+        assertNull(find(R.string.enet_start))
+        tap(R.string.report)
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val body = dialog.findViewById<TextView>(android.R.id.message)!!.text.toString()
+        val json = org.json.JSONObject(body.substring(body.indexOf('{')))
+        assertEquals("CABLE_ROUTE", json.getString("networkDetail"))
+        assertFalse(json.getBoolean("route"))
+        assertFalse(json.getBoolean("installAllowed"))
+    }
+
+    @Test fun failedPinDuringDiscoveryStopsBeforeSendWithoutFallback() = screen {
+        sharedCable()
+        failPinAt = 2
+        tap(R.string.connect_cable)
+        await(R.string.cable_ready)
+        authorize(true)
+        assertPinFailure(requireSubnet = true)
+        assertEquals(listOf("udp bind", "udp pin", "udp bind", "udp pin"), transport)
+    }
+
+    @Test fun failedPinDuringIdentificationStopsBeforeConnectWithoutFallback() = screen {
+        sharedCable()
+        failPinAt = 3
+        tap(R.string.connect_cable)
+        await(R.string.cable_ready)
+        authorize(true)
+        await(R.string.enet_start)
+        tap(R.string.enet_start)
+        assertPinFailure(requireSubnet = true)
+        assertEquals(listOf("udp bind", "udp pin", "udp bind", "udp pin", "udp send", "tcp bind", "tcp pin"),
+            transport)
+    }
+
+    @Test fun exposingADifferentNetworkAfterDiscoveryRequiresANewCheckAndConsent() = screen {
+        subnet = byteArrayOf(10, 77, 42)
+        current = cable
+        tap(R.string.connect_cable)
+        await(R.string.cable_ready)
+        authorize(true)
+        await(R.string.enet_start)
+        current = cable.copy(network = org.robolectric.shadows.ShadowNetwork.newInstance(88), pinRequired = false)
+        tap(R.string.enet_start)
+        await(R.string.cable_changed)
+        assertNull(find(R.string.enet_start))
+        assertNull(find(R.string.lease_start))
+        assertEquals(listOf("udp bind", "udp pin", "udp bind", "udp pin", "udp send"), transport)
+    }
+
+    private fun sharedCable() {
+        subnet = byteArrayOf(10, 77, 42)
+        current = cable.copy(pinRequired = true)
+    }
+
+    private fun Screen.assertPinFailure(requireSubnet: Boolean = false) {
+        await(R.string.cable_pin)
+        assertNull(find(R.string.find_gateway))
+        assertNull(find(R.string.enet_start))
+        assertNull(find(R.string.review_profile))
+        assertNull(find(R.string.lease_start))
+        assertEquals(0, sent.size())
+        tap(R.string.report)
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val body = dialog.findViewById<TextView>(android.R.id.message)!!.text.toString()
+        val json = org.json.JSONObject(body.substring(body.indexOf('{')))
+        assertEquals("PIN_FAILED", json.getString("networkDetail"))
+        assertEquals("UNKNOWN", json.getString("type"))
+        assertFalse(json.getBoolean("installAllowed"))
+        if (requireSubnet) {
+            assertEquals("PRIVATE_10", json.getString("ipv4Range"))
+            assertEquals(24, json.getInt("ipv4Prefix"))
+        }
+        for (marker in listOf(phone.hostAddress!!, peer.hostAddress!!, cable.name, "BMWVIN", "BMWMAC")) {
+            assertFalse(body.contains(marker))
+        }
     }
 
     @Test fun gatewayIsNotAHeadUnitWhenNoIdentityReturns() = screen {
@@ -153,7 +273,7 @@ class CableScreenTest {
         try {
             val activity = controller.get()
             val port = CableSession(activity.getSystemService(ConnectivityManager::class.java),
-                { current }, { Datagram() }, { Stream() })
+                { current }, { Datagram() }, { Stream() }, ::pin)
             activity.cablePort = object : CablePort by port {
                 override fun privateCablePresent() = true
             }
@@ -163,16 +283,39 @@ class CableScreenTest {
         }
     }
 
+    private fun pin(cable: CableInterface, socket: Any) {
+        assertEquals(current, cable)
+        assertTrue(cable.pinRequired)
+        transport += when (socket) {
+            is Datagram -> "udp pin"
+            is Stream -> "tcp pin"
+            else -> error("Unexpected socket")
+        }
+        if (++pins == failPinAt) throw SocketException("Synthetic SO_BINDTOIFINDEX failure")
+    }
+
     private inner class Datagram : DatagramSocket(null as SocketAddress?) {
         private var replied = false
+        private var connectedTo: InetAddress? = null
+        override fun isConnected() = connectedTo != null
+        override fun getInetAddress() = connectedTo
+        override fun connect(remote: SocketAddress?) {
+            assertEquals(InetSocketAddress(cable.broadcast, 6811), remote)
+            assertEquals("udp pin", transport.last())
+            routeLookups++
+            if (noRoute) throw NoRouteToHostException()
+            connectedTo = cable.broadcast
+        }
         override fun bind(local: SocketAddress?) {
             assertEquals(InetSocketAddress(phone, 0), local)
+            transport += "udp bind"
             binds++
         }
         override fun getLocalAddress() = phone
         override fun send(packet: DatagramPacket) {
             assertEquals(cable.broadcast, packet.address)
             assertEquals(6811, packet.port)
+            transport += "udp send"
             sends++
         }
         override fun receive(packet: DatagramPacket) {
@@ -192,6 +335,7 @@ class CableScreenTest {
         private var connectedTo: InetAddress? = null
         override fun bind(local: SocketAddress?) {
             assertEquals(InetSocketAddress(phone, 0), local)
+            transport += "tcp bind"
             binds++
         }
         override fun getLocalAddress() = phone
@@ -199,6 +343,7 @@ class CableScreenTest {
         override fun getInetAddress() = connectedTo
         override fun connect(target: SocketAddress?, timeout: Int) {
             assertEquals(InetSocketAddress(peer, 6801), target)
+            transport += "tcp connect"
             connectedTo = peer
             connects++
             if (noIdentity) throw SocketTimeoutException()

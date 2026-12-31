@@ -14,7 +14,8 @@ internal data class LinkSummary(
     enum class Iface { ETH, USB, OTHER, UNKNOWN }
     enum class Range { LINK_LOCAL, PRIVATE_192, PRIVATE_172, PRIVATE_10, OTHER, NONE, MULTIPLE }
     enum class Detail { DIRECT_ONLY, PREFIX, NO_ADDRESS, AMBIGUOUS, ISOLATION, ROUTE, BIND, CHANGED,
-        NO_REPLY, UNREADABLE, READY, UNKNOWN }
+        NO_REPLY, UNREADABLE, READY, UNKNOWN, CABLE_AMBIGUOUS, CABLE_ADDRESS, OTHER_INTERFACE,
+        OTHER_NETWORK, CABLE_ROUTE, OVERLAP, PIN_FAILED }
 
     init {
         require(prefix == null || prefix in 0..32)

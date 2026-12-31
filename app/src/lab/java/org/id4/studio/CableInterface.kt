@@ -2,6 +2,9 @@
 package org.id4.studio
 
 import android.net.ConnectivityManager
+import android.net.IpPrefix
+import android.net.LinkAddress
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities.*
 import android.net.RouteInfo
@@ -11,15 +14,21 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.net.SocketException
+import org.id4.studio.LinkSummary.Detail
 
-/** A passive snapshot of a cable-only phone configuration. */
+/** A passive snapshot of the Ethernet cable used for discovery. */
 internal data class CableInterface(
     val name: String,
     val index: Int,
     val local: Inet4Address,
     val broadcast: Inet4Address,
     val network: Network?,
+    val pinRequired: Boolean = network == null,
 ) {
+    init {
+        require(network != null || pinRequired)
+    }
+
     fun accepts(address: InetAddress): Boolean =
         address is Inet4Address && isCableHost(address) && address != local &&
             address.address.take(3) == local.address.take(3)
@@ -35,11 +44,31 @@ internal data class CableInterface(
 
     internal data class Address(val ip: InetAddress, val prefixLength: Int, val broadcast: Inet4Address?)
 
+    private data class NetworkState(
+        val name: String,
+        val transport: Int,
+        val capabilities: List<Int>,
+        val addresses: Set<LinkAddress>,
+        val routes: Set<RouteInfo>,
+    )
+
+    private data class Snapshot(
+        val cable: CableInterface,
+        val interfaces: Set<InterfaceState>,
+        val networks: Map<Network, NetworkState>,
+        val defaultNetwork: Network?,
+        val boundNetwork: Network?,
+    )
+
     companion object {
         private val ethernetName = Regex("eth[0-9]+")
+        private val modemName = Regex("(?:r_|v4-)?rmnet_data[0-9]+")
         private const val PREFIX_LENGTH = 24
 
         fun inspect(cm: ConnectivityManager): CableInterface? = inspect(cm, ::readInterfaces)
+
+        fun inspectWithReason(cm: ConnectivityManager, rejected: (Detail) -> Unit): CableInterface? =
+            inspect(cm, ::readInterfaces, rejected)
 
         /** UI hints only. These observations cannot establish isolation. */
         fun privateCablePresent(): Boolean = privateCandidates().isNotEmpty()
@@ -57,61 +86,144 @@ internal data class CableInterface(
             emptyList()
         }
 
-        internal fun inspect(cm: ConnectivityManager, read: () -> List<InterfaceState>): CableInterface? {
-            return try {
-                val first = snapshot(cm, read()) ?: return null
-                first.takeIf { snapshot(cm, read()) == first }
+        internal fun inspect(cm: ConnectivityManager, read: () -> List<InterfaceState>): CableInterface? =
+            inspect(cm, read) {}
+
+        internal fun inspect(
+            cm: ConnectivityManager, read: () -> List<InterfaceState>, rejected: (Detail) -> Unit,
+        ): CableInterface? {
+            var detail = Detail.ISOLATION
+            val first = try {
+                snapshot(cm, read()) { detail = it }
             } catch (_: SocketException) {
                 null
             } catch (_: RuntimeException) {
                 null
             }
+            if (first == null) {
+                rejected(detail)
+                return null
+            }
+            val second = try {
+                snapshot(cm, read()) {}
+            } catch (_: SocketException) {
+                null
+            } catch (_: RuntimeException) {
+                null
+            }
+            if (first == second) return first.cable
+            rejected(Detail.CHANGED)
+            return null
         }
 
         @Suppress("DEPRECATION")
-        private fun snapshot(cm: ConnectivityManager, interfaces: List<InterfaceState>): CableInterface? {
-            val active = interfaces.filter { device ->
-                device.up && !device.loopback && device.addresses.any { isUsable(it.ip) }
-            }
-            val device = active.singleOrNull() ?: return null
-            if (!ethernetName.matches(device.name) || device.virtual || device.index <= 0) return null
-            val address = device.addresses.singleOrNull { it.ip is Inet4Address } ?: return null
-            val local = address.ip as Inet4Address
-            val broadcast = address.broadcast ?: return null
-            if (!isCableHost(local) || address.prefixLength != PREFIX_LENGTH ||
-                broadcast != withLastOctet(local, 255)) return null
+        private fun snapshot(
+            cm: ConnectivityManager, interfaces: List<InterfaceState>, rejected: (Detail) -> Unit,
+        ): Snapshot? {
+            fun reject(detail: Detail): Snapshot? = null.also { rejected(detail) }
 
-            val networks = cm.allNetworks
+            val up = interfaces.filter { it.up && !it.loopback }
+            val ethernet = up.filter { ethernetName.matches(it.name) }
+            if (ethernet.size > 1) return reject(Detail.CABLE_AMBIGUOUS)
+            val device = ethernet.singleOrNull() ?: return reject(Detail.CABLE_ADDRESS)
+            if (device.virtual || device.index <= 0) return reject(Detail.CABLE_ADDRESS)
+            val address = device.addresses.singleOrNull { it.ip is Inet4Address }
+                ?: return reject(Detail.CABLE_ADDRESS)
+            val local = address.ip as Inet4Address
+            val broadcast = withLastOctet(local, 255)
+            if (!isCableHost(local) || address.prefixLength != PREFIX_LENGTH ||
+                (address.broadcast != null && address.broadcast != broadcast)) return reject(Detail.CABLE_ADDRESS)
+
+            val cablePrefix = IpPrefix(local, PREFIX_LENGTH)
+            val other = up.filter { it != device && (isSystemInterface(it.name) || it.addresses.any { a -> isUsable(a.ip) }) }
+            val observed = listOf(device) + other
+            if (observed.map { it.name }.toSet().size != observed.size ||
+                observed.map { it.index }.toSet().size != observed.size ||
+                other.any { !isSystemInterface(it.name) || it.index <= 0 }) return reject(Detail.OTHER_INTERFACE)
+            for (interfaceState in other) {
+                for (otherAddress in interfaceState.addresses.filter { it.ip is Inet4Address && isUsable(it.ip) }) {
+                    if (otherAddress.prefixLength !in 1..32) return reject(Detail.OTHER_INTERFACE)
+                    if (overlaps(cablePrefix, IpPrefix(otherAddress.ip, otherAddress.prefixLength))) {
+                        return reject(Detail.OVERLAP)
+                    }
+                }
+            }
+
+            var ethernetNetwork: Network? = null
+            val networks = mutableMapOf<Network, NetworkState>()
+            for (network in cm.allNetworks) {
+                val caps = cm.getNetworkCapabilities(network) ?: return reject(Detail.OTHER_NETWORK)
+                val link = cm.getLinkProperties(network) ?: return reject(Detail.OTHER_NETWORK)
+                val name = link.interfaceName ?: return reject(Detail.OTHER_NETWORK)
+                val transports = (0 until Long.SIZE_BITS).filter(caps::hasTransport)
+                if (!caps.hasCapability(NET_CAPABILITY_NOT_VPN) ||
+                    transports.size != 1 || network in networks || networks.values.any { it.name == name }) {
+                    return reject(Detail.OTHER_NETWORK)
+                }
+                when (transports.single()) {
+                    TRANSPORT_ETHERNET -> {
+                        if (ethernetNetwork != null || name != device.name) return reject(Detail.CABLE_AMBIGUOUS)
+                        if (caps.hasCapability(NET_CAPABILITY_VALIDATED) || caps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL)) {
+                            return reject(Detail.OTHER_NETWORK)
+                        }
+                        val linkAddress = link.linkAddresses.singleOrNull { it.address is Inet4Address }
+                        if (linkAddress?.address != local || linkAddress.prefixLength != PREFIX_LENGTH) {
+                            return reject(Detail.CABLE_ADDRESS)
+                        }
+                        if (!hasCableRoute(link, name, cablePrefix)) return reject(Detail.CABLE_ROUTE)
+                        ethernetNetwork = network
+                    }
+                    TRANSPORT_CELLULAR -> {
+                        if (!modemName.matches(name)) return reject(Detail.OTHER_NETWORK)
+                        val linkAddresses = link.linkAddresses.filter { it.address is Inet4Address && isUsable(it.address) }
+                        if (linkAddresses.size > 1 || linkAddresses.any { it.prefixLength !in 1..32 }) {
+                            return reject(Detail.OTHER_NETWORK)
+                        }
+                        if (linkAddresses.any { overlaps(cablePrefix, IpPrefix(it.address, it.prefixLength)) } ||
+                            link.routes.any { it.destination.prefixLength != 0 && overlaps(cablePrefix, it.destination) }) {
+                            return reject(Detail.OVERLAP)
+                        }
+                        val osAddresses = other.singleOrNull { it.name == name }?.addresses.orEmpty()
+                            .filter { it.ip is Inet4Address && isUsable(it.ip) }
+                        if (osAddresses.isNotEmpty() &&
+                            (osAddresses.size != 1 || linkAddresses.size != 1 ||
+                                linkAddresses.single().address != osAddresses.single().ip ||
+                                linkAddresses.single().prefixLength != osAddresses.single().prefixLength)) {
+                            return reject(Detail.OTHER_NETWORK)
+                        }
+                        if (link.routes.any { it.`interface` != name }) return reject(Detail.OTHER_NETWORK)
+                    }
+                    else -> return reject(Detail.OTHER_NETWORK)
+                }
+                networks[network] = NetworkState(name, transports.single(), (0 until Long.SIZE_BITS).filter(caps::hasCapability),
+                    link.linkAddresses.toSet(), link.routes.toSet())
+            }
+
             val default = cm.activeNetwork
             val bound = cm.boundNetworkForProcess
-            if (networks.isEmpty()) {
-                return if (default == null && bound == null) {
-                    CableInterface(device.name, device.index, local, broadcast, null)
-                } else null
+            if ((bound != null && bound != ethernetNetwork) || (default != null && default !in networks)) {
+                return reject(Detail.OTHER_NETWORK)
             }
-            val network = networks.singleOrNull() ?: return null
-            if ((default != null && default != network) || (bound != null && bound != network)) return null
-            if (!matchesNetwork(cm, network, device.name, local)) return null
-            return CableInterface(device.name, device.index, local, broadcast, network)
+            // A tethering downstream often has no Network, even in airplane mode.
+            // A source address alone never proves which interface the kernel will use.
+            val pinRequired = ethernetNetwork == null || other.isNotEmpty() ||
+                networks.keys.any { it != ethernetNetwork } || address.broadcast == null
+            val cable = CableInterface(device.name, device.index, local, broadcast, ethernetNetwork, pinRequired)
+            return Snapshot(cable, observed.toSet(), networks, default, bound)
         }
 
-        private fun matchesNetwork(cm: ConnectivityManager, network: Network, name: String, local: Inet4Address): Boolean {
-            val caps = cm.getNetworkCapabilities(network) ?: return false
-            if (!caps.hasTransport(TRANSPORT_ETHERNET) || caps.hasTransport(TRANSPORT_WIFI) ||
-                caps.hasTransport(TRANSPORT_CELLULAR) || caps.hasTransport(TRANSPORT_VPN) ||
-                !caps.hasCapability(NET_CAPABILITY_NOT_VPN) ||
-                caps.hasCapability(NET_CAPABILITY_VALIDATED) || caps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL)) return false
-            val link = cm.getLinkProperties(network) ?: return false
-            val address = link.linkAddresses.singleOrNull { it.address is Inet4Address } ?: return false
-            if (link.interfaceName != name || address.address != local || address.prefixLength != PREFIX_LENGTH) return false
-
+        private fun hasCableRoute(link: LinkProperties, name: String, cable: IpPrefix): Boolean {
             val routes = link.routes
-            if (routes.any { it.`interface` != name || it.hasGateway() || it.isDefaultRoute ||
+            if (routes.any { it.`interface` != name || it.hasGateway() || it.destination.prefixLength == 0 ||
                     (Build.VERSION.SDK_INT >= 33 && it.type != RouteInfo.RTN_UNICAST) }) return false
             val direct = routes.singleOrNull { it.destination.address is Inet4Address } ?: return false
-            return direct.destination.prefixLength == PREFIX_LENGTH &&
-                direct.destination.address == withLastOctet(local, 0)
+            return direct.destination == cable
         }
+
+        private fun isSystemInterface(name: String): Boolean = name == "dummy0" || modemName.matches(name)
+
+        private fun overlaps(cable: IpPrefix, other: IpPrefix): Boolean =
+            other.address is Inet4Address && (cable.contains(other.address) || other.contains(cable.address))
 
         private fun readInterfaces(): List<InterfaceState> =
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().map { device ->
@@ -127,7 +239,7 @@ internal data class CableInterface(
             !ip.isAnyLocalAddress && !ip.isLoopbackAddress && !ip.isMulticastAddress &&
                 !(ip is Inet6Address && ip.isLinkLocalAddress)
 
-        private fun withLastOctet(ip: Inet4Address, last: Int): InetAddress =
-            InetAddress.getByAddress(ip.address.apply { this[3] = last.toByte() })
+        private fun withLastOctet(ip: Inet4Address, last: Int): Inet4Address =
+            InetAddress.getByAddress(ip.address.apply { this[3] = last.toByte() }) as Inet4Address
     }
 }

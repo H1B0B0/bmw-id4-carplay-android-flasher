@@ -12,17 +12,34 @@ import java.net.Socket
 internal interface CablePort {
     fun check(call: EthernetCall): CableInterface?
     fun privateCablePresent(): Boolean
+    fun isolationDetail(): LinkSummary.Detail = LinkSummary.Detail.ISOLATION
     fun discover(call: EthernetCall, cable: CableInterface): Inet4Address
     fun identify(call: EthernetCall, cable: CableInterface, gateway: Inet4Address): EnetIdentity
 }
 
 internal class CableSession(
     private val cm: ConnectivityManager,
-    private val snapshot: () -> CableInterface? = { CableInterface.inspect(cm) },
+    snapshot: (() -> CableInterface?)? = null,
     private val datagram: () -> DatagramSocket = { DatagramSocket(null) },
     private val stream: () -> Socket = { Socket() },
+    private val pin: (CableInterface, Any) -> Unit = CablePin::apply,
 ) : CablePort {
+    private var rejection = LinkSummary.Detail.ISOLATION
+    private val snapshot = snapshot ?: {
+        CableInterface.inspectWithReason(cm) { rejection = it }
+    }
+
+    override fun isolationDetail() = rejection
     override fun privateCablePresent() = CableInterface.privateCablePresent()
+
+    private fun constrain(cable: CableInterface, socket: Any) {
+        if (!cable.pinRequired) return
+        try {
+            pin(cable, socket)
+        } catch (_: Exception) {
+            throw LinkIssue(R.string.cable_pin)
+        }
+    }
 
     private fun verify(call: EthernetCall, cable: CableInterface) {
         call.requireOpen()
@@ -35,6 +52,19 @@ internal class CableSession(
         val cable = snapshot() ?: return null
         return call.withSocket(datagram()) { socket ->
             bind(call, cable, socket)
+            if (cable.pinRequired) {
+                // Ask the kernel to resolve the actual directed broadcast on this
+                // disposable UDP socket. No send, no DNS, no discovery packet.
+                try {
+                    socket.broadcast = true
+                    socket.connect(InetSocketAddress(cable.broadcast, GatewayDiscovery.PORT))
+                    check(socket.isConnected && socket.localAddress == cable.local &&
+                        socket.inetAddress == cable.broadcast)
+                } catch (_: Exception) {
+                    throw LinkIssue(R.string.cable_route)
+                }
+                verify(call, cable)
+            }
             cable
         }
     }
@@ -46,6 +76,7 @@ internal class CableSession(
         // Never use a wildcard source, the default Internet network or a fallback socket.
         socket.bind(InetSocketAddress(cable.local, 0))
         if (socket.localAddress != cable.local || socket.isConnected) throw LinkIssue(R.string.cable_bind)
+        constrain(cable, socket)
         verify(call, cable)
     }
 
@@ -77,6 +108,8 @@ internal class CableSession(
         return call.withSocket(stream()) { socket ->
             cable.network?.bindSocket(socket)
             socket.bind(InetSocketAddress(cable.local, 0))
+            if (socket.localAddress != cable.local || socket.isConnected) throw LinkIssue(R.string.cable_bind)
+            constrain(cable, socket)
             EthernetReader.readHeadUnit(socket, gateway, call) {
                 verify(call, cable)
                 if (socket.localAddress != cable.local || (socket.isConnected && socket.inetAddress != gateway))

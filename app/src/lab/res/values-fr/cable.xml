@@ -1,12 +1,16 @@
 <resources>
     <string name="connect_cable">Me connecter</string>
-    <string name="cable_hint">À l’arrêt, branche le câble ENET de ta voiture. Si tu utilises le partage Ethernet, garde-le activé en mode avion, Wi-Fi coupé. Studio vérifie d’abord le téléphone.</string>
+    <string name="cable_hint">À l’arrêt, branche le câble ENET, coupe le Wi-Fi et active le partage Ethernet. Les données mobiles peuvent rester actives si Android permet de réserver le câble à ce diagnostic.</string>
     <string name="cable_ready">Adresse privée détectée sur Ethernet. Le téléphone peut utiliser le câble. La passerelle reste à vérifier.</string>
-    <string name="cable_isolate">Studio voit une adresse privée mais ne peut pas isoler le câble. À l’arrêt, active le mode avion, coupe le Wi-Fi, puis active le partage Ethernet et relance la vérification. Seul un câble privé avec un préfixe /24 est accepté. Rien n’a été envoyé.</string>
+    <string name="cable_isolate">Studio ne peut pas isoler le câble. Vérifie le partage Ethernet et exporte le rapport si le problème persiste.</string>
     <string name="cable_bind">Android ne permet pas à Studio d’utiliser cette adresse sur le câble. La recherche n’a pas démarré.</string>
     <string name="cable_changed">La liaison a changé ou la session a pris fin. Recommence la connexion pour vérifier le câble.</string>
     <string name="cable_no_reply">Le câble est détecté. Aucune réponse unique de la passerelle sur ce réseau. Aucune adresse à saisir.</string>
     <string name="cable_found">Une passerelle a répondu à l’adresse %1$s. Confirme que le câble est branché uniquement à ton véhicule pour lire le modèle du poste.</string>
     <string name="cable_unreadable">La passerelle a répondu, mais la lecture du modèle du poste a échoué.</string>
-    <string name="direct_only">Le mode direct attend une adresse 169.254.x.x/16. Pour le partage Ethernet, active le mode avion, coupe le Wi-Fi, puis active le partage et touche « Me connecter » à l’accueil.</string>
+    <string name="direct_only">Le mode direct attend une adresse 169.254.x.x/16. Pour le partage Ethernet, coupe le Wi-Fi, active le partage et touche « Me connecter » à l’accueil.</string>
+    <string name="cable_address">Studio attend un seul câble Ethernet avec une adresse privée et un préfixe /24. Vérifie le partage Ethernet.</string>
+    <string name="cable_other">Un autre réseau empêche de réserver le câble. Vérifie que le Wi-Fi est coupé et qu’un seul adaptateur Ethernet est branché.</string>
+    <string name="cable_route">Android ne confirme pas une route distincte sur ce câble. Vérifie le partage Ethernet. La recherche est arrêtée.</string>
+    <string name="cable_pin">Android refuse de limiter cet échange au câble. Studio a arrêté le diagnostic. Exporte le rapport pour identifier le blocage.</string>
 </resources>
