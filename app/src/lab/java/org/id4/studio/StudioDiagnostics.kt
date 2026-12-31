@@ -21,6 +21,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
     protected fun sharedCableMessage(detail: Detail?): Int? = when (detail) {
         Detail.ISOLATION -> R.string.cable_isolate
         Detail.CABLE_AMBIGUOUS, Detail.CABLE_ADDRESS -> R.string.cable_address
+        Detail.CELLULAR_INTERFACE -> R.string.cable_cellular_interface
         Detail.OTHER_NETWORK -> R.string.cable_other
         Detail.OTHER_INTERFACE -> R.string.cable_other_interface
         Detail.NET_METADATA -> R.string.cable_net_metadata
@@ -176,7 +177,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 else -> return
             }
             val failure = Evidence().apply {
-                ethernet = true
+                ethernet = if (detail == Detail.CELLULAR_INTERFACE) null else true
                 route = detail == Detail.NO_REPLY || detail == Detail.UNREADABLE
                 reason = if (route == true) Evidence.Reason.ENET_UNKNOWN else Evidence.Reason.ROUTE
                 linkSummary = current?.let { LinkObservation.of(it, detail) } ?: rejectedLink
@@ -260,7 +261,8 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 }
             }
             val shared = cable == null && port.privateCablePresent()
-            if (shared) rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), port.isolationDetail())
+            if (shared && expected == null) rejectedLink = LinkObservation.rejected(
+                getSystemService(ConnectivityManager::class.java), CableInterface.privateCandidate(), port.isolationDetail())
             cable to shared
         }) { check ->
             if (!active()) return@runTask

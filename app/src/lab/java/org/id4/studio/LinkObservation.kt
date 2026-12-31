@@ -35,6 +35,30 @@ internal object LinkObservation {
     fun of(cable: CableInterface, detail: Detail): LinkSummary =
         LinkSummary(Transport.TETHER_CANDIDATE, ifaceOf(cable.name), rangeOf(cable.local), 24, detail)
 
+    /** Refine a refusal only. Some Android devices name the cellular interface eth0. */
+    @Suppress("DEPRECATION")
+    fun rejected(cm: ConnectivityManager, candidate: CableInterface.InterfaceState?, detail: Detail): LinkSummary {
+        val fallback = of(candidate, detail)
+        if (candidate == null || fallback.transport != Transport.TETHER_CANDIDATE ||
+            (detail != Detail.CABLE_ADDRESS && detail != Detail.NET_MODEM)) return fallback
+        val local = candidate.addresses.singleOrNull { it.ip is Inet4Address } ?: return fallback
+        return try {
+            val (network, link) = cm.allNetworks.map { network ->
+                network to (cm.getLinkProperties(network) ?: return fallback)
+            }.singleOrNull { it.second.interfaceName == candidate.name } ?: return fallback
+            val caps = cm.getNetworkCapabilities(network) ?: return fallback
+            if (!caps.hasCapability(NET_CAPABILITY_NOT_VPN) ||
+                (0 until Long.SIZE_BITS).singleOrNull(caps::hasTransport) != TRANSPORT_CELLULAR) return fallback
+            val address = link.linkAddresses.singleOrNull { it.address is Inet4Address } ?: return fallback
+            if (address.address != local.ip || cm.getLinkProperties(network) != link) return fallback
+            // Report only a prefix on which Android and the kernel agree.
+            LinkSummary(Transport.CELLULAR, Iface.ETH, fallback.range,
+                fallback.prefix?.takeIf { it == address.prefixLength }, Detail.CELLULAR_INTERFACE)
+        } catch (_: RuntimeException) {
+            fallback
+        }
+    }
+
     fun of(candidate: CableInterface.InterfaceState?, detail: Detail): LinkSummary {
         if (candidate == null || !candidate.up || candidate.loopback || candidate.virtual ||
             candidate.index <= 0 || !eth.matches(candidate.name)) return unknown(detail)

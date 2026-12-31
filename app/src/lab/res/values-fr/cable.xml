@@ -10,6 +10,7 @@
     <string name="cable_unreadable">La passerelle a répondu, mais la lecture du modèle du poste a échoué.</string>
     <string name="direct_only">Le mode direct attend une adresse 169.254.x.x/16. Pour le partage Ethernet, coupe le Wi-Fi, active le partage et touche « Me connecter » à l’accueil.</string>
     <string name="cable_address">Studio attend un seul câble Ethernet avec une adresse privée et un préfixe /24. Vérifie le partage Ethernet.</string>
+    <string name="cable_cellular_interface">Android utilise cette interface pour les données mobiles. Studio n’a pas pu confirmer une liaison Ethernet distincte. La recherche de la passerelle n’a pas démarré.</string>
     <string name="cable_other">Le câble a une adresse. Studio a arrêté la recherche avant de contacter la passerelle. Cet ancien rapport ne précise pas quel contrôle réseau a échoué.</string>
     <string name="cable_other_interface">Une autre interface active empêche de confirmer que seul le câble sera utilisé. La recherche est arrêtée.</string>
     <string name="cable_net_metadata">Android ne fournit pas toutes les informations sur un réseau actif. Attends que le partage Ethernet soit stable puis réessaie.</string>
