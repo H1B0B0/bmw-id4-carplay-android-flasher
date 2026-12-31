@@ -58,14 +58,12 @@ final class GatewayDiscovery {
 
     static Inet4Address discoverCable(Inet4Address local, Inet4Address broadcast, Link link)
         throws IOException {
-        if (local == null || broadcast == null) throw new IOException();
+        if (local == null || broadcast == null || !isCableHost(local)) throw new IOException();
         byte[] subnet = local.getAddress();
         byte[] destination = broadcast.getAddress();
-        if (subnet[0] != (byte)192 || subnet[1] != (byte)168 || !isHost(subnet) ||
-            !sameSubnet(subnet, destination) || destination[3] != (byte)255) throw new IOException();
+        if (!sameSubnet(subnet, destination) || destination[3] != (byte)255) throw new IOException();
         return exchange(local, broadcast, link, sender -> {
-            byte[] address = sender.getAddress();
-            if (!sameSubnet(subnet, address) || !isHost(address)) throw new IOException();
+            if (!sameSubnet(subnet, sender.getAddress()) || !isCableHost(sender)) throw new IOException();
         });
     }
 
@@ -73,8 +71,14 @@ final class GatewayDiscovery {
         return first[0] == second[0] && first[1] == second[1] && first[2] == second[2];
     }
 
-    private static boolean isHost(byte[] address) {
-        return address[3] != 0 && address[3] != (byte)255;
+    /** A usable host inside an RFC 1918 cable subnet with a fixed /24 prefix. */
+    static boolean isCableHost(Inet4Address ip) {
+        byte[] address = ip.getAddress();
+        int first = address[0] & 255;
+        int second = address[1] & 255;
+        boolean privateNetwork = first == 10 || (first == 172 && second >= 16 && second <= 31) ||
+            (first == 192 && second == 168);
+        return privateNetwork && address[3] != 0 && address[3] != (byte)255;
     }
 
     private static Inet4Address exchange(InetAddress local, InetAddress broadcast, Link link,

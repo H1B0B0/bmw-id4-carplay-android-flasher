@@ -30,6 +30,52 @@ public class GatewayCableTest {
     }
 
     @Test
+    public void additionalPrivateRangesStillUseOneExactSubnetBroadcast() throws IOException {
+        for (int[] prefix : new int[][]{{10, 4}, {172, 16}, {172, 31}}) {
+            int first = prefix[0], second = prefix[1];
+            Inet4Address local = ipv4(first, second, 42, 3);
+            Inet4Address broadcast = ipv4(first, second, 42, 255);
+            Inet4Address peer = ipv4(first, second, 42, 7);
+            Fixture valid = new Fixture(broadcast, response(peer));
+            assertEquals(peer, GatewayDiscovery.discoverCable(local, broadcast, valid));
+            assertEquals(1, valid.sends);
+
+            Fixture invalidBroadcast = new Fixture(broadcast);
+            assertThrows(IOException.class, () -> GatewayDiscovery.discoverCable(
+                local, ipv4(first, second, 43, 255), invalidBroadcast));
+            assertEquals(0, invalidBroadcast.sends);
+
+            for (InetAddress rejected : new InetAddress[]{
+                ipv4(first, second, 43, 7), ipv4(first, second, 42, 0), broadcast, local, PEER
+            }) {
+                Fixture invalid = new Fixture(broadcast, response(rejected));
+                assertThrows(IOException.class, () -> GatewayDiscovery.discoverCable(local, broadcast, invalid));
+                assertEquals(1, invalid.sends);
+            }
+        }
+    }
+
+    @Test
+    public void nonPrivateSubnetsAndReservedHostOctetsDoNotSend() {
+        for (int[] prefix : new int[][]{
+            {172, 15}, {172, 32}, {192, 169}, {100, 64}, {198, 51}, {224, 1}, {127, 0}
+        }) {
+            Inet4Address local = ipv4(prefix[0], prefix[1], 42, 3);
+            Inet4Address broadcast = ipv4(prefix[0], prefix[1], 42, 255);
+            Fixture link = new Fixture(broadcast);
+            assertThrows(IOException.class, () -> GatewayDiscovery.discoverCable(local, broadcast, link));
+            assertEquals(0, link.sends);
+        }
+        for (int host : new int[]{0, 255}) {
+            Inet4Address local = ipv4(10, 4, 42, host);
+            Inet4Address broadcast = ipv4(10, 4, 42, 255);
+            Fixture link = new Fixture(broadcast);
+            assertThrows(IOException.class, () -> GatewayDiscovery.discoverCable(local, broadcast, link));
+            assertEquals(0, link.sends);
+        }
+    }
+
+    @Test
     public void invalidCableAddressingDoesNotSend() {
         Fixture link = new Fixture(BROADCAST);
         for (Inet4Address local : new Inet4Address[]{

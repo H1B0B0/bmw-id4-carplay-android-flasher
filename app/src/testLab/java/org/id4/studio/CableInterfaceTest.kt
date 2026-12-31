@@ -62,6 +62,32 @@ class CableInterfaceTest {
         assertFalse(selected.accepts(InetAddress.getByAddress(ByteArray(16))))
     }
 
+    @Test fun additionalPrivateRangesRequireTheSameIsolatedCableLayout() {
+        for (prefix in listOf("10.4.42", "172.16.42", "172.31.42")) {
+            clearNetworks()
+            val local = ipv4("$prefix.3")
+            val address = CableInterface.Address(local, 24, ipv4("$prefix.255"))
+            val device = cable.copy(addresses = listOf(address))
+            val selected = requireNotNull(CableInterface.inspect(cm) { listOf(device) })
+            assertTrue(selected.accepts(ipv4("$prefix.254")))
+            assertFalse(selected.accepts(ipv4("$prefix.0")))
+            assertFalse(selected.accepts(ipv4("$prefix.255")))
+            assertFalse(selected.accepts(ipv4("192.168.9.4")))
+            assertFalse(selected.accepts(ipv4("${prefix.substringBeforeLast('.')}.43.4")))
+            assertNull(CableInterface.inspect(cm) { listOf(device, cable.copy(name = "wlan0")) })
+            assertNull(CableInterface.inspect(cm) {
+                listOf(device.copy(addresses = listOf(address.copy(prefixLength = 16))))
+            })
+
+            val direct = route("$prefix.0", 24)
+            val network = addEthernet(link = properties(ip = local, routes = listOf(direct)))
+            assertEquals(network, CableInterface.inspect(cm) { listOf(device) }?.network)
+            manager.setLinkProperties(network, properties(ip = local, routes = listOf(
+                direct, route("0.0.0.0", 0, gateway = "$prefix.1"))))
+            assertNull(CableInterface.inspect(cm) { listOf(device) })
+        }
+    }
+
     @Test fun rejectsIncompleteOrAmbiguousOsConfiguration() {
         for (device in listOf(cable.copy(up = false), cable.copy(virtual = true), cable.copy(index = 0),
                 cable.copy(name = "wlan0"), cable.copy(addresses = listOf(assigned.copy(prefixLength = 16))),

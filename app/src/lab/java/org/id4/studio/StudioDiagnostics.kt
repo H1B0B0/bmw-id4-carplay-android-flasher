@@ -14,6 +14,7 @@ import android.text.TextWatcher
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.id4.studio.LinkSummary.Detail
 import java.util.concurrent.Executors
 
 internal abstract class StudioDiagnostics : StudioSurface() {
@@ -117,7 +118,9 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         }
     }
 
-    protected fun connectCable() {
+    protected fun connectCable() = openCable(null)
+
+    private fun openCable(expected: CableInterface?) {
         if (busy) return
         releaseEthernet()
         page(R.string.connect_cable, R.string.cable_hint)
@@ -127,6 +130,8 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         val retry = button(R.string.recheck) { connectCable() }.apply { visibility = View.GONE }
         val find = button(R.string.find_gateway) {}.apply { visibility = View.GONE }
         val confirm = button(R.string.enet_start) {}.apply { visibility = View.GONE }
+        var current = expected
+        var rejectedLink: LinkSummary? = null
         button(R.string.home) { home() }
 
         fun stop(message: Int) {
@@ -136,6 +141,20 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             retry.visibility = View.VISIBLE
             find.visibility = View.GONE
             confirm.visibility = View.GONE
+            val detail = when (message) {
+                R.string.cable_isolate -> Detail.ISOLATION
+                R.string.cable_bind -> Detail.BIND
+                R.string.cable_no_reply -> Detail.NO_REPLY
+                R.string.cable_unreadable -> Detail.UNREADABLE
+                else -> return
+            }
+            val failure = Evidence().apply {
+                ethernet = true
+                route = detail == Detail.NO_REPLY || detail == Detail.UNREADABLE
+                reason = if (route == true) Evidence.Reason.ENET_UNKNOWN else Evidence.Reason.ROUTE
+                linkSummary = current?.let { LinkObservation.of(it, detail) } ?: rejectedLink
+            }
+            button(R.string.report) { exportReport(failure) }
         }
         fun active(): Boolean {
             if (cableRead === call && !isFinishing && !isDestroyed) return true
@@ -149,7 +168,9 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             runTask({ port.identify(call, cable, address) }) { response ->
                 if (!active()) return@runTask
                 response.onFailure { failed(it, R.string.cable_unreadable) }.onSuccess { identity ->
-                    val observation = observationOf(identity)
+                    val observation = observationOf(identity).apply {
+                        linkSummary = LinkObservation.of(cable, Detail.READY)
+                    }
                     stop(R.string.unknown)
                     result.text = identityText(identity, observation)
                     if (identity.family != EnetIdentity.Family.UNKNOWN) {
@@ -191,21 +212,33 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         }
         runTask({
             // Sharing can start a moment after the adapter appears. No request or packet during settling.
-            var cable = port.check(call)
-            if (cable == null && !port.privateCablePresent()) {
+            fun checkPort(): CableInterface? = try {
+                port.check(call)
+            } catch (error: Exception) {
+                rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), Detail.BIND)
+                throw error
+            }
+            var cable = checkPort()
+            if (expected == null && cable == null && !port.privateCablePresent()) {
                 for (attempt in 1..8) {
                     Thread.sleep(250)
                     call.requireOpen()
-                    cable = port.check(call)
+                    cable = checkPort()
                     if (cable != null) break
                 }
             }
-            cable to (cable == null && port.privateCablePresent())
+            val shared = cable == null && port.privateCablePresent()
+            if (shared) rejectedLink = LinkObservation.of(CableInterface.privateCandidate(), Detail.ISOLATION)
+            cable to shared
         }) { check ->
             if (!active()) return@runTask
             check.onFailure { failed(it, R.string.cable_bind) }.onSuccess { (cable, shared) ->
                 when {
-                    cable != null -> offer(cable)
+                    expected != null && cable != expected -> stop(R.string.cable_changed)
+                    cable != null -> {
+                        current = cable
+                        offer(cable)
+                    }
                     shared -> stop(R.string.cable_isolate)
                     else -> enet(requestEthernet = true)
                 }
@@ -300,6 +333,8 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             gateway.isEnabled = false
             configure.visibility = View.GONE
             var setup: EthernetSetup.Check? = null
+            var lateCable: CableInterface? = null
+            var summary: LinkSummary? = null
             runTask<T?>({
                 call.requireOpen()
                 val injected = diagnostics
@@ -314,6 +349,42 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                         else -> EthernetSetup.inspectSelected(cm, selected)
                     }
                     setup = check
+                    if (check.issue != null) {
+                        val refused = check.rejected
+                        val tether = refused != null && CableInterface.isCableHost(refused.ip)
+                        var detail = when (check.message) {
+                            R.string.link_wrong_ip -> when {
+                                !tether -> Detail.DIRECT_ONLY
+                                refused.prefix != 24 -> Detail.PREFIX
+                                else -> Detail.ISOLATION
+                            }
+                            R.string.link_prefix -> Detail.PREFIX
+                            R.string.link_no_ip, R.string.no_adapter -> Detail.NO_ADDRESS
+                            R.string.link_multi -> Detail.AMBIGUOUS
+                            R.string.link_bind_failed -> Detail.BIND
+                            R.string.link_shared -> Detail.ISOLATION
+                            else -> Detail.ROUTE
+                        }
+                        // Only a local check may change mode. Never retry a datagram or a vehicle read.
+                        // Require the very same visible network, interface, host and /24. CableSession
+                        // independently verifies isolation and a local-only bind before any consent.
+                        if (local && tether && refused.prefix == 24 &&
+                            (selected == null || refused.network == selected)) {
+                            val port = cablePort ?: CableSession(cm)
+                            try {
+                                val candidate = port.check(call)
+                                if (candidate != null) {
+                                    if (refused.matches(candidate)) lateCable = candidate
+                                    else detail = Detail.CHANGED
+                                }
+                            } catch (issue: Exception) {
+                                call.requireOpen()
+                                detail = if ((issue as? LinkIssue)?.reason == R.string.cable_changed)
+                                    Detail.CHANGED else Detail.BIND
+                            }
+                        }
+                        summary = LinkObservation.of(cm, selected ?: refused?.network, detail)
+                    }
                     if (selected != null && check.verified?.manualOnly == true) {
                         // Local bind only. Do not mark the link ready for general discovery.
                         if (!ManualEnetRoute.validLayout(cm, selected, check.verified))
@@ -381,6 +452,14 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                     refreshLocal()
                     return@runTask
                 }
+                // Recheck the identical isolated cable after releasing the Android request.
+                // On loss or replacement, stop instead of returning to the direct flow.
+                lateCable?.let { candidate ->
+                    if (local && setup?.message == R.string.link_wrong_ip && outcome.isFailure) {
+                        openCable(candidate)
+                        return@runTask
+                    }
+                }
                 gateway.isEnabled = true
                 if (selected != null) {
                     if (local) verified = setup?.verified?.takeIf { outcome.isSuccess }
@@ -401,6 +480,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 outcome.onSuccess { value -> if (value != null) success(value) }.onFailure { error ->
                     val linkIssue = error as? LinkIssue
                     report(Evidence().apply {
+                        linkSummary = summary
                         reason = when {
                             setup?.message == R.string.link_wrong_ip -> Evidence.Reason.IPV4_WRONG_RANGE
                             setup?.message == R.string.link_prefix -> Evidence.Reason.IPV4_WRONG_PREFIX

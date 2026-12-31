@@ -2,6 +2,25 @@ package org.id4.studio
 
 import org.json.JSONObject
 
+/** Coarse link observations. The report never needs an address or interface name. */
+internal data class LinkSummary(
+    val transport: Transport,
+    val iface: Iface,
+    val range: Range,
+    val prefix: Int?,
+    val detail: Detail,
+) {
+    enum class Transport { ETHERNET, TETHER_CANDIDATE, UNKNOWN }
+    enum class Iface { ETH, USB, OTHER, UNKNOWN }
+    enum class Range { LINK_LOCAL, PRIVATE_192, PRIVATE_172, PRIVATE_10, OTHER, NONE, MULTIPLE }
+    enum class Detail { DIRECT_ONLY, PREFIX, NO_ADDRESS, AMBIGUOUS, ISOLATION, ROUTE, BIND, CHANGED,
+        NO_REPLY, UNREADABLE, READY, UNKNOWN }
+
+    init {
+        require(prefix == null || prefix in 0..32)
+    }
+}
+
 /** Never persist command output, exception strings or connection identifiers. */
 internal class Evidence {
     enum class Reason { NO_ADAPTER, NO_IPV4, IPV4_WRONG_RANGE, IPV4_WRONG_PREFIX, ROUTE, ENET_UNKNOWN,
@@ -9,6 +28,7 @@ internal class Evidence {
     var reason: Reason? = null
     var ethernet: Boolean? = null
     var route: Boolean? = null
+    internal var linkSummary: LinkSummary? = null
     var greeting: Boolean? = null
     var key: Boolean? = null
     var authenticated: Boolean? = null
@@ -80,6 +100,13 @@ internal class Evidence {
             add("firmware", fw)
             add("ethernet", ethernet)
             add("route", route)
+            linkSummary?.let { link ->
+                add("networkTransport", link.transport.name)
+                add("interfaceClass", link.iface.name)
+                add("ipv4Range", link.range.name)
+                add("ipv4Prefix", link.prefix)
+                add("networkDetail", link.detail.name)
+            }
             add("sshGreeting", greeting)
             add("hostKeyMatched", key)
             add("authenticated", authenticated)

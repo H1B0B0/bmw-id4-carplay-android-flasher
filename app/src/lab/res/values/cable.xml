@@ -2,11 +2,11 @@
     <string name="connect_cable">Connect</string>
     <string name="cable_hint">While parked, plug in your dedicated ENET cable. If using Ethernet tethering, keep it on in airplane mode with Wi-Fi off. Studio checks the phone first.</string>
     <string name="cable_ready">Private Ethernet detected. The phone can use the cable. The gateway still needs to respond.</string>
-    <string name="cable_isolate">The cable has a private address. Studio cannot isolate the car network. Check airplane mode, Wi-Fi off and Ethernet tethering on. Only one 192.168.x.x Ethernet interface with a /24 prefix is supported. Nothing sent.</string>
+    <string name="cable_isolate">Studio sees a private address but cannot isolate the cable. While parked, turn on airplane mode, turn off Wi-Fi, then enable Ethernet tethering and check again. Only one private /24 cable link is supported. Nothing was sent.</string>
     <string name="cable_bind">Android would not bind this address to the cable. Discovery did not start.</string>
     <string name="cable_changed">The link changed or the session ended. Reconnect to check the cable.</string>
     <string name="cable_no_reply">Cable detected. No unique gateway response on this network. No manual address is needed.</string>
     <string name="cable_found">A gateway replied at %1$s. Confirm that the cable is connected only to your vehicle to read the head unit model.</string>
     <string name="cable_unreadable">The gateway replied, but the head unit model could not be read.</string>
-    <string name="direct_only">Direct mode needs a 169.254.x.x address with prefix 16. For Ethernet tethering, use Connect on the home screen.</string>
+    <string name="direct_only">Direct mode needs a 169.254.x.x/16 address. For Ethernet tethering, turn on airplane mode, turn off Wi-Fi, then enable tethering and tap Connect on the home screen.</string>
 </resources>

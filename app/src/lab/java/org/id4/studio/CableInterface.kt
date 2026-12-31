@@ -41,17 +41,20 @@ internal data class CableInterface(
 
         fun inspect(cm: ConnectivityManager): CableInterface? = inspect(cm, ::readInterfaces)
 
-        /** UI hint only. The presence of a private address says nothing about isolation. */
-        fun privateCablePresent(): Boolean = try {
-            readInterfaces().any { device ->
-                device.up && ethernetName.matches(device.name) && device.addresses.any {
-                    it.ip is Inet4Address && isCableHost(it.ip)
-                }
+        /** UI hints only. These observations cannot establish isolation. */
+        fun privateCablePresent(): Boolean = privateCandidates().isNotEmpty()
+
+        internal fun privateCandidate(): InterfaceState? = privateCandidates().singleOrNull()
+
+        private fun privateCandidates(): List<InterfaceState> = try {
+            readInterfaces().filter { device ->
+                device.up && ethernetName.matches(device.name) &&
+                    device.addresses.any { it.ip is Inet4Address && isCableHost(it.ip) }
             }
         } catch (_: SocketException) {
-            false
+            emptyList()
         } catch (_: RuntimeException) {
-            false
+            emptyList()
         }
 
         internal fun inspect(cm: ConnectivityManager, read: () -> List<InterfaceState>): CableInterface? {
@@ -118,11 +121,7 @@ internal data class CableInterface(
                     })
             }
 
-        private fun isCableHost(ip: Inet4Address): Boolean {
-            val bytes = ip.address
-            return (bytes[0].toInt() and 255) == 192 && (bytes[1].toInt() and 255) == 168 &&
-                (bytes[3].toInt() and 255) in 1..254
-        }
+        internal fun isCableHost(ip: Inet4Address): Boolean = GatewayDiscovery.isCableHost(ip)
 
         private fun isUsable(ip: InetAddress): Boolean =
             !ip.isAnyLocalAddress && !ip.isLoopbackAddress && !ip.isMulticastAddress &&

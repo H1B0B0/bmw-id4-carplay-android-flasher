@@ -13,7 +13,14 @@ import java.net.Socket
 
 /** Passive setup and a local-only bind. No remote endpoint or process-wide network selection. */
 internal object EthernetSetup {
-    data class Check(val message: Int, val localBind: Int? = null, val verified: Verified? = null) {
+    // Kept only for the current local check. A rejected direct link is never a route.
+    data class RejectedAddress(val network: Network, val name: String?, val ip: Inet4Address, val prefix: Int) {
+        fun matches(cable: CableInterface) = prefix == 24 && CableInterface.isCableHost(ip) &&
+            cable.network == network && cable.name == name && cable.local == ip
+    }
+
+    data class Check(val message: Int, val localBind: Int? = null, val verified: Verified? = null,
+                     val rejected: RejectedAddress? = null) {
         val issue: Int? get() = when (message) {
             R.string.no_adapter -> R.string.no_adapter
             R.string.link_no_ip, R.string.link_wrong_ip, R.string.link_prefix -> R.string.no_ip
@@ -58,7 +65,8 @@ internal object EthernetSetup {
     }
 
     @Suppress("DEPRECATION")
-    private fun snapshot(cm: ConnectivityManager, network: Network): Snapshot {
+    private fun snapshot(cm: ConnectivityManager, network: Network,
+                         rejected: (RejectedAddress) -> Unit = {}): Snapshot {
         fun reject(reason: Int): Nothing = throw LinkIssue(reason)
         if (wired(cm).singleOrNull() != network) reject(R.string.bad_link)
         val caps = cm.getNetworkCapabilities(network) ?: reject(R.string.bad_link)
@@ -70,7 +78,10 @@ internal object EthernetSetup {
         if (addresses.isEmpty()) reject(R.string.link_no_ip)
         val only = addresses.singleOrNull() ?: reject(R.string.link_shared)
         val ip = only.address as Inet4Address
-        if (!ip.isLinkLocalAddress || (ip.address[2].toInt() and 255) !in 1..254) reject(R.string.link_wrong_ip)
+        if (!ip.isLinkLocalAddress || (ip.address[2].toInt() and 255) !in 1..254) {
+            rejected(RejectedAddress(network, link.interfaceName, ip, only.prefixLength))
+            reject(R.string.link_wrong_ip)
+        }
         if (only.prefixLength != 16) reject(R.string.link_prefix)
         if (ip.hostAddress == Probe.HOST) reject(R.string.link_conflict)
         if (cm.allNetworks.any { other ->
@@ -157,7 +168,12 @@ internal object EthernetSetup {
         bind: (Network, Inet4Address) -> Unit,
         selected: Boolean = false,
     ): Check {
-        val first = snapshot(cm, network)
+        var rejected: RejectedAddress? = null
+        val first = try {
+            snapshot(cm, network) { rejected = it }
+        } catch (issue: LinkIssue) {
+            return Check(issue.reason, rejected = rejected)
+        }
         val binding = try {
             bind(network, first.ip)
             R.string.link_bound

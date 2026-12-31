@@ -24,15 +24,62 @@ import org.robolectric.shadows.ShadowDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class CableScreenTest {
-    private val phone = ipv4(8)
-    private val peer = ipv4(13)
-    private val cable = CableInterface("eth0", 8, phone, ipv4(255), null)
+    private var subnet = byteArrayOf(192.toByte(), 168.toByte(), 9)
+    private val phone get() = ipv4(8)
+    private val peer get() = ipv4(13)
+    private val cable get() = CableInterface("eth0", 8, phone, ipv4(255), null)
     private var current: CableInterface? = cable
     private var sends = 0
     private var connects = 0
     private var binds = 0
     private var model = "HU_NBT"
+    private var noIdentity = false
     private val sent = ByteArrayOutputStream()
+
+    @Test fun classicOverPrivateTenWithExplicitConsentAtBothSteps() = screen {
+        subnet = byteArrayOf(10, 77, 42)
+        current = cable
+        tap(R.string.connect_cable)
+        await(R.string.cable_ready)
+        assertEquals(0, sends + connects)
+        authorize(true)
+        await(R.string.enet_start)
+        assertEquals(1, sends)
+        assertEquals(0, connects)
+        tap(R.string.enet_start)
+        await(R.string.report_classic)
+        assertEquals(1, connects)
+        assertEquals(11, sent.size())
+        assertNotNull(find(R.string.review_profile))
+    }
+
+    @Test fun gatewayIsNotAHeadUnitWhenNoIdentityReturns() = screen {
+        subnet = byteArrayOf(10, 77, 42)
+        current = cable
+        noIdentity = true
+        tap(R.string.connect_cable)
+        await(R.string.cable_ready)
+        authorize(true)
+        await(R.string.enet_start)
+        tap(R.string.enet_start)
+        await(R.string.cable_unreadable)
+        assertEquals(1, sends)
+        assertEquals(1, connects)
+        assertNull(find(R.string.review_profile))
+        assertNotNull(find(R.string.report))
+        tap(R.string.report)
+        val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+        val body = dialog.findViewById<TextView>(android.R.id.message)!!.text.toString()
+        val json = org.json.JSONObject(body.substring(body.indexOf('{')))
+        assertEquals("UNREADABLE", json.getString("networkDetail"))
+        assertEquals("PRIVATE_10", json.getString("ipv4Range"))
+        assertEquals(24, json.getInt("ipv4Prefix"))
+        assertEquals("UNKNOWN", json.getString("type"))
+        assertFalse(json.getBoolean("installAllowed"))
+        assertFalse(body.contains(phone.hostAddress!!))
+        assertFalse(body.contains(peer.hostAddress!!))
+        assertFalse(body.contains(cable.name))
+    }
 
     @Test fun connectToClassicWithNoAndroidNetworkAndReviewTheResult() = screen {
         tap(R.string.connect_cable)
@@ -154,6 +201,7 @@ class CableScreenTest {
             assertEquals(InetSocketAddress(peer, 6801), target)
             connectedTo = peer
             connects++
+            if (noIdentity) throw SocketTimeoutException()
         }
         override fun getOutputStream() = sent
         override fun getInputStream() = ByteArrayOutputStream().apply {
@@ -194,5 +242,5 @@ class CableScreenTest {
             fail("Missing " + activity.getString(id) + " on " + texts().map { it.text }.toList())
         }
     }
-    private fun ipv4(last: Int) = InetAddress.getByAddress(byteArrayOf(192.toByte(),168.toByte(),9,last.toByte())) as Inet4Address
+    private fun ipv4(last: Int) = InetAddress.getByAddress(subnet + last.toByte()) as Inet4Address
 }

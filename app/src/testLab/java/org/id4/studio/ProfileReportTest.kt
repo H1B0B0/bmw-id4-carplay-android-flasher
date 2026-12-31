@@ -75,6 +75,50 @@ class ProfileReportTest {
         }
     }
 
+    @Test fun extendedReportKeepsOnlyExistingVehicleObservations() {
+        val legacy = report(Family.UNKNOWN, Reason.IPV4_WRONG_RANGE)
+        val extended = JSONObject(legacy)
+            .put("networkTransport", "TETHER_CANDIDATE")
+            .put("interfaceClass", "ETH")
+            .put("ipv4Range", "PRIVATE_172")
+            .put("ipv4Prefix", 28)
+            .put("networkDetail", "DIRECT_ONLY")
+        for (prefix in listOf(0, 28, 32, JSONObject.NULL)) {
+            extended.put("ipv4Prefix", prefix)
+            assertEquals(parse(legacy), parse(extended.toString()))
+        }
+        for (field in listOf("networkTransport", "interfaceClass", "ipv4Range", "ipv4Prefix", "networkDetail")) {
+            val partial = JSONObject(extended.toString()).apply { remove(field) }
+            assertThrows("Missing $field", IllegalArgumentException::class.java) { parse(partial.toString()) }
+        }
+        val invalid = listOf(
+            "networkTransport" to "WIFI",
+            "interfaceClass" to "eth0",
+            "interfaceClass" to JSONObject.NULL,
+            "ipv4Range" to "192.0.2.1",
+            "ipv4Prefix" to "28",
+            "ipv4Prefix" to false,
+            "ipv4Prefix" to -1,
+            "ipv4Prefix" to 33,
+            "ipv4Prefix" to 24.5,
+            "networkDetail" to "arbitrary device name",
+            "localIpv4" to "192.0.2.1",
+            "ethernet" to false,
+            "route" to true,
+            "installAllowed" to true,
+            "authenticated" to true,
+        )
+        for ((key, value) in invalid) {
+            val bad = JSONObject(extended.toString()).put(key, value)
+            assertThrows("Invalid $key", Exception::class.java) { parse(bad.toString()) }
+        }
+        val prefix = extended.put("ipv4Prefix", 24).toString()
+        assertThrows(Exception::class.java) { parse(prefix.replace("\"ipv4Prefix\":24", "\"ipv4Prefix\":24.0")) }
+        assertThrows(IllegalArgumentException::class.java) {
+            parse(prefix.replaceFirst("{", "{\"networkDetail\":\"UNKNOWN\","))
+        }
+    }
+
     @Test fun rejectsAmbiguousOrUntrustedInput() {
         val good = report(Family.CLASSIC, Reason.CLASSIC)
         val invalid = listOf(

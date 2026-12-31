@@ -46,4 +46,32 @@ class EvidenceTest {
         assertEquals(Probe.CANDIDATE,json.getString("firmware"))
         assertFalse(json.getBoolean("installAllowed"))
     }
+
+    @Test fun networkSummaryAddsOnlyCoarseObservations() {
+        val evidence = Evidence().apply {
+            reason = Evidence.Reason.IPV4_WRONG_RANGE
+            ethernet = true
+            route = false
+        }
+        fun export() = JSONObject(evidence.json("0.1.0-beta.11-lab", 36, true))
+        val legacy = export()
+        val link = LinkSummary(LinkSummary.Transport.TETHER_CANDIDATE, LinkSummary.Iface.ETH,
+            LinkSummary.Range.PRIVATE_172, 28, LinkSummary.Detail.DIRECT_ONLY)
+        evidence.linkSummary = link
+        val extended = export()
+        assertEquals(setOf("networkTransport", "interfaceClass", "ipv4Range", "ipv4Prefix", "networkDetail"),
+            extended.keys().asSequence().toSet() - legacy.keys().asSequence().toSet())
+        assertEquals("TETHER_CANDIDATE", extended.getString("networkTransport"))
+        assertEquals("ETH", extended.getString("interfaceClass"))
+        assertEquals("PRIVATE_172", extended.getString("ipv4Range"))
+        assertEquals(28, extended.getInt("ipv4Prefix"))
+        assertEquals("DIRECT_ONLY", extended.getString("networkDetail"))
+        for (field in legacy.keys()) assertEquals(field, legacy.get(field), extended.get(field))
+        evidence.linkSummary = link.copy(prefix = null)
+        val unknownPrefix = export()
+        assertTrue(unknownPrefix.has("ipv4Prefix"))
+        assertTrue(unknownPrefix.isNull("ipv4Prefix"))
+        assertThrows(IllegalArgumentException::class.java) { link.copy(prefix = -1) }
+        assertThrows(IllegalArgumentException::class.java) { link.copy(prefix = 33) }
+    }
 }

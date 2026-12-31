@@ -68,7 +68,7 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.10; CODE=100010; fi
+          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.11; CODE=100011; fi
           gradle --no-daemon "-Pid4Name=${TAG#lab-v}" "-Pid4Code=$CODE" :app:testLabUnitTest :app:assembleLab
       - name: Check isolated lab APK
         run: |
@@ -296,9 +296,9 @@ jobs:
             echo "[Télécharger / Download Android 11+](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK)"
             echo
             if [[ "$TAG" == lab-v* ]]; then
-              echo 'Le bouton **Me connecter** essaie aussi le partage Ethernet Android. À l’arrêt, branchez le câble ENET dédié, activez le mode avion, coupez le Wi-Fi et activez le partage Ethernet. Pour une liaison isolée en `192.168.x.x/24`, confirmez la recherche avec **Envoyer une fois** puis **Confirmer et lire** si une passerelle répond. Le mode direct sans partage reste disponible. Essais sur réseaux simulés uniquement.'
+              echo 'La bêta 11 accepte les `/24` privés de partage Ethernet dans les plages `10.x`, `172.16–31.x` et `192.168.x`. À l’arrêt, branchez le câble ENET dédié, activez le mode avion, coupez le Wi-Fi et activez le partage Ethernet. Touchez **Me connecter**, puis **Envoyer une fois**. Si une seule passerelle répond, **Confirmer et lire** demande le modèle du poste. Le rapport peut indiquer la plage masquée et le motif de refus. Essais sur réseaux simulés. Aucune écriture véhicule ni activation CarPlay ou Android Auto.'
               echo
-              echo 'The **Connect** button now checks for Android Ethernet tethering. While parked, connect the dedicated ENET cable, enable airplane mode, turn Wi-Fi off and enable Ethernet tethering. On an isolated `192.168.x.x/24` link, approve a single discovery request and confirm the gateway before reading. Direct Ethernet remains available. Tested with simulated networks only.'
+              echo 'Beta 11 supports private Ethernet tethering `/24` subnets in `10.x`, `172.16–31.x` and `192.168.x`. Park, connect the dedicated ENET cable, enable airplane mode, turn Wi-Fi off and enable Ethernet tethering. Tap **Connect**, allow one discovery request and confirm a single gateway before reading the head unit. Reports can include a masked address range and rejection details. Tested on simulated networks. No vehicle writes or CarPlay or Android Auto activation.'
               echo
               echo 'Depuis Lab bêta 4 ou une version Lab antérieure, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. À partir de Lab bêta 5, installez directement la mise à jour.'
               echo
