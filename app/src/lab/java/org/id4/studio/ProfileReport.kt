@@ -7,10 +7,87 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import org.id4.studio.EnetIdentity.Family
 import org.id4.studio.Evidence.Reason
+import org.json.JSONObject
 
-/** Only observations survive the bounded import. No file names or vehicle identifiers are retained. */
-internal data class ProfileReport(val family: Family, val firmware: String?, val reason: Reason) {
+/** A screen reference is a declaration, never an observed firmware or a diagnostic result. */
+internal data class ProfileReport(
+    val family: Family,
+    val firmware: String?,
+    val reason: Reason?,
+    val link: LinkSummary? = null,
+    val ethernet: Boolean? = null,
+    val route: Boolean? = null,
+    val screenReference: String? = null,
+    val origin: Origin? = null
+) {
+    /** Null for a new local observation. An import always has an origin, even if metadata is absent. */
+    data class Origin(val app: String?, val api: Int?, val canAnnotate: Boolean = true)
+
+    fun withReference(input: String): ProfileReport? {
+        val tag = normalize(input) ?: return null
+        if (firmware != null || reason !in screenReasons || origin?.canAnnotate == false ||
+            (reason == Reason.ROUTE && route == true) ||
+            UnitProfiles.resolve(family, tag) == HeadProfile.CONFLICT) return null
+        return copy(screenReference = tag)
+    }
+
+    /** Rebuild from typed observations. Never replay untrusted text, identifiers or raw JSON. */
+    fun annotatedJson(app: String, api: Int, french: Boolean): String {
+        val tag = requireNotNull(screenReference)
+        require(withReference(tag) == this)
+        val code = reason
+        val json = if (code != null) {
+            val observation = Evidence().also {
+                it.family = family
+                it.reason = code
+                it.ethernet = ethernet
+                it.route = route
+                it.linkSummary = link
+            }
+            JSONObject(observation.json(app, api, french))
+        } else {
+            require(family == Family.UNKNOWN && link == null && ethernet == null && route == null)
+            JSONObject().apply {
+                keys.forEach { put(it, JSONObject.NULL) }
+                put("schema", "id4-compatibility/2")
+                put("app", app.takeIf { appName.matches(it) } ?: JSONObject.NULL)
+                put("androidApi", api)
+                put("installAllowed", false)
+                put("reason", "SCREEN_ONLY")
+                put("type", Family.UNKNOWN.name)
+                put("evidence", "INSUFFICIENT")
+            }
+        }
+        origin?.let {
+            json.put("app", it.app ?: JSONObject.NULL)
+            json.put("androidApi", it.api ?: JSONObject.NULL)
+        }
+        val status = when {
+            code == null -> if (french) "Sans diagnostic réseau" else "No network diagnostic"
+            family != Family.UNKNOWN -> if (french) "Famille lue par ENET · $family" else "Family read over ENET · $family"
+            else -> if (french) "Poste non identifié · $code" else "Unit not identified · $code"
+        }
+        json.put("summary", status + if (french) " · Référence saisie · Installation indisponible"
+            else " · Entered reference · Installation unavailable")
+        json.put("screenReference", tag)
+        return json.toString(2)
+    }
+
     companion object {
+        private val appName = Regex("""\d{1,2}\.\d{1,2}\.\d{1,3}(-beta\.\d{1,2})?(-lab)?""")
+        private val screenReasons = setOf(null, Reason.CLASSIC, Reason.EVO_UNCONFIRMED, Reason.NO_ADAPTER,
+            Reason.NO_IPV4, Reason.IPV4_WRONG_RANGE, Reason.IPV4_WRONG_PREFIX, Reason.ROUTE, Reason.ENET_UNKNOWN)
+        private val screenTag = Regex("NBT(EVO)?_[A-Z][0-9]{5}[A-Z]")
+        fun normalize(text: String): String? {
+            if (text.length > 32 || text.any { it.code !in 32..126 }) return null
+            val upper = text.trim(' ').uppercase(java.util.Locale.ROOT)
+            if (!screenTag.matches(upper)) return null
+            return upper.replaceFirst("NBTEVO_", "NBTevo_")
+        }
+
+        fun observed(value: Evidence) = ProfileReport(value.family, value.observedVersion,
+            requireNotNull(value.reason), value.linkSummary, value.ethernet, value.route)
+
         private val keys = setOf("schema", "summary", "app", "androidApi", "installAllowed", "reason",
             "type", "evidence", "firmware", "ethernet", "route", "sshGreeting", "hostKeyMatched",
             "authenticated", "qnx", "architecture", "freeKiB", "id4DirectoryObserved", "id4PathsObserved",
@@ -38,7 +115,7 @@ internal data class ProfileReport(val family: Family, val firmware: String?, val
                 reader.beginObject()
                 while (reader.hasNext()) {
                     val name = reader.nextName()
-                    require(name in extendedKeys && name !in fields)
+                    require((name in extendedKeys || name == "screenReference") && name !in fields)
                     fields[name] = when (reader.peek()) {
                         JsonToken.STRING -> reader.nextString().also { require(it.length <= 512) }
                         JsonToken.BOOLEAN -> reader.nextBoolean()
@@ -54,20 +131,38 @@ internal data class ProfileReport(val family: Family, val firmware: String?, val
                 reader.endObject()
                 require(reader.peek() == JsonToken.END_DOCUMENT)
             }
+            val screen = if ("screenReference" in fields) {
+                (fields.remove("screenReference") as? String)?.also { require(normalize(it) == it) }
+                    ?: error("Invalid screen reference")
+            } else null
             require(fields.keys == keys || fields.keys == extendedKeys)
             require(fields["schema"] == "id4-compatibility/2")
-            if (fields.keys == extendedKeys) {
+            val link = if (fields.keys == extendedKeys) {
                 require(LinkSummary.Transport.entries.any { it.name == fields["networkTransport"] })
                 require(LinkSummary.Iface.entries.any { it.name == fields["interfaceClass"] })
                 require(LinkSummary.Range.entries.any { it.name == fields["ipv4Range"] })
                 require(fields["ipv4Prefix"] == null || fields["ipv4Prefix"] is Int)
                 require(LinkSummary.Detail.entries.any { it.name == fields["networkDetail"] })
-            }
+                LinkSummary(LinkSummary.Transport.valueOf(fields["networkTransport"] as String),
+                    LinkSummary.Iface.valueOf(fields["interfaceClass"] as String),
+                    LinkSummary.Range.valueOf(fields["ipv4Range"] as String), fields["ipv4Prefix"] as Int?,
+                    LinkSummary.Detail.valueOf(fields["networkDetail"] as String))
+            } else null
             require(fields["installAllowed"] == false && fields["activeHmi"] == null)
             val family = Family.valueOf(fields["type"] as String)
+            val source = fields["evidence"]
+            val origin = Origin((fields["app"] as? String)?.takeIf(appName::matches),
+                (fields["androidApi"] as? Long)?.takeIf { it in 1L..99L }?.toInt(),
+                source == "INSUFFICIENT" || source == "UNAUTHENTICATED_ENET")
+            if (fields["reason"] == "SCREEN_ONLY") {
+                require(screen != null && family == Family.UNKNOWN && fields["evidence"] == "INSUFFICIENT" && link == null)
+                val metadata = setOf("schema", "summary", "app", "androidApi", "installAllowed", "reason", "type", "evidence")
+                require((keys - metadata).all { fields[it] == null })
+                return ProfileReport(family, null, null, screenReference = screen, origin = origin)
+            }
             val reason = Reason.valueOf(fields["reason"] as String)
             val firmware = fields["firmware"] as String?
-            val source = fields["evidence"]
+            if (reason == Reason.ROUTE) require(fields["route"] != true)
             val invalidIpv4 = reason == Reason.IPV4_WRONG_RANGE || reason == Reason.IPV4_WRONG_PREFIX
             if (family != Family.UNKNOWN) require(fields["ethernet"] == true && fields["route"] == true)
             if (invalidIpv4) {
@@ -101,7 +196,13 @@ internal data class ProfileReport(val family: Family, val firmware: String?, val
                     "PINNED_SSH_PATHS") && reason !in setOf(Reason.CLASSIC, Reason.EVO_UNCONFIRMED,
                     Reason.FIRMWARE_UNAPPROVED, Reason.HARDWARE_UNPROVEN))
             }
-            return ProfileReport(family, firmware, reason)
+            val observation = ProfileReport(family, firmware, reason, link, fields["ethernet"] as Boolean?,
+                fields["route"] as Boolean?, origin = origin)
+            if (screen == null) return observation
+            require(source == "INSUFFICIENT" || source == "UNAUTHENTICATED_ENET")
+            require(fields.filterKeys { it !in linkKeys && it !in setOf("schema", "summary", "app", "androidApi",
+                "installAllowed", "reason", "type", "evidence", "ethernet", "route") }.values.all { it == null })
+            return requireNotNull(observation.withReference(screen))
         }
     }
 }

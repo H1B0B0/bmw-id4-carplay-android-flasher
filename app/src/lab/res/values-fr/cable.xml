@@ -10,7 +10,19 @@
     <string name="cable_unreadable">La passerelle a répondu, mais la lecture du modèle du poste a échoué.</string>
     <string name="direct_only">Le mode direct attend une adresse 169.254.x.x/16. Pour le partage Ethernet, coupe le Wi-Fi, active le partage et touche « Me connecter » à l’accueil.</string>
     <string name="cable_address">Studio attend un seul câble Ethernet avec une adresse privée et un préfixe /24. Vérifie le partage Ethernet.</string>
-    <string name="cable_other">Un autre réseau empêche de réserver le câble. Vérifie que le Wi-Fi est coupé et qu’un seul adaptateur Ethernet est branché.</string>
+    <string name="cable_other">Le câble a une adresse. Studio a arrêté la recherche avant de contacter la passerelle. Cet ancien rapport ne précise pas quel contrôle réseau a échoué.</string>
+    <string name="cable_other_interface">Une autre interface active empêche de confirmer que seul le câble sera utilisé. La recherche est arrêtée.</string>
+    <string name="cable_net_metadata">Android ne fournit pas toutes les informations sur un réseau actif. Attends que le partage Ethernet soit stable puis réessaie.</string>
+    <string name="cable_net_vpn">Android ne confirme pas que la liaison est indépendante de tout VPN. Studio a arrêté la recherche.</string>
+    <string name="cable_net_transport">Un réseau utilise un type de connexion non pris en charge ou plusieurs liaisons à la fois. Vérifie que le Wi-Fi est coupé.</string>
+    <string name="cable_net_duplicate">Android signale deux fois le même réseau ou la même interface. Studio ne peut pas isoler le câble.</string>
+    <string name="cable_net_internet">Android indique un accès Internet ou un portail sur Ethernet. Vérifie que le câble est relié uniquement au véhicule.</string>
+    <string name="cable_net_modem">Studio ne reconnaît pas le nom de l’interface mobile de ce téléphone. Le câble est détecté. Exporte le rapport.</string>
+    <string name="cable_mobile_address">Android signale plusieurs adresses IPv4 mobiles ou un préfixe mobile invalide. Studio ne peut pas isoler le câble.</string>
+    <string name="cable_mobile_mismatch">Les informations IPv4 du réseau mobile et de son interface divergent. Studio a arrêté la recherche avant de contacter la passerelle.</string>
+    <string name="cable_mobile_route">Une route du réseau mobile indique une autre interface. Studio ne peut pas garantir que les échanges resteront sur le câble.</string>
+    <string name="cable_net_bound">Android impose déjà un autre réseau à Studio. Ferme puis rouvre l’application après stabilisation du partage Ethernet.</string>
+    <string name="cable_net_default">Le réseau par défaut ne figure pas parmi les réseaux vérifiés. Attends que le partage Ethernet soit stable puis réessaie.</string>
     <string name="cable_route">Android ne confirme pas une route distincte sur ce câble. Vérifie le partage Ethernet. La recherche est arrêtée.</string>
     <string name="cable_pin">Android refuse de limiter cet échange au câble. Studio a arrêté le diagnostic. Exporte le rapport pour identifier le blocage.</string>
 </resources>

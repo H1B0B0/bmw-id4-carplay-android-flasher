@@ -10,7 +10,19 @@
     <string name="cable_unreadable">The gateway replied, but the head unit model could not be read.</string>
     <string name="direct_only">Direct mode needs a 169.254.x.x/16 address. For Ethernet tethering, turn off Wi-Fi, enable tethering and tap Connect on the home screen.</string>
     <string name="cable_address">Studio needs one Ethernet cable with a private /24 address. Check Ethernet tethering.</string>
-    <string name="cable_other">Another network prevents isolating the cable. Check that Wi-Fi is off and only one Ethernet adapter is connected.</string>
+    <string name="cable_other">The cable has an address. Studio stopped before contacting the gateway. This older report does not identify which network check failed.</string>
+    <string name="cable_other_interface">Another active interface prevents Studio from confirming that only the cable will be used. Discovery stopped.</string>
+    <string name="cable_net_metadata">Android did not provide all the details for an active network. Wait for Ethernet tethering to settle and try again.</string>
+    <string name="cable_net_vpn">Android cannot confirm that the connection is independent of a VPN. Studio stopped discovery.</string>
+    <string name="cable_net_transport">A network uses an unsupported connection type or several connections at once. Check that Wi-Fi is off.</string>
+    <string name="cable_net_duplicate">Android listed the same network or interface twice. Studio cannot isolate the cable.</string>
+    <string name="cable_net_internet">Android reports Internet access or a captive portal on Ethernet. Check that the cable connects only to the vehicle.</string>
+    <string name="cable_net_modem">Studio does not recognize the mobile interface name on this phone. The cable is present. Export the report.</string>
+    <string name="cable_mobile_address">Android reports multiple mobile IPv4 addresses or an invalid mobile prefix. Studio cannot isolate the cable.</string>
+    <string name="cable_mobile_mismatch">Mobile IPv4 details disagree between the network and its interface. Studio stopped before contacting the gateway.</string>
+    <string name="cable_mobile_route">A mobile route points to another interface. Studio cannot guarantee that traffic will stay on the cable.</string>
+    <string name="cable_net_bound">Android has already bound Studio to another network. Close and reopen the app once Ethernet tethering is stable.</string>
+    <string name="cable_net_default">The default network is missing from the checked networks. Wait for Ethernet tethering to settle and try again.</string>
     <string name="cable_route">Android could not confirm a separate route on the cable. Check Ethernet tethering. Discovery stopped.</string>
     <string name="cable_pin">Android could not restrict this exchange to the cable. Studio stopped the check. Export the report to identify the problem.</string>
 </resources>

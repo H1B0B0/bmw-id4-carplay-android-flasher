@@ -6,17 +6,21 @@ Depuis la bêta 5, installez la mise à jour par-dessus la version précédente.
 
 L’application s’affiche sous le nom **NBT Studio**. Son identifiant Android reste `org.id4.studio.lab`. Les fichiers publiés conservent les noms `ID4-Studio-Lab-<version>.apk` et `ID4-Studio-Sources.tar`.
 
-La bêta 12 Lab permet le diagnostic Ethernet avec les données mobiles actives quand Android peut limiter chaque échange au câble. La préparation des fichiers et les essais de copie restent sur le téléphone. Aucune écriture ni activation sur le véhicule.
+La bêta 13 Lab distingue une lecture réussie du modèle NBT classique d’un problème de routage sur câble partagé. La préparation des fichiers et les essais de copie restent sur le téléphone. Aucune écriture ni activation sur le véhicule.
 
 ## Identifier votre poste
 
 Sans câble, touchez **Saisir la version iDrive** et recopiez uniquement le code logiciel affiché sur l’écran **Version** d’iDrive, par exemple `NBT_A12345Z` ou `NBTevo_A12345Z`. Sélectionnez ensuite l’interface affichée sur le poste, ou **Je ne sais pas**. Vous pouvez aussi choisir **Lire un rapport local** pour ouvrir un rapport de compatibilité v2 d’origine. Un code logiciel Evo identifie la famille. Le choix entre iDrive 4, 5 et 6 repose sur l’interface que vous déclarez voir. Si les informations manquent ou se contredisent, vérifiez le résultat avant de sélectionner un paquet.
+
+Si ENET a reconnu un NBT classique, le champ `firmware` peut rester vide. Recopiez la référence de l’écran puis touchez **Voir le profil** et **Exporter avec la référence iDrive**. Le rapport v2 garde le diagnostic d’origine et place la saisie dans `screenReference`. Une saisie seule porte le motif `SCREEN_ONLY`. Elle ne valide ni le réseau ni la compatibilité. Les rapports annotés nécessitent la bêta 13 ou ultérieure.
 
 ### Diagnostic avec partage Ethernet
 
 1. À l’arrêt, avec l’accord du propriétaire, fermez les autres applications de diagnostic et branchez le câble ENET–OBD dédié via l’adaptateur Ethernet–USB-C. Coupez le Wi-Fi et activez le partage Ethernet. Le mode avion est facultatif.
 2. Touchez **Me connecter**. Studio vérifie qu’un seul câble utilise un sous-réseau privé `/24` de `10.0.0.0/8`, `172.16.0.0/12` ou `192.168.0.0/16`. Quand le réseau mobile est aussi actif ou que le partage n’apparaît pas comme réseau Android, Studio exige que le système associe chaque socket au câble. En cas de refus ou d’ambiguïté, le diagnostic s’arrête. Utilisez **Exporter le rapport de compatibilité** pour connaître le motif.
 3. Choisissez **Envoyer une fois** puis **Confirmer et lire** si une passerelle unique répond sur ce câble. Aucune adresse à saisir. Rétablissez vos réglages habituels après le test.
+
+Si un ancien rapport indique `ROUTE` et `OTHER_NETWORK`, la vérification des réseaux Android a arrêté le diagnostic avant la recherche de la passerelle. Ce code seul ne permet pas de savoir quel réseau est en cause. Depuis la bêta 13, le champ `networkDetail` précise le contrôle qui a échoué, par exemple `NET_METADATA` si des informations Android manquent ou `NET_MOBILE_ROUTE` si une route mobile indique une autre interface. Les noms d’interface et les adresses restent sur le téléphone. Utilisez la bêta 13 ou ultérieure pour relire ces nouveaux détails.
 
 La vérification locale de la destination ne confirme pas la présence du véhicule. La lecture ENET du modèle fonctionne sans SSH. Essais sur émulateur Android en boucle locale et sur réseaux simulés. La compatibilité avec votre téléphone et votre véhicule reste à confirmer.
 

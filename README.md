@@ -6,17 +6,21 @@ From Lab beta 5 onwards, install updates over your previous version. If you have
 
 The launcher is **NBT Studio**. Android still identifies the app as `org.id4.studio.lab`. The release files retain the names `ID4-Studio-Lab-<version>.apk` and `ID4-Studio-Sources.tar`.
 
-Lab beta 12 supports read-only Ethernet diagnostics alongside mobile data when Android can restrict each exchange to the cable. Preparation and copy tests stay on the phone. Vehicle writes and activation remain disabled.
+Lab beta 13 distinguishes successful classic NBT identification from Ethernet tethering route failures. Preparation and copy tests stay on the phone. Vehicle writes and activation remain disabled.
 
 ## Identify your head unit
 
 Without a cable, tap **Enter the iDrive version** and copy only the software code from the iDrive **Version** screen, such as `NBT_A12345Z` or `NBTevo_A12345Z`. Then select the interface displayed on the head unit, or **Unsure**. You can also use **Read a local report** to open an original v2 compatibility report. An Evo software code identifies the family. The iDrive 4, 5 or 6 choice is based on the interface you report seeing. If the information is missing or conflicts, review the result before selecting a package.
+
+If ENET identifies a classic NBT, `firmware` can still be empty. Enter the code shown on the iDrive screen, then tap **View profile** and **Export with screen reference**. The v2 report retains the original diagnostic and stores the entered code in `screenReference`. A standalone entry uses `SCREEN_ONLY`. It cannot verify connectivity or compatibility. Annotated reports require beta 13 or later.
 
 ### Diagnostics with Ethernet tethering
 
 1. While parked with the owner's permission, close other diagnostic apps and connect the dedicated ENET–OBD cable using the USB-C Ethernet adapter. Turn Wi-Fi off and enable Ethernet tethering. Airplane mode is optional.
 2. Tap **Connect**. Studio checks for a single cable on a private `/24` within `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`. When mobile data is also active or Android does not expose a network for the tethered interface, Studio requires the system to pin each socket to the cable. The check stops on refusal or ambiguity. Export the compatibility report to see the reason.
 3. Approve a single discovery request. If one gateway responds on this cable, confirm the read. No manual address is required. Restore your usual settings after the test.
+
+An older report with `ROUTE` and `OTHER_NETWORK` means the Android network check stopped before gateway discovery. That code alone cannot pinpoint the cause. Starting with beta 13, `networkDetail` identifies the failed check, such as `NET_METADATA` for missing Android network details or `NET_MOBILE_ROUTE` when a mobile route points to another interface. Interface names and addresses stay on the phone. Use beta 13 or later to open reports with these new details.
 
 The local destination check cannot confirm vehicle presence. ENET model identification works without SSH. Tests used Android emulator loopback and simulated networks. Phone and vehicle compatibility still require confirmation.
 

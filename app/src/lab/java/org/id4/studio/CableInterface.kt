@@ -152,19 +152,20 @@ internal data class CableInterface(
             var ethernetNetwork: Network? = null
             val networks = mutableMapOf<Network, NetworkState>()
             for (network in cm.allNetworks) {
-                val caps = cm.getNetworkCapabilities(network) ?: return reject(Detail.OTHER_NETWORK)
-                val link = cm.getLinkProperties(network) ?: return reject(Detail.OTHER_NETWORK)
-                val name = link.interfaceName ?: return reject(Detail.OTHER_NETWORK)
+                val caps = cm.getNetworkCapabilities(network) ?: return reject(Detail.NET_METADATA)
+                val link = cm.getLinkProperties(network) ?: return reject(Detail.NET_METADATA)
+                val name = link.interfaceName ?: return reject(Detail.NET_METADATA)
                 val transports = (0 until Long.SIZE_BITS).filter(caps::hasTransport)
-                if (!caps.hasCapability(NET_CAPABILITY_NOT_VPN) ||
-                    transports.size != 1 || network in networks || networks.values.any { it.name == name }) {
-                    return reject(Detail.OTHER_NETWORK)
+                if (!caps.hasCapability(NET_CAPABILITY_NOT_VPN)) return reject(Detail.NET_VPN)
+                if (transports.size != 1) return reject(Detail.NET_TRANSPORT)
+                if (network in networks || networks.values.any { it.name == name }) {
+                    return reject(Detail.NET_DUPLICATE)
                 }
                 when (transports.single()) {
                     TRANSPORT_ETHERNET -> {
                         if (ethernetNetwork != null || name != device.name) return reject(Detail.CABLE_AMBIGUOUS)
                         if (caps.hasCapability(NET_CAPABILITY_VALIDATED) || caps.hasCapability(NET_CAPABILITY_CAPTIVE_PORTAL)) {
-                            return reject(Detail.OTHER_NETWORK)
+                            return reject(Detail.NET_ETH_INTERNET)
                         }
                         val linkAddress = link.linkAddresses.singleOrNull { it.address is Inet4Address }
                         if (linkAddress?.address != local || linkAddress.prefixLength != PREFIX_LENGTH) {
@@ -174,10 +175,10 @@ internal data class CableInterface(
                         ethernetNetwork = network
                     }
                     TRANSPORT_CELLULAR -> {
-                        if (!modemName.matches(name)) return reject(Detail.OTHER_NETWORK)
+                        if (!modemName.matches(name)) return reject(Detail.NET_MODEM)
                         val linkAddresses = link.linkAddresses.filter { it.address is Inet4Address && isUsable(it.address) }
                         if (linkAddresses.size > 1 || linkAddresses.any { it.prefixLength !in 1..32 }) {
-                            return reject(Detail.OTHER_NETWORK)
+                            return reject(Detail.NET_MOBILE_ADDRESS)
                         }
                         if (linkAddresses.any { overlaps(cablePrefix, IpPrefix(it.address, it.prefixLength)) } ||
                             link.routes.any { it.destination.prefixLength != 0 && overlaps(cablePrefix, it.destination) }) {
@@ -189,11 +190,11 @@ internal data class CableInterface(
                             (osAddresses.size != 1 || linkAddresses.size != 1 ||
                                 linkAddresses.single().address != osAddresses.single().ip ||
                                 linkAddresses.single().prefixLength != osAddresses.single().prefixLength)) {
-                            return reject(Detail.OTHER_NETWORK)
+                            return reject(Detail.NET_MOBILE_MISMATCH)
                         }
-                        if (link.routes.any { it.`interface` != name }) return reject(Detail.OTHER_NETWORK)
+                        if (link.routes.any { it.`interface` != name }) return reject(Detail.NET_MOBILE_ROUTE)
                     }
-                    else -> return reject(Detail.OTHER_NETWORK)
+                    else -> return reject(Detail.NET_TRANSPORT)
                 }
                 networks[network] = NetworkState(name, transports.single(), (0 until Long.SIZE_BITS).filter(caps::hasCapability),
                     link.linkAddresses.toSet(), link.routes.toSet())
@@ -201,9 +202,8 @@ internal data class CableInterface(
 
             val default = cm.activeNetwork
             val bound = cm.boundNetworkForProcess
-            if ((bound != null && bound != ethernetNetwork) || (default != null && default !in networks)) {
-                return reject(Detail.OTHER_NETWORK)
-            }
+            if (bound != null && bound != ethernetNetwork) return reject(Detail.NET_BOUND)
+            if (default != null && default !in networks) return reject(Detail.NET_DEFAULT)
             // A tethering downstream often has no Network, even in airplane mode.
             // A source address alone never proves which interface the kernel will use.
             val pinRequired = ethernetNetwork == null || other.isNotEmpty() ||

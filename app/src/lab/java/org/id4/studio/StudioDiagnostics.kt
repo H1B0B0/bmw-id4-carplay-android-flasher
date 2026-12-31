@@ -18,6 +18,29 @@ import org.id4.studio.LinkSummary.Detail
 import java.util.concurrent.Executors
 
 internal abstract class StudioDiagnostics : StudioSurface() {
+    protected fun sharedCableMessage(detail: Detail?): Int? = when (detail) {
+        Detail.ISOLATION -> R.string.cable_isolate
+        Detail.CABLE_AMBIGUOUS, Detail.CABLE_ADDRESS -> R.string.cable_address
+        Detail.OTHER_NETWORK -> R.string.cable_other
+        Detail.OTHER_INTERFACE -> R.string.cable_other_interface
+        Detail.NET_METADATA -> R.string.cable_net_metadata
+        Detail.NET_VPN -> R.string.cable_net_vpn
+        Detail.NET_TRANSPORT -> R.string.cable_net_transport
+        Detail.NET_DUPLICATE -> R.string.cable_net_duplicate
+        Detail.NET_ETH_INTERNET -> R.string.cable_net_internet
+        Detail.NET_MODEM -> R.string.cable_net_modem
+        Detail.NET_MOBILE_ADDRESS -> R.string.cable_mobile_address
+        Detail.NET_MOBILE_MISMATCH -> R.string.cable_mobile_mismatch
+        Detail.NET_MOBILE_ROUTE -> R.string.cable_mobile_route
+        Detail.NET_BOUND -> R.string.cable_net_bound
+        Detail.NET_DEFAULT -> R.string.cable_net_default
+        Detail.CABLE_ROUTE, Detail.OVERLAP -> R.string.cable_route
+        Detail.PIN_FAILED -> R.string.cable_pin
+        Detail.BIND -> R.string.cable_bind
+        Detail.CHANGED -> R.string.cable_changed
+        else -> null
+    }
+
     protected abstract fun reviewObservation(report: ProfileReport)
     internal var diagnostics: Diagnostics? = null
     internal var cablePort: CablePort? = null
@@ -137,13 +160,8 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         fun stop(message: Int) {
             call.close()
             if (cableRead === call) cableRead = null
-            val hint = if (message == R.string.cable_isolate) when (rejectedLink?.detail) {
-                Detail.CABLE_AMBIGUOUS, Detail.CABLE_ADDRESS -> R.string.cable_address
-                Detail.OTHER_NETWORK, Detail.OTHER_INTERFACE -> R.string.cable_other
-                Detail.CABLE_ROUTE, Detail.OVERLAP -> R.string.cable_route
-                Detail.CHANGED -> R.string.cable_changed
-                else -> message
-            } else message
+            val hint = if (message == R.string.cable_isolate)
+                sharedCableMessage(rejectedLink?.detail) ?: message else message
             result.setText(hint)
             retry.visibility = View.VISIBLE
             find.visibility = View.GONE
@@ -164,6 +182,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                 linkSummary = current?.let { LinkObservation.of(it, detail) } ?: rejectedLink
             }
             button(R.string.report) { exportReport(failure) }
+            button(R.string.enter_version) { reviewObservation(ProfileReport.observed(failure)) }
         }
         fun active(): Boolean {
             if (cableRead === call && !isFinishing && !isDestroyed) return true
@@ -185,8 +204,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                     if (identity.family != EnetIdentity.Family.UNKNOWN) {
                         label(R.string.family_only)
                         button(R.string.review_profile) {
-                            reviewObservation(ProfileReport(observation.family, observation.observedVersion,
-                                requireNotNull(observation.reason)))
+                            reviewObservation(ProfileReport.observed(observation))
                         }
                     }
                     button(R.string.report) { exportReport(observation) }
@@ -304,8 +322,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         val review = button(R.string.review_profile) {
             val observation = evidence ?: return@button
             releaseEthernet()
-            reviewObservation(ProfileReport(observation.family, observation.observedVersion,
-                requireNotNull(observation.reason)))
+            reviewObservation(ProfileReport.observed(observation))
         }
         button(R.string.home) { home() }
 
@@ -349,6 +366,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
             var setup: EthernetSetup.Check? = null
             var lateCable: CableInterface? = null
             var summary: LinkSummary? = null
+            var sharedFailure: Int? = null
             runTask<T?>({
                 call.requireOpen()
                 val injected = diagnostics
@@ -400,6 +418,8 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                                     else -> Detail.BIND
                                 }
                             }
+                            if (lateCable == null)
+                                sharedFailure = sharedCableMessage(detail) ?: R.string.cable_isolate
                         }
                         summary = LinkObservation.of(cm, selected ?: refused?.network, detail)
                     }
@@ -486,20 +506,24 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                         gateway.text?.clear()
                     }
                 }
-                help(setup)
+                help(setup.takeIf { sharedFailure == null })
                 if (local || outcome.exceptionOrNull() is LinkIssue) {
                     allowDiagnostics(outcome.isSuccess)
                     if (verified?.manualOnly == true) {
                         discover.isEnabled = false
                         result.setText(R.string.lease_manual)
-                    } else if (selected != null && outcome.isFailure) configure.visibility = View.VISIBLE
+                    } else if (selected != null && outcome.isFailure && sharedFailure == null) {
+                        configure.visibility = View.VISIBLE
+                    }
                 }
-                usbHint(setup?.message in setOf(R.string.no_adapter, R.string.link_no_ip, R.string.link_wrong_ip))
+                usbHint(sharedFailure == null &&
+                    setup?.message in setOf(R.string.no_adapter, R.string.link_no_ip, R.string.link_wrong_ip))
                 outcome.onSuccess { value -> if (value != null) success(value) }.onFailure { error ->
                     val linkIssue = error as? LinkIssue
                     report(Evidence().apply {
                         linkSummary = summary
                         reason = when {
+                            sharedFailure != null -> Evidence.Reason.ROUTE
                             setup?.message == R.string.link_wrong_ip -> Evidence.Reason.IPV4_WRONG_RANGE
                             setup?.message == R.string.link_prefix -> Evidence.Reason.IPV4_WRONG_PREFIX
                             linkIssue?.reason == R.string.no_adapter -> Evidence.Reason.NO_ADAPTER
@@ -512,7 +536,7 @@ internal abstract class StudioDiagnostics : StudioSurface() {
                             route = false
                         }
                     })
-                    result.setText(if (linkIssue?.reason == R.string.no_ip && setup?.message in
+                    result.setText(sharedFailure ?: if (linkIssue?.reason == R.string.no_ip && setup?.message in
                         setOf(R.string.link_wrong_ip, R.string.link_prefix)) R.string.direct_only
                         else linkIssue?.reason ?: failure)
                 }
@@ -677,6 +701,18 @@ internal abstract class StudioDiagnostics : StudioSurface() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         val data = evidence.json(version, Build.VERSION.SDK_INT,
             resources.configuration.locales[0].language == "fr")
+        val classic = evidence.family == EnetIdentity.Family.CLASSIC && evidence.reason == Evidence.Reason.CLASSIC
+        previewReport(if (classic) org.json.JSONObject(data)
+            .put("summary", getString(R.string.classic_summary)).toString(2) else data)
+    }
+
+    protected fun exportReference(report: ProfileReport) {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        previewReport(report.annotatedJson(version, Build.VERSION.SDK_INT,
+            resources.configuration.locales[0].language == "fr"))
+    }
+
+    private fun previewReport(data: String) {
         MaterialAlertDialogBuilder(this).setTitle(R.string.report)
             .setMessage(getString(R.string.warning) + "\n\n" + data)
             .setNegativeButton(android.R.string.cancel, null)

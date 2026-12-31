@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.IpPrefix
 import android.net.LinkAddress
 import android.net.LinkProperties
+import android.net.Network
 import android.net.NetworkCapabilities.*
 import android.net.NetworkInfo
 import android.net.RouteInfo
@@ -20,9 +21,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowConnectivityManager
 import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -127,17 +132,58 @@ class CableInterfaceTest {
         assertNull(CableInterface.inspect(cm) { listOf(cable) })
     }
 
+    @Test
+    @Config(shadows = [MissingDefaultNetwork::class])
+    fun rejectsADefaultNetworkAbsentFromTheSnapshot() {
+        addEthernet()
+        assertTrue(cm.activeNetwork !in cm.allNetworks)
+        assertRefused(Detail.NET_DEFAULT) { listOf(cable) }
+    }
+
+    @Implements(ConnectivityManager::class)
+    class MissingDefaultNetwork : ShadowConnectivityManager() {
+        @Implementation
+        override fun getActiveNetwork(): Network = ShadowNetwork.newInstance(83)
+    }
+
     @Test fun rejectsEthernetWithValidationCaptivePortalOrSharedTransports() {
         for (capability in listOf(NET_CAPABILITY_VALIDATED, NET_CAPABILITY_CAPTIVE_PORTAL)) {
             manager.clearAllNetworks()
             addEthernet(capabilities = intArrayOf(capability))
-            assertNull(CableInterface.inspect(cm) { listOf(cable) })
+            assertRefused(Detail.NET_ETH_INTERNET) { listOf(cable) }
         }
         for (transport in listOf(TRANSPORT_WIFI, TRANSPORT_CELLULAR, TRANSPORT_VPN, TRANSPORT_BLUETOOTH)) {
             manager.clearAllNetworks()
             addEthernet(sharedTransport = transport)
-            assertNull(CableInterface.inspect(cm) { listOf(cable) })
+            assertRefused(Detail.NET_TRANSPORT) { listOf(cable) }
         }
+    }
+
+    @Test fun distinguishesMissingMetadataFromVpnAndUnavailableTransport() {
+        val ethernet = addEthernet()
+        manager.setLinkProperties(ethernet, LinkProperties())
+        assertRefused(Detail.NET_METADATA) { listOf(cable) }
+        manager.setLinkProperties(ethernet, properties())
+
+        val caps = ShadowNetworkCapabilities.newInstance()
+        shadowOf(caps).addTransportType(TRANSPORT_ETHERNET)
+        shadowOf(caps).removeCapability(NET_CAPABILITY_NOT_VPN)
+        manager.setNetworkCapabilities(ethernet, caps)
+        assertRefused(Detail.NET_VPN) { listOf(cable) }
+
+        for (transport in listOf(null, TRANSPORT_WIFI)) {
+            val unsupported = ShadowNetworkCapabilities.newInstance()
+            shadowOf(unsupported).addCapability(NET_CAPABILITY_NOT_VPN)
+            if (transport != null) shadowOf(unsupported).addTransportType(transport)
+            manager.setNetworkCapabilities(ethernet, unsupported)
+            assertRefused(Detail.NET_TRANSPORT) { listOf(cable) }
+        }
+    }
+
+    @Test fun rejectsDuplicatedNetworkInterfaceName() {
+        addCellular()
+        addCellular(netId = 32)
+        assertRefused(Detail.NET_DUPLICATE, ::sharedDevices)
     }
 
     @Test fun rejectsExposedNetworkWithInconsistentAddressesOrRoutes() {
@@ -215,15 +261,34 @@ class CableInterfaceTest {
     @Test fun rejectsForeignProcessBindingAndOverlappingOrAmbiguousCellularNetworks() {
         val cellular = addCellular()
         assertTrue(cm.bindProcessToNetwork(cellular))
-        assertRefused(Detail.OTHER_NETWORK, ::sharedDevices)
+        assertRefused(Detail.NET_BOUND, ::sharedDevices)
         cm.bindProcessToNetwork(null)
         manager.setLinkProperties(cellular, properties("rmnet_data0", ipv4("172.29.4.18"), 28,
             listOf(route("10.91.42.0", 24, name = "rmnet_data0"))))
         assertRefused(Detail.OVERLAP, ::sharedDevices)
         manager.setLinkProperties(cellular, properties("rmnet_data0", ipv4("172.29.4.19"), 28, emptyList()))
-        assertRefused(Detail.OTHER_NETWORK, ::sharedDevices)
+        assertRefused(Detail.NET_MOBILE_MISMATCH, ::sharedDevices)
         manager.setLinkProperties(cellular, properties("wlan0", ipv4("172.29.4.18"), 28, emptyList()))
-        assertRefused(Detail.OTHER_NETWORK, ::sharedDevices)
+        assertRefused(Detail.NET_MODEM, ::sharedDevices)
+    }
+
+    @Test fun rejectsInvalidMobileAddressListsAndRoutes() {
+        val cellular = addCellular()
+        val modem = "rmnet_data0"
+        val mobileIp = ipv4("172.29.4.18")
+        manager.setLinkProperties(cellular, properties(modem, mobileIp, 0, emptyList()))
+        assertRefused(Detail.NET_MOBILE_ADDRESS, ::sharedDevices)
+        val multiple = properties(modem, mobileIp, 28, emptyList()).apply {
+            setLinkAddresses(listOf(linkAddresses.single(), linkAddress(ipv4("172.29.4.19"), 28)))
+        }
+        manager.setLinkProperties(cellular, multiple)
+        assertRefused(Detail.NET_MOBILE_ADDRESS, ::sharedDevices)
+        val foreignRoute = route("0.0.0.0", 0, "172.29.4.17", modem)
+        val link = properties(modem, mobileIp, 28, listOf(foreignRoute))
+        // LinkProperties.addRoute normally enforces the interface. Simulate an inconsistent snapshot.
+        ReflectionHelpers.setField(link.routes.single(), "mInterface", "rmnet_data1")
+        manager.setLinkProperties(cellular, link)
+        assertRefused(Detail.NET_MOBILE_ROUTE, ::sharedDevices)
     }
 
     @Test fun rejectsUnstableAdjacentNetworkOrTheAppearanceOfASecondCable() {
@@ -271,7 +336,7 @@ class CableInterfaceTest {
         CableInterface.InterfaceState(name, index, true, false, false,
             listOf(CableInterface.Address(ipv4(address), prefix, null)))
 
-    private fun addCellular() = ShadowNetwork.newInstance(ConnectivityManager.TYPE_MOBILE).also { network ->
+    private fun addCellular(netId: Int = ConnectivityManager.TYPE_MOBILE) = ShadowNetwork.newInstance(netId).also { network ->
         manager.addNetwork(network, info(ConnectivityManager.TYPE_MOBILE))
         val caps = ShadowNetworkCapabilities.newInstance()
         shadowOf(caps).addTransportType(TRANSPORT_CELLULAR)
@@ -302,10 +367,12 @@ class CableInterfaceTest {
                            routes: List<RouteInfo> = listOf(route("192.168.9.0", 24, name = name))) =
         LinkProperties().apply {
             interfaceName = name
-            setLinkAddresses(listOf(LinkAddress::class.java.getConstructor(InetAddress::class.java, Integer.TYPE)
-                .newInstance(ip, prefix)))
+            setLinkAddresses(listOf(linkAddress(ip, prefix)))
             routes.forEach(::addRoute)
         }
+
+    private fun linkAddress(ip: InetAddress, prefix: Int) =
+        LinkAddress::class.java.getConstructor(InetAddress::class.java, Integer.TYPE).newInstance(ip, prefix)
 
     private fun route(ip: String, prefix: Int, gateway: String? = null, name: String = cable.name) =
         RouteInfo::class.java.getConstructor(IpPrefix::class.java, InetAddress::class.java, String::class.java)

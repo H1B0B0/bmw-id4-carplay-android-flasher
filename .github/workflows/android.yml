@@ -68,7 +68,7 @@ jobs:
           CODE: ${{ steps.version.outputs.code }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.12; CODE=100012; fi
+          if [[ "$TAG" != lab-v* ]]; then TAG=lab-v0.1.0-beta.13; CODE=100013; fi
           gradle --no-daemon "-Pid4Name=${TAG#lab-v}" "-Pid4Code=$CODE" :app:testLabUnitTest :app:assembleLab
       - name: Check isolated lab APK
         run: |
@@ -90,6 +90,8 @@ jobs:
               assert dex and any(b'Lorg/id4/studio/EthernetReader;' in d for d in dex)
               assert any(b'id4-compatibility/2' in d for d in dex), 'Report schema missing'
               assert any(b'id4PathsObserved' in d for d in dex), 'Evidence fields missing'
+              assert any(b'screenReference' in d and b'SCREEN_ONLY' in d for d in dex), 'Screen reference support missing'
+              assert any(b'NET_MOBILE_ROUTE' in d and b'NET_METADATA' in d for d in dex), 'Network detail codes missing'
               assert not any(b'NBT_EVO_ID4' in d for d in dex), 'Old inferred hardware label present'
               print('Report schema 2 confirmed in Android DEX')
               for name in ('NbtClassicModule', 'EvoId4Module', 'EvoId5Module', 'EvoId6Module'):
@@ -296,9 +298,9 @@ jobs:
             echo "[Télécharger / Download Android 11+](https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$APK)"
             echo
             if [[ "$TAG" == lab-v* ]]; then
-              echo 'La bêta 12 peut utiliser le partage Ethernet en présence du réseau mobile. Dans ce cas, Android doit pouvoir limiter chaque échange au câble. Si la liaison ne peut pas être garantie, le rapport précise le refus. À l’arrêt, branchez le câble ENET dédié, coupez le Wi-Fi et activez le partage Ethernet. Touchez **Me connecter**, puis **Envoyer une fois**. Si une seule passerelle répond, **Confirmer et lire** demande le modèle du poste sans SSH. Essais sur émulateur et réseaux simulés. Aucune écriture véhicule ni activation CarPlay ou Android Auto.'
+              echo 'La bêta 13 distingue onze causes de refus réseau auparavant regroupées sous OTHER_NETWORK. Les vérifications du câble restent identiques. Une lecture ENET réussie reconnaît le NBT classique même sans version exacte. Utilisez **Voir le profil** puis **Exporter avec la référence iDrive** pour joindre le code de l’écran au rapport. La version saisie reste séparée de la version lue. Les rapports annotés et les nouveaux détails réseau nécessitent la bêta 13 ou ultérieure. Essais sur émulateur et réseaux simulés. Aucune écriture véhicule ni activation CarPlay ou Android Auto.'
               echo
-              echo 'Beta 12 supports Ethernet tethering alongside mobile data when Android can restrict each exchange to the cable. Reports distinguish isolation failures. Park, connect a dedicated ENET cable, turn Wi-Fi off and enable Ethernet tethering. Tap **Connect**, allow one discovery request and confirm a single gateway to read the head unit model without SSH. Tested with an emulator and synthetic networks. No vehicle writes or CarPlay or Android Auto activation.'
+              echo 'Beta 13 distinguishes eleven network failures previously grouped under OTHER_NETWORK. Cable checks remain unchanged. A successful ENET read identifies classic NBT even without an exact version. Use **View profile** and **Export with screen reference** to attach the iDrive code to your report. Entered and observed versions stay separate. Annotated reports and new network details require beta 13 or later. Tested on an Android emulator and simulated networks. No vehicle writes or CarPlay or Android Auto activation.'
               echo
               echo 'Depuis Lab bêta 4 ou une version Lab antérieure, exportez vos rapports puis désinstallez cette ancienne version une seule fois avant installation. À partir de Lab bêta 5, installez directement la mise à jour.'
               echo

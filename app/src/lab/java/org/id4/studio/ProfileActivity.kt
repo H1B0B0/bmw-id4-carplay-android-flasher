@@ -156,8 +156,30 @@ internal class ProfileActivity : StudioPackages() {
     }
 
     override fun reviewObservation(report: ProfileReport) {
+        releaseEthernet()
         reset()
         identify(report)
+    }
+
+    private fun reportMessage(report: ProfileReport): Int = when (report.reason) {
+        null -> R.string.offline_declaration
+        Evidence.Reason.NO_IPV4 -> R.string.report_no_ip
+        Evidence.Reason.IPV4_WRONG_RANGE -> {
+            // Older shared-cable reports sometimes retained the initial direct-link error.
+            val link = report.link
+            if (link?.prefix == 24 && link.range in setOf(LinkSummary.Range.PRIVATE_10,
+                    LinkSummary.Range.PRIVATE_172, LinkSummary.Range.PRIVATE_192))
+                sharedCableMessage(link.detail) ?: R.string.link_wrong_ip else R.string.link_wrong_ip
+        }
+        Evidence.Reason.IPV4_WRONG_PREFIX -> R.string.link_prefix
+        Evidence.Reason.NO_ADAPTER -> R.string.report_no_link
+        Evidence.Reason.ROUTE -> sharedCableMessage(report.link?.detail) ?: R.string.cable_route
+        Evidence.Reason.ENET_UNKNOWN -> when (report.link?.detail) {
+            LinkSummary.Detail.NO_REPLY -> R.string.cable_no_reply
+            LinkSummary.Detail.UNREADABLE -> R.string.cable_unreadable
+            else -> R.string.report_unknown
+        }
+        else -> R.string.report_unknown
     }
 
     private fun identify(report: ProfileReport?) {
@@ -168,17 +190,11 @@ internal class ProfileActivity : StudioPackages() {
             label(when (family) {
                 EnetIdentity.Family.CLASSIC -> R.string.report_classic
                 EnetIdentity.Family.EVO -> R.string.report_evo
-                EnetIdentity.Family.UNKNOWN -> when (report.reason) {
-                    Evidence.Reason.NO_IPV4 -> R.string.report_no_ip
-                    Evidence.Reason.IPV4_WRONG_RANGE -> R.string.link_wrong_ip
-                    Evidence.Reason.IPV4_WRONG_PREFIX -> R.string.link_prefix
-                    Evidence.Reason.NO_ADAPTER -> R.string.report_no_link
-                    else -> R.string.report_unknown
-                }
+                EnetIdentity.Family.UNKNOWN -> reportMessage(report)
             })
             if (family == EnetIdentity.Family.UNKNOWN && report.reason in
                 setOf(Evidence.Reason.NO_ADAPTER, Evidence.Reason.NO_IPV4, Evidence.Reason.IPV4_WRONG_RANGE,
-                    Evidence.Reason.IPV4_WRONG_PREFIX)) {
+                    Evidence.Reason.IPV4_WRONG_PREFIX, Evidence.Reason.ROUTE, Evidence.Reason.ENET_UNKNOWN)) {
                 button(R.string.connect_cable) { connectCable() }
                 button(R.string.quick_link) { quickLink() }
             }
@@ -188,6 +204,9 @@ internal class ProfileActivity : StudioPackages() {
         if (report?.firmware != null) {
             version.setText(report.firmware)
             version.isEnabled = false
+        } else if (report?.screenReference != null) {
+            version.setText(report.screenReference)
+            label(R.string.reference_declaration, 14f)
         }
         label(R.string.hmi_declared, 20f)
         label(R.string.hmi_help, 14f)
@@ -212,16 +231,23 @@ internal class ProfileActivity : StudioPackages() {
         body.addView(choices)
         button(R.string.review_profile) {
             val hint = choices.findViewById<RadioButton>(choices.checkedRadioButtonId).tag as HmiHint
-            current = UnitProfiles.resolve(family, version.text?.toString(), hint)
-            evidence = PublishedEvidence.lookup(checkNotNull(current), version.text?.toString())
-            imported = report != null
+            val input = version.text?.toString().orEmpty()
+            val tag = ProfileReport.normalize(input) ?: input
+            val profile = UnitProfiles.resolve(family, tag, hint)
+            current = profile
+            evidence = PublishedEvidence.lookup(profile, tag)
+            imported = report?.reason != null
             fromReport = family != EnetIdentity.Family.UNKNOWN
             version.text?.clear()
-            modules()
+            val annotated = if (profile == HeadProfile.CONFLICT || profile == HeadProfile.INVALID) null
+                else (report ?: ProfileReport(family, null, null)).withReference(tag)
+            showProfile(annotated)
         }
     }
 
-    override fun modules() {
+    override fun modules() = showProfile(null)
+
+    private fun showProfile(annotated: ProfileReport?) {
         start(2)
         val profile = current
         if (profile == null) {
@@ -240,6 +266,12 @@ internal class ProfileActivity : StudioPackages() {
         }
         val route = ProfileCatalog.forProfile(profile)
         label(R.string.profile_result, 25f)
+        if (annotated != null) group {
+            label(R.string.reference_declaration, 14f)
+            label(R.string.software_label, 21f).text = annotated.screenReference
+            button(R.string.export_reference) { exportReference(annotated) }
+            result = label(R.string.reference_private, 14f)
+        }
         group {
             label(route.title, 22f)
             label(when {

@@ -26,6 +26,73 @@ class ProfileReportTest {
 
     private fun parse(json: String) = ProfileReport.read(json.byteInputStream())
 
+    @Test fun annotatedClassicRoundTripKeepsOnlyValidatedCableFields() {
+        val report = JSONObject(report(Family.CLASSIC, Reason.CLASSIC))
+            .put("summary", "Sensitive import text")
+            .put("networkTransport", "TETHER_CANDIDATE").put("interfaceClass", "ETH")
+            .put("ipv4Range", "PRIVATE_10").put("ipv4Prefix", 24).put("networkDetail", "READY")
+        val declared = requireNotNull(parse(report.toString()).withReference(" nbt_l15325b "))
+        val json = declared.annotatedJson("0.1.0-beta.13-lab", 34, true)
+        assertEquals(declared, parse(json))
+        assertEquals("NBT_L15325B", declared.screenReference)
+        assertNull(declared.firmware)
+        assertFalse(json.contains("Sensitive import text"))
+        assertEquals("UNAUTHENTICATED_ENET", JSONObject(json).getString("evidence"))
+        assertEquals("READY", JSONObject(json).getString("networkDetail"))
+        assertFalse(JSONObject(json).getBoolean("installAllowed"))
+        for (invalid in listOf("nbt_l15325b", "NBTevo_E15413A", "NBT_1234567", "NBT_A12345Z extra",
+            "NBT_A12345Z\n", "NBT_A12345\u017f", "WBA00000000000000", "", JSONObject.NULL, true)) {
+            val bad = JSONObject(json).put("screenReference", invalid)
+            assertThrows(Exception::class.java) { parse(bad.toString()) }
+        }
+        assertThrows(Exception::class.java) { parse(json.replaceFirst("{", "{\"screenReference\":\"NBT_B11111C\",")) }
+    }
+
+    @Test fun offlineDeclarationCannotInventADiagnosticOrReplaceObservedFirmware() {
+        val entered = requireNotNull(ProfileReport(Family.UNKNOWN, null, null).withReference("nbtevo_e15413a"))
+        val raw = entered.annotatedJson("0.1.0-beta.13-lab", 34, false)
+        assertEquals(entered.copy(origin = ProfileReport.Origin("0.1.0-beta.13-lab", 34)), parse(raw))
+        assertNull(parse(raw).reason)
+        assertEquals("NBTevo_E15413A", parse(raw).screenReference)
+        for ((key, value) in listOf("type" to "EVO", "firmware" to "NBTevo_E15413A", "route" to true,
+            "ethernet" to true, "evidence" to "UNAUTHENTICATED_ENET", "installAllowed" to true,
+            "activeHmi" to "ID4", "authenticated" to true, "SWFL" to "x", "screenReference" to null)) {
+            assertThrows(key, Exception::class.java) { parse(JSONObject(raw).put(key, value).toString()) }
+        }
+        val measured = report(Family.EVO, Reason.EVO_UNCONFIRMED, "NBTevo_Z67890A")
+        assertNull(parse(measured).withReference("NBTevo_E15413A"))
+        assertThrows(Exception::class.java) {
+            parse(JSONObject(measured).put("screenReference", "NBTevo_E15413A").toString())
+        }
+    }
+
+    @Test fun manualInputNeverFixesNetworkFailure() {
+        for (reason in listOf(Reason.NO_IPV4, Reason.IPV4_WRONG_RANGE, Reason.ROUTE)) {
+            val original = JSONObject(report(Family.UNKNOWN, reason)).put("route", false)
+            val annotated = requireNotNull(parse(original.toString()).withReference("NBT_L15325B"))
+            val again = parse(annotated.annotatedJson("0.1.0-beta.13-lab", 36, true))
+            assertEquals(annotated, again)
+            assertEquals(Family.UNKNOWN, again.family)
+            assertNull(again.firmware)
+            assertEquals(false, again.route)
+            assertEquals(reason, again.reason)
+        }
+    }
+
+    @Test fun contradictoryRouteAndUntrustedMetadataCannotBecomeObservations() {
+        val raw = JSONObject(report(Family.UNKNOWN, Reason.ROUTE))
+        for (annotated in listOf(false, true)) {
+            if (annotated) raw.put("screenReference", "NBT_L15325B")
+            assertThrows(Exception::class.java) { parse(raw.toString()) }
+        }
+        raw.put("route", JSONObject.NULL).put("app", "private text").put("androidApi", 100000)
+        val exported = JSONObject(parse(raw.toString()).annotatedJson("0.1.0-beta.13-lab", 34, true))
+        for (key in listOf("route", "app", "androidApi")) assertTrue(exported.isNull(key))
+        raw.remove("screenReference")
+        raw.put("evidence", "PARTIAL_SSH")
+        assertNull(parse(raw.toString()).withReference("NBT_L15325B"))
+    }
+
     @Test fun v2ObservationsNeverChooseAnEvoInterface() {
         val missing = parse(report(Family.UNKNOWN, Reason.NO_IPV4))
         assertEquals(HeadProfile.UNKNOWN, UnitProfiles.resolve(missing.family, missing.firmware, HmiHint.ID4))
@@ -48,7 +115,8 @@ class ProfileReportTest {
             assertTrue(exported.getBoolean("ethernet"))
             assertFalse(exported.getBoolean("route"))
             assertFalse(exported.getBoolean("installAllowed"))
-            assertEquals(ProfileReport(Family.UNKNOWN, null, reason), parse(exported.toString()))
+            assertEquals(ProfileReport(Family.UNKNOWN, null, reason, ethernet = true, route = false,
+                origin = ProfileReport.Origin("0.1.0-beta.4-lab", 36)), parse(exported.toString()))
         }
         assertEquals(Reason.NO_ADAPTER, parse(report(Family.UNKNOWN, Reason.NO_ADAPTER)).reason)
     }
@@ -85,7 +153,9 @@ class ProfileReportTest {
             .put("networkDetail", "DIRECT_ONLY")
         for (prefix in listOf(0, 28, 32, JSONObject.NULL)) {
             extended.put("ipv4Prefix", prefix)
-            assertEquals(parse(legacy), parse(extended.toString()))
+            val observation = parse(extended.toString())
+            assertEquals(parse(legacy), observation.copy(link = null))
+            assertEquals(LinkSummary.Detail.DIRECT_ONLY, observation.link?.detail)
         }
         for (field in listOf("networkTransport", "interfaceClass", "ipv4Range", "ipv4Prefix", "networkDetail")) {
             val partial = JSONObject(extended.toString()).apply { remove(field) }
